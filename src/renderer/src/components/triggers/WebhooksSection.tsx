@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PixelButton } from '../PixelButton';
 import { useStore } from '@/store/store';
-import { TRIGGER_MODES, type TriggerMode, type WebhookTrigger } from '@shared/triggers';
+import { TRIGGER_MODES, WEBHOOK_SOURCES, type TriggerMode, type WebhookSource, type WebhookTrigger } from '@shared/triggers';
 import {
   deleteWebhook, generateWebhookSecret, listWebhooks, newWebhook, saveWebhooks,
   webhooksStatus, type WebhooksStatus
@@ -10,7 +10,7 @@ import {
 import { JsonEditor } from './JsonEditor';
 import { AgentPicker } from '../settings/primitives';
 import {
-  Callout, Field, Hint, MiniButton, ModePicker, Muted, SecretField, SubCard, SubHeader,
+  Callout, Field, Hint, MiniButton, ModePicker, Muted, SecretField, Select, SubCard, SubHeader,
   Toggle, inputStyle
 } from './ui';
 
@@ -29,6 +29,16 @@ import {
  */
 
 const STATUS_POLL_MS = 5000;
+
+/** Per-source secret hint — exactly what main/serviceWebhooks.ts checks, so the
+ *  person pastes `secret` into the right field of the right service's own
+ *  webhook setup instead of guessing. `custom` keeps the generic header hint. */
+const SOURCE_SECRET_HINT_KEY: Record<WebhookSource, string> = {
+  custom: 'webhooksSection.secretHint',
+  github: 'webhooksSection.secretHintGithub',
+  linear: 'webhooksSection.secretHintLinear',
+  telegram: 'webhooksSection.secretHintTelegram'
+};
 
 export function WebhooksSection({ onSummary }: { onSummary?: (s: string) => void }) {
   const { t } = useTranslation();
@@ -202,6 +212,13 @@ function WebhookRow({ hook, url, serverRunning, onPatch, onDelete }: {
             />
           </Field>
 
+          <Field label={t('webhooksSection.source')}>
+            <Select value={hook.source ?? 'custom'} onChange={(v) => onPatch({ source: v as WebhookSource })}>
+              {WEBHOOK_SOURCES.map((s) => <option key={s} value={s}>{t(`webhooksSection.sourceOption.${s}`)}</option>)}
+            </Select>
+            <Hint>{t('webhooksSection.sourceHint')}</Hint>
+          </Field>
+
           <Field label={t('webhooksSection.postTo')}>
             {url ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -232,7 +249,7 @@ function WebhookRow({ hook, url, serverRunning, onPatch, onDelete }: {
               onCopy={() => copy('secret', hook.secret)}
               copied={copied === 'secret'}
             />
-            <Hint>{t('webhooksSection.secretHint')}</Hint>
+            <Hint>{t(SOURCE_SECRET_HINT_KEY[hook.source ?? 'custom'])}</Hint>
           </Field>
 
           {/* The same per endpoint agent as Settings > Integrations. '' is the webhook default and is sent as
@@ -246,6 +263,7 @@ function WebhookRow({ hook, url, serverRunning, onPatch, onDelete }: {
             <ModePicker value={hook.mode} onChange={(mode: TriggerMode) => onPatch({ mode })} />
           </Field>
 
+          {(hook.source ?? 'custom') === 'custom' && (
           <Field label={t('webhooksSection.bodySchema')}>
             {!schemaOpen && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -268,6 +286,12 @@ function WebhookRow({ hook, url, serverRunning, onPatch, onDelete }: {
               </>
             )}
           </Field>
+          )}
+          {(hook.source ?? 'custom') !== 'custom' && (
+            <Field label={t('webhooksSection.bodySchema')}>
+              <Hint>{t('webhooksSection.schemaHandledByService', { source: t(`webhooksSection.sourceOption.${hook.source}`) })}</Hint>
+            </Field>
+          )}
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10 }}>
             <span style={{ flex: 1 }} />
