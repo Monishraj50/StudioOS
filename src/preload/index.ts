@@ -385,6 +385,9 @@ export interface HarnessConfig {
   circuitBreaker?: CircuitBreakerConfig;
   /** Enterprise Knowledge Graph (multimodal context for agents). Default OFF. */
   knowledgeGraph?: KnowledgeGraphConfig;
+  /** Installed office-theme id to render instead of the built-in office
+   *  (Phase 8). Unset/'office' = the built-in theme. */
+  officeThemeId?: string;
   /** Terminal theme, mirrored into each agent's per-session Claude settings. */
   terminalTheme?: 'light' | 'dark';
   /** The season the office is dressed for (0.5.5); unset means 'halloween'. */
@@ -1685,6 +1688,18 @@ const api = {
   /** Generate `<root>/REPO-MAP.md` for the given folder. */
   generateRepoMap: (root: string): Promise<{ ok: boolean; path?: string; fileCount?: number; bytes?: number; error?: string }> =>
     ipcRenderer.invoke('repoMap:generate', root),
+
+  // ─── Office themes (Phase 8) ──────────────────────────────────────────────
+  officeThemesInstall: (sourceDir: string): Promise<{ ok: boolean; id?: string; error?: string }> =>
+    ipcRenderer.invoke('officeThemes:install', sourceDir),
+  officeThemesList: (): Promise<Array<{ id: string; name: string }>> =>
+    ipcRenderer.invoke('officeThemes:list'),
+  officeThemesLoad: (id: string): Promise<{ ok: boolean; theme?: import('../main/officeThemes').LoadedTheme; error?: string }> =>
+    ipcRenderer.invoke('officeThemes:load', id),
+  officeThemesDelete: (id: string): Promise<{ ok: boolean }> =>
+    ipcRenderer.invoke('officeThemes:delete', id),
+  officeThemesSelect: (id: string): Promise<{ ok: boolean }> =>
+    ipcRenderer.invoke('officeThemes:select', id),
   /** Mint + persist a fresh secret and return it for the user to copy. */
   webhookGenerateSecret: (): Promise<{ ok: boolean; secret?: string }> =>
     ipcRenderer.invoke('webhook:generateSecret'),

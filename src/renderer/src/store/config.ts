@@ -162,6 +162,9 @@ export interface HarnessConfig {
   circuitBreaker?: CircuitBreakerConfig;
   /** Enterprise Knowledge Graph (multimodal context for agents). Default OFF. */
   knowledgeGraph?: KnowledgeGraphConfig;
+  /** Installed office-theme id to render instead of the built-in office
+   *  (Phase 8). Unset/'office' = the built-in theme. */
+  officeThemeId?: string;
   /** Custom avatars from the sprite editor (mirrors src/main/config.ts). */
   avatars?: CustomAvatar[];
   /** Per-CLI-provider local/self-hosted base URL (Ollama/LM Studio/vLLM, …) for the

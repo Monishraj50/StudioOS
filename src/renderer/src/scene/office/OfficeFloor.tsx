@@ -19,7 +19,7 @@ import { colors } from '@/design/tokens';
 import { FloorEdge } from './FloorEdge';
 import { fitRect, OFFICE_FLOOR } from './framing';
 import { resolveThemeMap, themeTilesetUrls } from './themeLoader';
-import { OFFICE_THEME } from './themeRegistry';
+import { OFFICE_THEME, resolveActiveTheme } from './themeRegistry';
 import {
   installContextLossRecovery, planInitFailure, DEFAULT_MAX_INIT_RETRIES
 } from './glRecovery';
@@ -199,6 +199,16 @@ export function OfficeFloor() {
   // re-run the effect below and would reset anything scoped to it.
   const initRetriesRef = useRef(0);
 
+  // Phase 8: which office theme to render. A dep of the big init effect below
+  // (same mechanism as glGeneration) — picking a different installed theme in
+  // Settings tears down and rebuilds the whole scene through the existing
+  // mount path, rather than trying to hot-swap textures under a live scene.
+  const [officeThemeId, setOfficeThemeId] = useState<string>('office');
+  useEffect(() => {
+    window.cth.getConfig().then((c) => setOfficeThemeId(c.officeThemeId ?? 'office')).catch(() => { /* keep 'office' */ });
+    return window.cth.onConfigChanged((c) => setOfficeThemeId(c.officeThemeId ?? 'office'));
+  }, []);
+
   // Is the floor actually on screen? A fullscreen terminal or file editor covers
   // it completely, and a hidden window shows nothing at all — but the Pixi ticker
   // went on running the whole scene regardless: every character, thought cloud,
@@ -299,7 +309,7 @@ export function OfficeFloor() {
     const MAX_ENVELOPES = 16;
 
     const init = async () => {
-      const theme = OFFICE_THEME;
+      const theme = await resolveActiveTheme(officeThemeId);
       await app.init({
         background: theme.palette.background,
         antialias: false,
@@ -1973,7 +1983,7 @@ export function OfficeFloor() {
       try { Ticker.system.start(); } catch { /* noop */ }
       while (host.firstChild) host.removeChild(host.firstChild);
     };
-  }, [glGeneration, i18n.language]);
+  }, [glGeneration, i18n.language, officeThemeId]);
 
   return (
     <FloorEdge fill={hex(colors.ink[900])}>

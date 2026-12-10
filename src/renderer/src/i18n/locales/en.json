@@ -1832,6 +1832,16 @@
     "tokensSaved": "TOKENS SAVED",
     "usdSaved": "~$ SAVED"
   },
+  "officeThemes": {
+    "title": "OFFICE BACKGROUNDS",
+    "builtinOffice": "Office (built-in)",
+    "select": "select",
+    "delete": "delete",
+    "installFromFolder": "install from folder…",
+    "installing": "installing…",
+    "installFailed": "could not install that theme",
+    "hint": "A theme re-skins the map and desks only — who sits down, who glows, and who's roaming or waiting for approval is always the real agent status, never the theme."
+  },
   "queueComposer": {
     "recording": "● recording — click stop to transcribe",
     "transcribing": "transcribing…",

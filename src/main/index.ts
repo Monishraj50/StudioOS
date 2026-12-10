@@ -117,6 +117,7 @@ import { IntegrationBroker } from './integrationBroker';
 import { TokenGateway } from './tokenGateway';
 import { buildAliasTable } from './tokenGatewayAliases';
 import { generateRepoMap } from './repoMapGenerator';
+import { installTheme, listThemes, loadTheme, deleteTheme } from './officeThemes';
 import { integrationList, type WebhookListInput } from '../shared/integrationList';
 import { integrationActivity, refusalGate } from './integrationActivity';
 import { BrokerGrants } from './brokerAccess';
@@ -223,6 +224,10 @@ const floorArgs = parseFloorArgs(process.argv, process.env);
 // app's (this floor's) data folder, which no agent sandbox mounts. Read when
 // first used, so after the floor's own userData is set just below.
 setGitPrivateRoot(() => join(app.getPath('userData'), 'git-private'));
+/** Installed office-theme packages (Phase 8) — this install's own data
+ *  folder, same home as git-private above, never the hive (a theme is a
+ *  per-install visual preference, not project content). */
+const OFFICE_THEMES_ROOT = join(app.getPath('userData'), 'office-themes');
 // A packaged app opens a floor only on the folders it would have made itself. Asked before the
 // data folder is moved, so `userData` here is still this install's own.
 const floorCheck = floorArgs && app.isPackaged ? floorFoldersAllowed(floorArgs, app.getPath('userData'), (p) => realpathSync(p)) : null;
@@ -6661,6 +6666,38 @@ ipcMain.handle('tokenGateway:status', () => ({
 ipcMain.handle('repoMap:generate', (_evt, root: unknown) => {
   if (typeof root !== 'string' || !root.trim()) return { ok: false, error: 'no folder given' };
   return generateRepoMap(root.trim());
+});
+
+// ─── IPC: Office themes (Phase 8) ───────────────────────────────────────────
+/** Install a theme package from a folder the user picked (`chooseFolder`). */
+ipcMain.handle('officeThemes:install', (_evt, sourceDir: unknown) => {
+  if (typeof sourceDir !== 'string' || !sourceDir.trim()) return { ok: false, error: 'no folder given' };
+  return installTheme(sourceDir.trim(), OFFICE_THEMES_ROOT);
+});
+/** Every installed theme (the built-in office is NOT in this list — it is
+ *  never installed, it ships with the app; the renderer always offers it). */
+ipcMain.handle('officeThemes:list', () => listThemes(OFFICE_THEMES_ROOT));
+/** Render-ready data for one installed theme, or an error if it's installed
+ *  but unreadable (corrupt file, etc). Never called for the built-in office —
+ *  the renderer already has that bundled. */
+ipcMain.handle('officeThemes:load', (_evt, id: unknown) => {
+  if (typeof id !== 'string') return { ok: false, error: 'no theme id given' };
+  try {
+    const data = loadTheme(OFFICE_THEMES_ROOT, id);
+    return data ? { ok: true, theme: data } : { ok: false, error: 'not installed' };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+});
+ipcMain.handle('officeThemes:delete', (_evt, id: unknown) => {
+  if (typeof id !== 'string') return { ok: true };
+  return deleteTheme(OFFICE_THEMES_ROOT, id);
+});
+/** Persist which theme is selected; '' / 'office' clears back to the built-in. */
+ipcMain.handle('officeThemes:select', (_evt, id: unknown) => {
+  const next = typeof id === 'string' && id.trim() && id.trim() !== 'office' ? id.trim() : undefined;
+  writeConfig({ officeThemeId: next });
+  return { ok: true };
 });
 /** Mint a strong (256-bit) secret, persist it, and return it so Settings can show
  *  it for the user to copy into their client. The previous secret is replaced. */

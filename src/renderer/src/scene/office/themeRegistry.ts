@@ -199,3 +199,20 @@ export const OFFICE_THEME: ThemeConfig = {
     defaultCharacter: DEFAULT_CHARACTER,
   },
 };
+
+/** Resolves the office's active theme (Phase 8): the built-in office for
+ *  `'office'`/empty/anything that fails to load, or an installed package
+ *  merged with the BUILT-IN cast — a package re-skins the environment only
+ *  (see shared/officeThemePackage.ts's header for why). Never throws: a
+ *  theme that was deleted from disk after being selected, or is simply
+ *  corrupt, falls back to the office rather than leaving the floor blank. */
+export async function resolveActiveTheme(themeId: string | undefined): Promise<ThemeConfig> {
+  if (!themeId || themeId === 'office') return OFFICE_THEME;
+  try {
+    const res = await window.cth.officeThemesLoad(themeId);
+    if (!res.ok || !res.theme) return OFFICE_THEME;
+    return { ...(res.theme as unknown as Omit<ThemeConfig, 'cast'>), cast: OFFICE_THEME.cast };
+  } catch {
+    return OFFICE_THEME;
+  }
+}

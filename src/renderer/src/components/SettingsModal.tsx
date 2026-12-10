@@ -5,6 +5,7 @@ import { useStore } from '@/store/store';
 import { UpdatesSection } from './UpdatesSection';
 import { WorktreesPanel } from './WorktreesPanel';
 import { TokenRouterPanel } from './TokenRouterPanel';
+import { OfficeThemesPanel } from './OfficeThemesPanel';
 import { SetupPanel } from './SetupPanel';
 import { PixelButton } from './PixelButton';
 import { PixelPanel } from './PixelPanel';
@@ -1217,6 +1218,14 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
                   {activeSection === 'General' && (
                     <>
                       <TokenRouterPanel />
+                      <div style={sectionRule} />
+                    </>
+                  )}
+
+                  {/* Phase 8: installable office backgrounds. */}
+                  {activeSection === 'General' && (
+                    <>
+                      <OfficeThemesPanel />
                       <div style={sectionRule} />
                     </>
                   )}

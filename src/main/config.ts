@@ -343,6 +343,10 @@ export interface HarnessConfig {
   knowledgeGraph?: KnowledgeGraphConfig;
   /** Token Router — the local free/cheap-model gateway (Phase 7). Default OFF. */
   tokenGateway?: TokenGatewayConfig;
+  /** Installed office-theme id to render instead of the built-in office
+   *  (Phase 8). Unset or 'office' = the built-in, bundled theme — zero behavior
+   *  change, zero IPC round-trip. See main/officeThemes.ts. */
+  officeThemeId?: string;
   /** Fire native desktop notifications on agent lifecycle events (idle finish / waiting for input). */
   notifications?: boolean;
   /** Opt-in "strong keep-alive": while ≥1 agent PTY is live, escalate the power
