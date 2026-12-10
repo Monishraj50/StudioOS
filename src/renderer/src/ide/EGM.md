@@ -1,0 +1,70 @@
+# ide
+
+## Overview
+The in-app project IDE: the main `IdePanel` orchestrator (tabs, dirty/unsaved tracking, Monaco buffers, git panes), file/search/quick-open UI, Monaco editor/diff wrappers and theming, a per-project home tab, markdown review, and the keyboard-shortcut/session-persistence plumbing that ties it together.
+
+## Interface
+- `IdePanel()` — the top-level IDE component [IdePanel.tsx]
+- `Breadcrumb`, `SaveChip`, `CaretPosition`, `EditorStatusBar`, `shortcutRows`, `ShortcutSheet`, `ShortcutHint`, `IS_MAC` [EditorChrome.tsx]
+- `HistoryPane`, `ComparePane` [GitPanes.tsx]
+- `HomeTabProps`, `HOME_CAP`, `HomeTab` [HomeTab.tsx]
+- `IdeShortcut()` [IdeShortcut.tsx]
+- `ImagePreview` [ImagePreview.tsx]
+- `OutlineJump`, `OutlinePane`, `MarkdownBody`, `useActiveHeading` [MarkdownReview.tsx]
+- `MonacoDiff` [MonacoDiff.tsx]
+- `RevealTarget`, `CaretReport`, `MonacoEditor`, `Editor` type [MonacoEditor.tsx]
+- `NewFileDialog` [NewFileDialog.tsx]
+- `CompareOpen`, `ProjectAgentsPanel` [ProjectAgentsPanel.tsx]
+- `QUICK_CAP`, `QuickRow`, `quickRows`, `QuickOpen`, `SearchResults`, `Marked`, `Section`, `Kbd` [QuickOpen.tsx]
+- `SearchPane` [SearchPane.tsx]
+- `SideTab`, `ensureIdeSidebarStyle`, `SidebarTabs`, `PaneHeader`, `SideIconButton` [SidebarChrome.tsx]
+- `SourceControlPane` [SourceControlPane.tsx]
+- `TabKind`, `TabStripItem`, `tabMenuItems`, `TabStrip` [TabStrip.tsx]
+- `UnsavedDialog` [UnsavedDialog.tsx]
+- `ideBarStyle`, `ideIconBtn`, `ideTextBtn` [chrome.ts]
+- `FindChord`, `FIND_ACTION`, `findChordFor`, `routeFindKey` [ideFind.ts]
+- `IdeIcon`, `fileIconName`, `FileIcon`, `gitCodeColor` [ideIcons.tsx]
+- `ChordKey`, `IS_MAC_PLATFORM`, `opensIde` [ideKeys.ts]
+- `IdeOpenRequest`, `IdeOpenPlan`, `planIdeOpen` [ideOpenPlan.ts]
+- `IDE_Z_INDEX`, `coveredAboveIde`, `ideChordOpens`, `installIdeShortcut`, `takeFocusForPanel` [ideShortcutRules.ts]
+- `setupMonaco`, `defineMonacoTheme`, `useMonacoTheme`, `languageForPath` [monaco.ts]
+- `ownerOfPath(agents, abs)` [ownerOfPath.ts]
+- `LiveIdeSession`, `useIdeSession(root, live, onRestore, store?)` [useIdeSession.ts]
+- `WorkspaceSearch`, `useWorkspaceSearch(root, query, opts?, run?, nameLimit?, indexNonce?)` [useWorkspaceSearch.ts]
+
+## Invariants
+- ⌘W is deliberately not bound — macOS owns it as "close window" and the renderer can't intercept it [IdePanel.tsx]
+- The tab strip always holds at least a home tab; emptying it inserts a fresh one [IdePanel.tsx]
+- Caret position and scroll position belong to exactly one file; both reset on every active-tab change [IdePanel.tsx]
+- Save captures `content` at save-start as the new baseline, so keystrokes typed during an in-flight write remain dirty rather than being silently dropped [IdePanel.tsx]
+- The last unsaved editor tab does not close itself — `closeTab` opens `UnsavedDialog` instead [IdePanel.tsx]
+- Unsaved text is never left without a tab — an effect re-opens a tab for any orphaned dirty buffer [IdePanel.tsx]
+- Only the unsaved-file *count* is sent to main (`window.cth.ideDirty`), never the text [IdePanel.tsx]
+- `requestClose`/`switchTo` both refuse while any buffer is dirty [IdePanel.tsx]
+- A stale in-flight `readFile` is discarded if the root changed meanwhile [IdePanel.tsx]
+- `sideWidth` is clamped to `[200, 520]` [IdePanel.tsx]
+- `NewFileDialog.create` always makes parent folders first (outermost in), since `createFile` never creates a parent; an "already exists" `makeDir` result is tolerated, any other error aborts before `createFile` [NewFileDialog.tsx]
+- `ProjectAgentsPanel`'s compare uses the agent's merge-base, not the raw base, and never runs `git init` itself (only enqueues a message asking the orchestrator) [ProjectAgentsPanel.tsx]
+- `MonacoDiff`'s diff view is hardcoded `readOnly: true` [MonacoDiff.tsx]
+- A reveal (`MonacoEditor`) moves the caret exactly once per nonce [MonacoEditor.tsx]
+- Only providers in `ideFind.ts`'s chord rules (platform-correct modifier, no shift) route Find/Replace into Monaco, and only when the IDE isn't covered by another overlay [ideFind.ts, ideShortcutRules.ts:coveredAboveIde]
+- `opensIde` never fires while the IDE is already open [ideKeys.ts]
+- `planIdeOpen` blocks switching to another agent's workspace while anything is unsaved [ideOpenPlan.ts]
+- `useIdeSession`: a root is never written before it has been read; the write effect is gated on `restoredFor` already matching the root, and an unreadable session (`parseIdeSession` throws) writes nothing for that root rather than marking it restored [useIdeSession.ts]
+- `useWorkspaceSearch`: only the newest contents-search run may write a result (`runId` guard); truncation flags are always surfaced, never hidden [useWorkspaceSearch.ts]
+- `ownerOfPath` normalizes path separators/case before comparison; an agent with no `cwd` can never own a path [ownerOfPath.ts]
+
+## Side Effects
+- `window.cth.readFile/writeFile/gitDiff/gitShowFile/gitIsRepo/gitStatus/gitBranch/createFile/makeDir/renamePath/trashPath/ideDirty/gitMainRepo` IPC calls [IdePanel.tsx]
+- `localStorage` get/set of IDE view-state keys (`cth.ide.mdView`, `cth.ide.mdOutline`, `cth.ide.sideWidth`, `cth.ide.recent::<root>`) [IdePanel.tsx]
+- A repeating 4s `setInterval` refreshing git status; global `keydown` listener for the whole panel lifetime; `document.body.style.cursor` mutation plus `mousemove`/`mouseup` listeners during splitter drag [IdePanel.tsx]
+- `window.cth.gitLogGraph/gitBranch/gitCommitFiles/gitBranches/gitCompareRefs/gitCheckout` IPC calls, the latter two gated behind `window.confirm` [GitPanes.tsx]
+- `window.cth.listDir/makeDir/createFile` IPC calls [NewFileDialog.tsx]
+- `window.cth.gitIsRepo/gitWorktrees/listOwnedWorktrees/gitStatus/worktreeWork/gitCompareRefs` IPC calls [ProjectAgentsPanel.tsx]
+- `window.cth.listDir/searchFiles` IPC calls, debounced via `setTimeout` [useWorkspaceSearch.ts]
+- `localStorage` read/write of the per-root IDE session via the injected `store` (default `window.localStorage`) [useIdeSession.ts]
+- `installIdeShortcut`/`takeFocusForPanel` attach/detach global `keydown` listeners and manage DOM focus [ideShortcutRules.ts]
+- Module-load: sets `MonacoEnvironment.getWorker`, calls `loader.config({ monaco })` once; `defineMonacoTheme` mutates Monaco's global theme registry [monaco.ts]
+
+## Verification
+- Run: `npm run test:focused`
