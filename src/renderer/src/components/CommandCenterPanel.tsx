@@ -54,9 +54,12 @@ interface GHIssue {
 
 /** Phase 3: Kanban ("tasks") and the human approval tab ("Ask Me" / "human")
  *  rejoin the terminal and floor (Monitor, already visible since Phase 1).
- *  Triggers/memory/graph/activity/skills/workers stay behind
- *  PHASE1_SIMPLE_MODE until their own phases (5, 5, 9). */
-const PHASE1_VISIBLE_TABS: readonly CCTab[] = ['terminal', 'floor', 'tasks', 'human'];
+ *  Phase 5: triggers, trigger-history, memory, and graph (semantic memory +
+ *  triggers) rejoin too. Activity/skills/workers stay behind
+ *  PHASE1_SIMPLE_MODE until their own phase (9). */
+const PHASE1_VISIBLE_TABS: readonly CCTab[] = [
+  'terminal', 'floor', 'tasks', 'human', 'triggers', 'trigger-history', 'memory', 'graph'
+];
 
 /** Canonical tab order. Not every entry is always shown — see `visibleTabs`. */
 const TABS: { key: CCTab; labelKey: string; icon: Parameters<typeof Icon>[0]['name'] }[] = [
