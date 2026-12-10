@@ -52,6 +52,12 @@ interface GHIssue {
   assignees: string[];
 }
 
+/** Phase 3: Kanban ("tasks") and the human approval tab ("Ask Me" / "human")
+ *  rejoin the terminal and floor (Monitor, already visible since Phase 1).
+ *  Triggers/memory/graph/activity/skills/workers stay behind
+ *  PHASE1_SIMPLE_MODE until their own phases (5, 5, 9). */
+const PHASE1_VISIBLE_TABS: readonly CCTab[] = ['terminal', 'floor', 'tasks', 'human'];
+
 /** Canonical tab order. Not every entry is always shown — see `visibleTabs`. */
 const TABS: { key: CCTab; labelKey: string; icon: Parameters<typeof Icon>[0]['name'] }[] = [
   { key: 'terminal', labelKey: 'commandCenter.tabs.terminal', icon: 'terminal' },
@@ -84,11 +90,11 @@ export function CommandCenterPanel({ agent, fullscreen = false }: { agent: Agent
   // Never leave the panel parked on a tab that has just been hidden.
   useEffect(() => {
     if (!showHistory && tab === 'trigger-history') setTab('terminal');
-    if (PHASE1_SIMPLE_MODE && tab !== 'terminal' && tab !== 'floor') setTab('terminal');
+    if (PHASE1_SIMPLE_MODE && !PHASE1_VISIBLE_TABS.includes(tab)) setTab('terminal');
   }, [showHistory, tab]);
   const visibleTabs = TABS.filter((t) => {
     if (t.key === 'trigger-history' && !showHistory) return false;
-    if (PHASE1_SIMPLE_MODE && t.key !== 'terminal' && t.key !== 'floor') return false;
+    if (PHASE1_SIMPLE_MODE && !PHASE1_VISIBLE_TABS.includes(t.key)) return false;
     return true;
   });
 
@@ -100,7 +106,7 @@ export function CommandCenterPanel({ agent, fullscreen = false }: { agent: Agent
     if (!ccTabRequest) return;
     const key = ccTabRequest.tab as CCTab;
     if (!TABS.some((t) => t.key === key)) return;
-    if (PHASE1_SIMPLE_MODE && key !== 'terminal' && key !== 'floor') return;
+    if (PHASE1_SIMPLE_MODE && !PHASE1_VISIBLE_TABS.includes(key)) return;
     // Read the gate live rather than depending on it — as a dependency it would
     // re-fire a stale request the moment the tab appeared.
     if (key === 'trigger-history' && !triggerHistoryVisible(useStore.getState())) return;
