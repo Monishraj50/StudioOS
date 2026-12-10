@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState, lazy, Suspense, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useStore, selectedAgent } from '@/store/store';
+import { useStore, selectedAgent, PHASE1_SIMPLE_MODE } from '@/store/store';
 import { startMockLoop, stopMockLoop } from '@/store/mockEvents';
 import type { HarnessConfig } from '@/store/config';
 import { shouldAutoOpenHive } from '@shared/hivePicker';
@@ -287,6 +287,10 @@ export function App() {
     setAddAgentOpen(false);
   };
   useEffect(() => {
+    // Phase 1 trim: the local hire form is the only entry point; skip reacting
+    // to deep-link/file-drop imports in the renderer (main-process handling is
+    // untouched, so this is reversible by flipping PHASE1_SIMPLE_MODE).
+    if (PHASE1_SIMPLE_MODE) return;
     const unsub = window.cth.onHireImport?.((m) => {
       enqueuePendingHires([m]);
       setAddAgentOpen(true);
@@ -443,7 +447,7 @@ export function App() {
         {!OWN_FRAME && (
           <img
             src={brandLogo}
-            alt="Munder Difflin"
+            alt="StudioOS"
             style={{ height: 20, width: 'auto', display: 'block' }}
           />
         )}

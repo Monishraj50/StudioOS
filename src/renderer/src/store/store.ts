@@ -1433,3 +1433,8 @@ export function triggerHistoryVisible(s: State): boolean {
   return s.webhookTriggers.length > 0;
 }
 
+/** Phase 1 trim: hide Kanban/multi-agent Command Center tabs (tasks, triggers,
+ *  memory, graph, activity, skills, workers) so the panel only shows the
+ *  terminal and the human dispatch box. Flip to false to restore them. */
+export const PHASE1_SIMPLE_MODE = true;
+

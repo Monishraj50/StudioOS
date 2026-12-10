@@ -7,7 +7,7 @@ import { CharacterPicker } from './CharacterPicker';
 import { CodexFolderCard, useCodexCard, type CodexStartAnswer } from './CodexFolderCard';
 import { Icon } from './Icon';
 import { ProviderLogo } from './ProviderLogo';
-import { useStore, type Agent } from '@/store/store';
+import { useStore, PHASE1_SIMPLE_MODE, type Agent } from '@/store/store';
 import { OFFICE_CAST, DEFAULT_CHARACTER, type OfficeCharacterName } from '@/scene/office/castRoster';
 import { type AccentColorName } from '@/design/tokens';
 import type { HireManifest } from '@shared/hire';
@@ -88,7 +88,7 @@ const DESCRIPTION_TEMPLATES: { labelKey: string; description: string; goal: stri
 // the exact JSON shape the importer accepts and ends with a fill-in section so the
 // user adds their own details (item 7). Kept in sync with the HireManifest schema
 // (src/shared/hire.ts) — provider allowlist is claude | codex | antigravity | cursor.
-const HIRE_PROMPT = `You are designing a "hire" — a ready-to-spawn AI agent for Munder Difflin, an app that runs a team of CLI coding agents. Output ONE JSON object (a hire manifest) and nothing else.
+const HIRE_PROMPT = `You are designing a "hire" — a ready-to-spawn AI agent for StudioOS, an app that runs a team of CLI coding agents. Output ONE JSON object (a hire manifest) and nothing else.
 
 Make the agent genuinely useful: give it a sharp role, a concrete standing goal, and a description that makes it behave like an expert operator of its CLI engine (Claude Code, Codex, or Antigravity/Gemini). It should know how to use the terminal, read and edit files, run and inspect commands, lean on available skills and MCP tools, keep notes in memory, and work autonomously toward its goal without hand-holding.
 
@@ -1152,69 +1152,75 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
               </div>
             )}
 
-            {/* Import-hire explainer + AI prompt generator (item 7) */}
-            <div style={{
-              padding: '8px 10px',
-              background: 'var(--cth-cream-100)',
-              boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)',
-              display: 'flex', flexDirection: 'column', gap: 6
-            }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 12, color: 'var(--cth-ink-700)', lineHeight: '17px' }}>
-                  {tr('addAgent.importHireDesc')}
-                </span>
-                <button
-                  onClick={() => setShowHirePrompt((v) => !v)}
-                  style={{
-                    flexShrink: 0,
-                    padding: '2px 8px 1px', border: 'none', cursor: 'pointer',
-                    background: showHirePrompt ? 'var(--cth-lemon-light)' : 'var(--cth-cream-200)',
-                    boxShadow: 'inset 0 0 0 1px var(--cth-ink-100)',
-                    fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink-900)'
-                  }}
-                >
-                  {showHirePrompt ? tr('addAgent.hideAIPrompt') : tr('addAgent.generateWithAI')}
-                </button>
-              </div>
-              {showHirePrompt && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <span style={{ fontSize: 12, color: 'var(--cth-ink-500)', lineHeight: '16px' }}>
-                    {tr('addAgent.aiPromptHint')}
+            {/* Import-hire explainer + AI prompt generator (item 7) — Phase 1
+                trim: the local form is the only hire path, so this manifest/
+                deep-link surface is hidden, not deleted (flip PHASE1_SIMPLE_MODE). */}
+            {!PHASE1_SIMPLE_MODE && (
+              <div style={{
+                padding: '8px 10px',
+                background: 'var(--cth-cream-100)',
+                boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)',
+                display: 'flex', flexDirection: 'column', gap: 6
+              }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 12, color: 'var(--cth-ink-700)', lineHeight: '17px' }}>
+                    {tr('addAgent.importHireDesc')}
                   </span>
-                  <textarea
-                    readOnly
-                    value={HIRE_PROMPT}
-                    onFocus={(e) => e.currentTarget.select()}
-                    rows={10}
+                  <button
+                    onClick={() => setShowHirePrompt((v) => !v)}
                     style={{
-                      ...inputStyle,
-                      width: '100%',
-                      fontFamily: 'var(--cth-font-mono)', fontSize: 12, lineHeight: '16px',
-                      resize: 'vertical', background: 'var(--cth-paper-100)'
+                      flexShrink: 0,
+                      padding: '2px 8px 1px', border: 'none', cursor: 'pointer',
+                      background: showHirePrompt ? 'var(--cth-lemon-light)' : 'var(--cth-cream-200)',
+                      boxShadow: 'inset 0 0 0 1px var(--cth-ink-100)',
+                      fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink-900)'
                     }}
-                  />
-                  <div>
-                    <PixelButton variant="secondary" size="sm" onClick={copyHirePrompt} style={{ position: 'relative', isolation: 'isolate' }}>
-                      {copiedPrompt ? tr('addAgent.copied') : tr('addAgent.copyPrompt')}
-                      {copiedPrompt && <BooCopied />}
-                    </PixelButton>
-                  </div>
+                  >
+                    {showHirePrompt ? tr('addAgent.hideAIPrompt') : tr('addAgent.generateWithAI')}
+                  </button>
                 </div>
-              )}
-            </div>
+                {showHirePrompt && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <span style={{ fontSize: 12, color: 'var(--cth-ink-500)', lineHeight: '16px' }}>
+                      {tr('addAgent.aiPromptHint')}
+                    </span>
+                    <textarea
+                      readOnly
+                      value={HIRE_PROMPT}
+                      onFocus={(e) => e.currentTarget.select()}
+                      rows={10}
+                      style={{
+                        ...inputStyle,
+                        width: '100%',
+                        fontFamily: 'var(--cth-font-mono)', fontSize: 12, lineHeight: '16px',
+                        resize: 'vertical', background: 'var(--cth-paper-100)'
+                      }}
+                    />
+                    <div>
+                      <PixelButton variant="secondary" size="sm" onClick={copyHirePrompt} style={{ position: 'relative', isolation: 'isolate' }}>
+                        {copiedPrompt ? tr('addAgent.copied') : tr('addAgent.copyPrompt')}
+                        {copiedPrompt && <BooCopied />}
+                      </PixelButton>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
-              <PixelButton
-                variant="secondary"
-                size="md"
-                onClick={importHire}
-                disabled={busy}
-                title={tr('addAgent.importHireBtnTitle')}
-              >
-                {tr('addAgent.importHireBtn')}
-              </PixelButton>
+              {!PHASE1_SIMPLE_MODE && (
+                <PixelButton
+                  variant="secondary"
+                  size="md"
+                  onClick={importHire}
+                  disabled={busy}
+                  title={tr('addAgent.importHireBtnTitle')}
+                >
+                  {tr('addAgent.importHireBtn')}
+                </PixelButton>
+              )}
               <div style={{ flex: 1 }} />
-              {pendingHire && (
+              {!PHASE1_SIMPLE_MODE && pendingHire && (
                 <PixelButton variant="secondary" size="md" onClick={skipHire} disabled={busy}>{tr('addAgent.skipHire')}</PixelButton>
               )}
               <PixelButton variant="ghost" size="md" onClick={onClose} disabled={busy}>{tr('common.cancel')}</PixelButton>

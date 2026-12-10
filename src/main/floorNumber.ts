@@ -16,7 +16,7 @@ import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const FLOOR_NUMBERS_FILE = 'floor-numbers.json';
-export const APP_TITLE = 'Munder Difflin';
+export const APP_TITLE = 'StudioOS';
 
 export type FloorNumbers = Record<string, { pid: number; dataDir: string }>;
 
