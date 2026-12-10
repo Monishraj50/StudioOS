@@ -4,6 +4,7 @@ import { agentModels, type HarnessConfig } from '@/store/config';
 import { useStore } from '@/store/store';
 import { UpdatesSection } from './UpdatesSection';
 import { WorktreesPanel } from './WorktreesPanel';
+import { TokenRouterPanel } from './TokenRouterPanel';
 import { SetupPanel } from './SetupPanel';
 import { PixelButton } from './PixelButton';
 import { PixelPanel } from './PixelPanel';
@@ -1208,6 +1209,14 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
                   {activeSection === 'General' && (
                     <>
                       <WorktreesPanel />
+                      <div style={sectionRule} />
+                    </>
+                  )}
+
+                  {/* Phase 7: the free/cheap-model gateway dashboard. */}
+                  {activeSection === 'General' && (
+                    <>
+                      <TokenRouterPanel />
                       <div style={sectionRule} />
                     </>
                   )}

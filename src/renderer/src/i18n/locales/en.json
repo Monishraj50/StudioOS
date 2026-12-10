@@ -875,6 +875,10 @@
     "pick": "pick",
     "saveAsProject": "save as project",
     "saveAsProjectTitle": "Save this folder to your projects so it's a one-click pick next time",
+    "repoMapGenerate": "generate REPO-MAP.md",
+    "repoMapGenerating": "generating…",
+    "repoMapDone": "wrote REPO-MAP.md ({{count}} files)",
+    "repoMapFailed": "could not generate REPO-MAP.md",
     "gitIsolation": "Git isolation (own worktree)",
     "resumeSession": "Resume session ID (optional)",
     "resumePlaceholder": "paste a Claude session id to continue its conversation",
@@ -1810,6 +1814,23 @@
   "specGate": {
     "tooShort": "Spec gate: add a real description before moving this to doing — a one-line card isn't enough for the assignee to build from.",
     "placeholder": "Spec gate: this description is a placeholder (\"TBD\", \"fix it\", ...) — write what actually needs to happen before moving this to doing."
+  },
+  "tokenRouter": {
+    "title": "TOKEN ROUTER",
+    "running": "running",
+    "stopped": "stopped",
+    "start": "start",
+    "stop": "stop",
+    "copyEndpoint": "copy endpoint",
+    "copied": "copied",
+    "startFailed": "could not start the gateway",
+    "hint": "A local OpenAI-compatible endpoint that routes auto/fast, auto/cheap, and auto/coding across your configured free providers, falling back toward a local Ollama model, before a request ever reaches a paid CLI. Paste the endpoint into any engine that takes a custom base URL.",
+    "requests": "REQUESTS",
+    "cacheHits": "CACHE HITS",
+    "freeOrLocal": "FREE/LOCAL",
+    "paidEscalations": "PAID ESCALATIONS",
+    "tokensSaved": "TOKENS SAVED",
+    "usdSaved": "~$ SAVED"
   },
   "queueComposer": {
     "recording": "● recording — click stop to transcribe",

@@ -1668,6 +1668,23 @@ const api = {
   /** Current state + last endpoint URL (so Settings can hydrate the badge/URL). */
   webhookStatus: (): Promise<{ running: boolean; url?: string; port?: number; movedFrom?: number }> =>
     ipcRenderer.invoke('webhook:status'),
+
+  // ─── Token Router (Phase 7 gateway) ───────────────────────────────────────
+  /** Start the local OpenAI-compatible gateway; returns its loopback URL. */
+  tokenGatewayStart: (): Promise<{ ok: boolean; url?: string; error?: string }> =>
+    ipcRenderer.invoke('tokenGateway:start'),
+  /** Stop it. */
+  tokenGatewayStop: (): Promise<{ ok: boolean }> =>
+    ipcRenderer.invoke('tokenGateway:stop'),
+  /** Running state, URL (while running), and the live usage counters for the
+   *  Token Router settings panel. */
+  tokenGatewayStatus: (): Promise<{
+    running: boolean; url?: string;
+    usage: import('../shared/tokenGatewayCore').GatewayUsage | null;
+  }> => ipcRenderer.invoke('tokenGateway:status'),
+  /** Generate `<root>/REPO-MAP.md` for the given folder. */
+  generateRepoMap: (root: string): Promise<{ ok: boolean; path?: string; fileCount?: number; bytes?: number; error?: string }> =>
+    ipcRenderer.invoke('repoMap:generate', root),
   /** Mint + persist a fresh secret and return it for the user to copy. */
   webhookGenerateSecret: (): Promise<{ ok: boolean; secret?: string }> =>
     ipcRenderer.invoke('webhook:generateSecret'),

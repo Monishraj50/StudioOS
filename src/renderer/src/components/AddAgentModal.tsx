@@ -259,6 +259,10 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
   const [character, setCharacter] = useState<OfficeCharacterName>(knownCharacter(pendingHire?.character));
   const [accent, setAccent] = useState<AccentColorName>(knownAccent(pendingHire?.accent));
   const [cwd, setCwd] = useState<string>(config.registeredRepos[0] ?? '');
+  // Phase 7: a one-click REPO-MAP.md for the chosen folder — not part of the
+  // hire itself, just a convenience sitting where the folder is already picked.
+  const [repoMapBusy, setRepoMapBusy] = useState(false);
+  const [repoMapResult, setRepoMapResult] = useState<{ ok: boolean; fileCount?: number; error?: string } | null>(null);
   // Local mirror of the registered projects so one added from here shows as a
   // quick-pick immediately (the `config` prop is a snapshot taken at open time).
   const [repos, setRepos] = useState<string[]>(config.registeredRepos);
@@ -954,6 +958,34 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
                         </button>
                       )}
                     </Row>
+
+                    {cwd.trim() && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <PixelButton
+                          variant="secondary" size="sm"
+                          disabled={repoMapBusy}
+                          onClick={async () => {
+                            setRepoMapBusy(true);
+                            setRepoMapResult(null);
+                            try {
+                              const r = await window.cth.generateRepoMap(cwd.trim());
+                              setRepoMapResult(r);
+                            } finally {
+                              setRepoMapBusy(false);
+                            }
+                          }}
+                        >
+                          {repoMapBusy ? tr('addAgent.repoMapGenerating') : tr('addAgent.repoMapGenerate')}
+                        </PixelButton>
+                        {repoMapResult && (
+                          <span style={{ fontSize: 12, color: repoMapResult.ok ? 'var(--cth-ink-500)' : 'var(--cth-coral)' }}>
+                            {repoMapResult.ok
+                              ? tr('addAgent.repoMapDone', { count: repoMapResult.fileCount ?? 0 })
+                              : (repoMapResult.error ?? tr('addAgent.repoMapFailed'))}
+                          </span>
+                        )}
+                      </div>
+                    )}
 
                     <label style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: resuming ? 'not-allowed' : 'pointer', opacity: resuming ? 0.5 : 1 }}>
                       <WebTick on={resuming ? false : isolate}>

@@ -181,6 +181,22 @@ export interface KnowledgeGraphConfig {
   rootPath?: string;
 }
 
+/** Token Router (Phase 7) — the local OpenAI-compatible gateway. Default OFF:
+ *  the feature is dark until the user opts in, same convention as
+ *  `KnowledgeGraphConfig`. See src/main/tokenGateway.ts / shared/tokenGatewayCore.ts. */
+export interface TokenGatewayConfig {
+  /** Master switch. Default false = no server bound, zero behaviour change. */
+  enabled?: boolean;
+  /** Preferred loopback port; 0 = OS-assigned (the usual default). */
+  port?: number;
+  /** Local Ollama's OpenAI-compatible base URL, appended as the last resort on
+   *  every alias when set. Default 'http://127.0.0.1:11434/v1'. */
+  ollamaBaseUrl?: string;
+  /** The Ollama tag to request at that last resort (shared/ossModels.ts
+   *  OSS_LOCAL_PICKS tags are valid here). Unset = no Ollama fallback target. */
+  ollamaModel?: string;
+}
+
 export interface HarnessConfig {
   /** Has the user completed the first-run onboarding? */
   onboardingComplete: boolean;
@@ -325,6 +341,8 @@ export interface HarnessConfig {
   circuitBreaker?: CircuitBreakerConfig;
   /** Enterprise Knowledge Graph (multimodal context for agents). Default OFF. */
   knowledgeGraph?: KnowledgeGraphConfig;
+  /** Token Router — the local free/cheap-model gateway (Phase 7). Default OFF. */
+  tokenGateway?: TokenGatewayConfig;
   /** Fire native desktop notifications on agent lifecycle events (idle finish / waiting for input). */
   notifications?: boolean;
   /** Opt-in "strong keep-alive": while ≥1 agent PTY is live, escalate the power
@@ -610,6 +628,8 @@ const DEFAULTS: HarnessConfig = {
   // OFF / dark until enabled") — the true default contradicted it. Existing
   // installs keep their persisted value.
   knowledgeGraph: { enabled: false },
+  // Token Router (Phase 7) — opt-in; dark until the user enables it.
+  tokenGateway: { enabled: false, port: 0, ollamaBaseUrl: 'http://127.0.0.1:11434/v1' },
   // Every agent works under a response style brief from the first launch. The
   // user edits it in Settings; there is no "off", because an agent with no brief
   // is the behaviour this shipped to fix.

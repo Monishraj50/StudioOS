@@ -114,6 +114,9 @@ import { CostLedgerTotals } from './costLifetime';
 import { analytics, isRendererMessageSurface } from './analytics';
 import type { SpawnFailReason } from './analytics';
 import { IntegrationBroker } from './integrationBroker';
+import { TokenGateway } from './tokenGateway';
+import { buildAliasTable } from './tokenGatewayAliases';
+import { generateRepoMap } from './repoMapGenerator';
 import { integrationList, type WebhookListInput } from '../shared/integrationList';
 import { integrationActivity, refusalGate } from './integrationActivity';
 import { BrokerGrants } from './brokerAccess';
@@ -1360,6 +1363,30 @@ const integrationBroker = new IntegrationBroker({
 });
 /** Every running agent may reach every enabled integration. */
 const brokerGrants = new BrokerGrants(integrationBroker, () => integrations.enabledIds());
+
+/** Token Router (Phase 7) — opt-in local gateway, same lifecycle shape as the
+ *  webhook server: a module-level instance created fresh on each start (so a
+ *  config change, e.g. the Ollama fallback tag, is picked up without a full
+ *  app restart) and torn down explicitly, never a long-lived singleton. */
+let tokenGateway: TokenGateway | null = null;
+
+async function startTokenGateway(): Promise<{ ok: boolean; url?: string; error?: string }> {
+  if (tokenGateway?.running()) return { ok: true, url: tokenGateway.url() };
+  const cfg = readConfig().tokenGateway ?? {};
+  const gw = new TokenGateway({
+    aliases: buildAliasTable(cfg),
+    log: (line) => console.log('[token-gateway]', line)
+  });
+  const r = await gw.start(cfg.port ?? 0);
+  if (!r.ok) return r;
+  tokenGateway = gw;
+  return { ok: true, url: gw.url() };
+}
+
+function stopTokenGateway(): void {
+  tokenGateway?.stop();
+  tokenGateway = null;
+}
 
 /** BYOK backend model-providers whose API keys the non-Claude CLI engines
  *  (OpenCode/Crush/pi/qwen) read from standard env vars. Keys are stored
@@ -5437,6 +5464,7 @@ ipcMain.handle('config:changeHome', async (_evt, payload: unknown) => {
   try { stopWebhookDoneObserver(); } catch (e) { console.error('[changeHome] stopWebhookDoneObserver:', e); }
   try { stopEphemeralWorkerWatcher(); } catch (e) { console.error('[changeHome] stopWorkerWatcher:', e); }
   try { integrationBroker.stop(); } catch (e) { console.error('[changeHome] broker.stop:', e); }
+  try { stopTokenGateway(); } catch (e) { console.error('[changeHome] tokenGateway.stop:', e); }
   try { hive.stopRouter(); } catch (e) { console.error('[changeHome] stopRouter:', e); }
   try { hookServer.stop(); } catch (e) { console.error('[changeHome] hookServer.stop:', e); }
   try { stopSlackIngestion(); } catch (e) { console.error('[changeHome] slack.stop:', e); }
@@ -6070,6 +6098,7 @@ function teardownAndQuit(): void {
   try { stopWebhookDoneObserver(); } catch (e) { console.error('[quit] stopWebhookDoneObserver:', e); }
   try { stopEphemeralWorkerWatcher(); } catch (e) { console.error('[quit] stopWorkerWatcher:', e); }
   try { integrationBroker.stop(); } catch (e) { console.error('[quit] broker.stop:', e); }
+  try { stopTokenGateway(); } catch (e) { console.error('[quit] tokenGateway.stop:', e); }
   try { hive.stopRouter(); } catch (e) { console.error('[quit] stopRouter:', e); }
   try { stopTaskHygiene(); } catch (e) { console.error('[quit] stopTaskHygiene:', e); }
   try { hookServer.stop(); } catch (e) { console.error('[quit] hookServer.stop:', e); }
@@ -6119,6 +6148,7 @@ ipcMain.handle('app:resetAll', async () => {
   try { stopWebhookDoneObserver(); } catch (e) { console.error('[reset] stopWebhookDoneObserver:', e); }
   try { stopEphemeralWorkerWatcher(); } catch (e) { console.error('[reset] stopWorkerWatcher:', e); }
   try { integrationBroker.stop(); } catch (e) { console.error('[reset] broker.stop:', e); }
+  try { stopTokenGateway(); } catch (e) { console.error('[reset] tokenGateway.stop:', e); }
   try { hive.stopRouter(); } catch (e) { console.error('[reset] stopRouter:', e); }
   try { stopTaskHygiene(); } catch (e) { console.error('[reset] stopTaskHygiene:', e); }
   try { hookServer.stop(); } catch (e) { console.error('[reset] hookServer.stop:', e); }
@@ -6608,6 +6638,30 @@ ipcMain.handle('webhook:start', () => startWebhookServer());
 ipcMain.handle('webhook:stop', () => { stopWebhookServer(); return { ok: true }; });
 /** Current state + last public endpoint URL, for the Settings badge/URL field. */
 ipcMain.handle('webhook:status', () => ({ running: webhookServer != null, url: lastWebhookUrl, ...(webhookServer?.boundPort() ?? {}) }));
+
+// ─── IPC: Token Router (Phase 7 gateway) ────────────────────────────────────
+ipcMain.handle('tokenGateway:start', async () => {
+  const r = await startTokenGateway();
+  writeConfig({ tokenGateway: { ...(readConfig().tokenGateway ?? {}), enabled: r.ok } });
+  return r;
+});
+ipcMain.handle('tokenGateway:stop', () => {
+  stopTokenGateway();
+  writeConfig({ tokenGateway: { ...(readConfig().tokenGateway ?? {}), enabled: false } });
+  return { ok: true };
+});
+ipcMain.handle('tokenGateway:status', () => ({
+  running: !!tokenGateway?.running(),
+  url: tokenGateway?.running() ? tokenGateway.url() : undefined,
+  usage: tokenGateway?.stats() ?? null
+}));
+/** Phase 7's other "add": a condensed file-tree + export outline written to
+ *  `<root>/REPO-MAP.md`, for an agent to skim instead of being handed every
+ *  file's full text. */
+ipcMain.handle('repoMap:generate', (_evt, root: unknown) => {
+  if (typeof root !== 'string' || !root.trim()) return { ok: false, error: 'no folder given' };
+  return generateRepoMap(root.trim());
+});
 /** Mint a strong (256-bit) secret, persist it, and return it so Settings can show
  *  it for the user to copy into their client. The previous secret is replaced. */
 ipcMain.handle('webhook:generateSecret', () => {
@@ -8320,6 +8374,14 @@ app.whenReady().then(() => {
     void startWebhookServer().then((r) => {
       if (!r.ok) console.error('[webhook] auto-start failed:', r.error);
       else console.log('[webhook] listening', r.url ? `(tunnel: ${r.url})` : '(no tunnel)');
+    });
+  }
+  // Token Router (Phase 7) — opt-in, like Slack/webhook: auto-start only if the
+  // user previously turned it on via Settings.
+  if (readConfig().tokenGateway?.enabled) {
+    void startTokenGateway().then((r) => {
+      if (!r.ok) console.error('[token-gateway] auto-start failed:', r.error);
+      else console.log('[token-gateway] listening on', r.url);
     });
   }
   // The Dock click. Count the APP'S windows (primary + floors), not every
