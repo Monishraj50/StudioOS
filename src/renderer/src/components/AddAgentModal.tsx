@@ -84,6 +84,43 @@ const DESCRIPTION_TEMPLATES: { labelKey: string; description: string; goal: stri
   }
 ];
 
+// Phase 4: a named team, each with a sharp role — one click fills name +
+// description + goal (character/color follow from the name via
+// characterForName, same as typing it by hand). Names stay fixed (they key
+// into castRoster); only the hint label is translated.
+const TEAM_TEMPLATES: { name: string; description: string; goal: string }[] = [
+  {
+    name: 'Mara',
+    description: 'frontend engineer — owns the renderer UI',
+    goal: 'Build and refine renderer components: layout, state wiring, accessibility, and visual polish. Keep changes scoped and typecheck clean before handing off.'
+  },
+  {
+    name: 'Devin',
+    description: 'backend engineer — owns the main process',
+    goal: 'Implement and harden main-process logic: IPC, file/git operations, process lifecycle. Favor correctness and clear error paths over speed.'
+  },
+  {
+    name: 'Kai',
+    description: 'QA engineer — breaks things before users do',
+    goal: 'Write and run tests for new and changed behavior, hunt edge cases, and report reproducible bugs with a root cause before anyone else fixes them.'
+  },
+  {
+    name: 'Nina',
+    description: 'docs & release writer',
+    goal: 'Keep README/CHANGELOG and in-app copy in sync with shipped behavior. Write for a newcomer, prefer concrete examples over prose.'
+  },
+  {
+    name: 'Theo',
+    description: 'DevOps — build, packaging, CI',
+    goal: 'Keep the build, packaging, and CI pipelines green. Investigate failures to their root cause before patching around them.'
+  },
+  {
+    name: 'Iris',
+    description: 'research & triage',
+    goal: 'Investigate open questions and incoming issues, verify claims against the actual code or docs, and report a concise, cited finding.'
+  }
+];
+
 // Copy-paste prompt the user hands to any AI to generate a hire manifest. It pins
 // the exact JSON shape the importer accepts and ends with a fill-in section so the
 // user adds their own details (item 7). Kept in sync with the HireManifest schema
@@ -733,6 +770,41 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
               <div style={{ flex: 1, minWidth: 0, minHeight: 260, display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {section === 'identity' && (
                   <>
+                    <Row label={tr('addAgent.team')}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          {TEAM_TEMPLATES.map((m) => (
+                            <button
+                              key={m.name}
+                              onClick={() => {
+                                setName(m.name);
+                                setNameChosen(true);
+                                const match = characterForName(m.name);
+                                if (match) setCharacter(match);
+                                setDescription(m.description);
+                                setGoal(m.goal);
+                              }}
+                              title={m.goal}
+                              style={{
+                                padding: '3px 8px 1px',
+                                background: name === m.name ? `var(--cth-${accent}-light)` : 'var(--cth-cream-100)',
+                                boxShadow: name === m.name
+                                  ? 'inset 0 0 0 1.5px var(--cth-ink-500)'
+                                  : 'inset 0 0 0 1px var(--cth-ink-100)',
+                                fontFamily: 'var(--cth-font-ui)', fontSize: 12,
+                                color: 'var(--cth-ink-900)', cursor: 'pointer', border: 'none'
+                              }}
+                            >
+                              {m.name}
+                            </button>
+                          ))}
+                        </div>
+                        <span style={{ fontSize: 11, color: 'var(--cth-ink-500)', lineHeight: '15px' }}>
+                          {tr('addAgent.teamHint')}
+                        </span>
+                      </div>
+                    </Row>
+
                     <Row label={tr('addAgent.name')}>
                       <input
                         value={name}

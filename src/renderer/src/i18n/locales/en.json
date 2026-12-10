@@ -915,6 +915,8 @@
         "label": "Release manager"
       }
     },
+    "team": "Team roster",
+    "teamHint": "Quick-hire from the named team — sets name, role, and goal",
     "description": "Description",
     "descriptionPlaceholder": "job — what this agent is for, not live status",
     "goal": "Goal (optional)",
