@@ -378,10 +378,13 @@ function TaskCard({ task, accent, assigneeName, onOpen, onDismiss }: {
 // the big stage instead of the narrow side panel. Exported for App's
 // TaskDetailOverlay; opened via the store's openTaskDetail from anywhere.
 
-export function TaskDetail({ task, all, assigneeName, onMove, onAssign, onClose }: {
+export function TaskDetail({ task, all, assigneeName, gateReason, onMove, onAssign, onClose }: {
   task: HiveTask;
   all: HiveTask[];
   assigneeName?: string;
+  /** Set when the spec gate (Phase 6) just refused a move to "doing" — an
+   *  i18n key under `specGate.*`, rendered verbatim below the controls. */
+  gateReason?: string;
   onMove: (s: Status) => void;
   onAssign: () => void;
   onClose: () => void;
@@ -507,6 +510,18 @@ export function TaskDetail({ task, all, assigneeName, onMove, onAssign, onClose 
                     </div>
                   );
                 })}
+              </div>
+            )}
+
+            {/* Spec gate (Phase 6): the move to "doing" was just refused. */}
+            {gateReason && (
+              <div style={{
+                padding: '6px 10px',
+                background: 'var(--cth-coral-light)',
+                boxShadow: 'inset 0 0 0 1px var(--cth-coral)',
+                fontSize: 12, lineHeight: '17px', color: 'var(--cth-ink-900)'
+              }}>
+                {t(gateReason)}
               </div>
             )}
 

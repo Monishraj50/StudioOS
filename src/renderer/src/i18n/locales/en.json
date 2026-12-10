@@ -1807,6 +1807,10 @@
     "assign": "assign",
     "priority": "Priority {{level}}/5"
   },
+  "specGate": {
+    "tooShort": "Spec gate: add a real description before moving this to doing — a one-line card isn't enough for the assignee to build from.",
+    "placeholder": "Spec gate: this description is a placeholder (\"TBD\", \"fix it\", ...) — write what actually needs to happen before moving this to doing."
+  },
   "queueComposer": {
     "recording": "● recording — click stop to transcribe",
     "transcribing": "transcribing…",

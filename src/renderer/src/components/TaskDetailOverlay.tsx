@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '@/store/store';
 import { TaskDetail, parseTasks, type HiveTask } from './TasksKanban';
+import { specGateCheck } from '@shared/specGate';
 
 /**
  * App-wide host for the task detail: whoever calls store.openTaskDetail(id) —
@@ -17,6 +18,7 @@ export function TaskDetailOverlay() {
   const agents = useStore((s) => s.agents);
   const restorable = useStore((s) => s.restorableAgents);
   const [tasks, setTasks] = useState<HiveTask[]>([]);
+  const [gateReason, setGateReason] = useState<string | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const refresh = useCallback(async () => {
@@ -28,6 +30,7 @@ export function TaskDetailOverlay() {
 
   useEffect(() => {
     if (!taskDetailId) return;
+    setGateReason(undefined);
     void refresh();
     timer.current = setInterval(() => { void refresh(); }, POLL_MS);
     return () => { if (timer.current) clearInterval(timer.current); };
@@ -47,6 +50,14 @@ export function TaskDetailOverlay() {
   // `deps`. Those are real values, so they survive the merge in hive.writeTasks
   // and land on disk — a status change quietly rewriting the god's cards.
   const move = async (status: HiveTask['status']) => {
+    // Spec gate (Phase 6): a card with no real description shouldn't start
+    // build work blind. Only gates the todo/blocked → doing transition —
+    // drafting, re-entering doing, and moving to blocked/done are untouched.
+    if (status === 'doing' && task.status !== 'doing') {
+      const gate = specGateCheck(task.description);
+      if (!gate.ok) { setGateReason(gate.reason); return; }
+    }
+    setGateReason(undefined);
     const next = tasks.map((t) => (t.id === task.id ? { ...t, status } : t));
     setTasks(next); // optimistic
     try {
@@ -72,6 +83,7 @@ export function TaskDetailOverlay() {
       task={task}
       all={tasks}
       assigneeName={nameFor(task.assignee)}
+      gateReason={gateReason}
       onMove={(s) => void move(s)}
       onAssign={assign}
       onClose={closeTaskDetail}
