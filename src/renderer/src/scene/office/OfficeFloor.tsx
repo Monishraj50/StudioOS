@@ -24,6 +24,7 @@ import {
   installContextLossRecovery, planInitFailure, DEFAULT_MAX_INIT_RETRIES
 } from './glRecovery';
 import type { Tile, Facing, ErrandKind, ErrandSpot } from './themeRegistry';
+import { resolveDepartment, type Department } from '@shared/departments';
 import { currentSeason, subscribeSeason } from '@/design/season';
 import { planHalloween } from './seasonPlan';
 import { SeasonDecor } from './SeasonDecor';
@@ -207,6 +208,22 @@ export function OfficeFloor() {
   useEffect(() => {
     window.cth.getConfig().then((c) => setOfficeThemeId(c.officeThemeId ?? 'office')).catch(() => { /* keep 'office' */ });
     return window.cth.onConfigChanged((c) => setOfficeThemeId(c.officeThemeId ?? 'office'));
+  }, []);
+
+  // Department name tags: unlike the theme above, a department reassignment
+  // shouldn't tear down and rebuild the whole scene — it's just a label.
+  // deptStateRef is read fresh (not a dep of the mount effect below) by
+  // relabelDeptRef.current, a function the mount effect sets once it has the
+  // `runtimes` map in scope (same ref-bridge pattern as taskBoardPollRef).
+  const deptStateRef = useRef<{ agentDepartments: Record<string, string>; customDepartments: Department[] }>({ agentDepartments: {}, customDepartments: [] });
+  const relabelDeptRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const apply = (c: { agentDepartments?: Record<string, string>; customDepartments?: Department[] }) => {
+      deptStateRef.current = { agentDepartments: c.agentDepartments ?? {}, customDepartments: c.customDepartments ?? [] };
+      relabelDeptRef.current?.();
+    };
+    window.cth.getConfig().then(apply).catch(() => { /* keep whatever's cached */ });
+    return window.cth.onConfigChanged(apply);
   }, []);
 
   // Is the floor actually on screen? A fullscreen terminal or file editor covers
@@ -1510,7 +1527,17 @@ export function OfficeFloor() {
         }
         runtimes.set(agent.id, rt);
         applyState(agent, rt, true);
+        applyDepartmentLabel(agent.id, character);
       };
+
+      /** Repaint one character's department sub-label from the latest config
+       *  (deptStateRef) — a no-op (see Character.setDepartment) when the label
+       *  hasn't actually changed. */
+      function applyDepartmentLabel(agentId: string, character: Character): void {
+        const { agentDepartments, customDepartments } = deptStateRef.current;
+        const dept = resolveDepartment(agentDepartments[agentId], customDepartments);
+        character.setDepartment(dept?.name ?? '', dept?.color);
+      }
 
       const removeCharacter = (id: string) => {
         const rt = runtimes.get(id);
@@ -1657,6 +1684,17 @@ export function OfficeFloor() {
             c.hideThought();
             c.setIdle();
             break;
+          case 'sleeping':
+            // The hive's `sleeping` fact (PTY actually suspended) has no case
+            // here before this: it fell through to the idle/wander default
+            // below and roamed the floor showing an "idle" thought, even
+            // though its process isn't running. sitAtDesk walks it home first
+            // if it was mid-wander when it fell asleep, then holds it there —
+            // the drifting "z" glyph is the only thing that still moves.
+            c.setStatusGlyph('sleeping');
+            c.sitAtDesk(false);
+            c.showThought(activity(agent, t('office.activity.sleeping')));
+            break;
           case 'idle':
           default:
             c.setStatusGlyph('none');
@@ -1703,6 +1741,13 @@ export function OfficeFloor() {
       };
 
       syncAgents();
+
+      // Bridge for the department-config effect above (defined outside this
+      // mount effect, so it can't see `runtimes` directly) to relabel every
+      // live character without rebuilding the scene.
+      relabelDeptRef.current = () => {
+        for (const [agentId, rt] of runtimes) applyDepartmentLabel(agentId, rt.character);
+      };
 
       let lastSelected: string | null = useStore.getState().selectedId;
       const unsubscribe = useStore.subscribe((s, prev) => {
@@ -1977,6 +2022,7 @@ export function OfficeFloor() {
       }
       appRef.current = null;
       taskBoardPollRef.current = null;
+      relabelDeptRef.current = null;
       // Ticker.system is Pixi's, shared by the whole page: never leave it stopped
       // for the next scene (a rebuild). The next init() stops it
       // again if the floor is still paused.

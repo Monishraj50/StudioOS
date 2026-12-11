@@ -25,7 +25,7 @@ import { CodexDaemons } from './codexDaemons';
 import { resolveCommand as resolveCliCommand, isSafeCommandName, shellPathGeneration, shellPathReady } from './shellEnv';
 import { initUpdateNotice } from './updater';
 import { RealtimeFloorWatcher } from './realtimeFloorWatcher';
-import { readConfig, writeConfig, setAgentMcp, setAgentSkillOff, setAgentCodexMemory, saveAvatar, deleteAvatar, resetConfig, onConfigWritten, configFileStamp, ensureHarnessHome, ensureClaudePermissionsAccepted, configIntegrityIssues, configDamagedPath, setGraphicsMode, allowCodexLayerFolders, withdrawCodexLayerFolder, modelForRole, HEARTBEAT_MISSION, COMPACT_MAINTENANCE_MISSION, type HarnessConfig, type ScheduledMission, pruneRecentHivesOnDisk } from './config';
+import { readConfig, writeConfig, setAgentMcp, setAgentSkillOff, setAgentCodexMemory, saveAvatar, deleteAvatar, resetConfig, onConfigWritten, configFileStamp, ensureHarnessHome, ensureClaudePermissionsAccepted, configIntegrityIssues, configDamagedPath, setGraphicsMode, allowCodexLayerFolders, withdrawCodexLayerFolder, modelForRole, HEARTBEAT_MISSION, COMPACT_MAINTENANCE_MISSION, type HarnessConfig, type ScheduledMission, pruneRecentHivesOnDisk, setAgentDepartment, upsertCustomDepartment, removeCustomDepartment } from './config';
 import { asAttachWant, attachDialogOptions, attachName } from '../shared/attachDialog';
 import { listDir, readFileText, readFileBinary, writeFileText, statAbs, expandTilde, folderState, searchInRoot, makeDirIn, createFileIn, renameIn, safeResolve, type SearchOptions } from './fs';
 import { readToolsStatus } from './toolsStatus';
@@ -118,6 +118,7 @@ import { TokenGateway } from './tokenGateway';
 import { buildAliasTable } from './tokenGatewayAliases';
 import { generateRepoMap } from './repoMapGenerator';
 import { installTheme, listThemes, loadTheme, deleteTheme } from './officeThemes';
+import { readDepartmentPack } from './departmentPacks';
 import { integrationList, type WebhookListInput } from '../shared/integrationList';
 import { integrationActivity, refusalGate } from './integrationActivity';
 import { BrokerGrants } from './brokerAccess';
@@ -5395,6 +5396,25 @@ function updateLocalConfig(patch: Partial<HarnessConfig>): HarnessConfig {
 }
 ipcMain.handle('config:setAgentMcp', (evt, agentId: unknown, mcpId: unknown, enabled: unknown) => {
   return setAgentMcp(agentId, mcpId, enabled);
+});
+ipcMain.handle('config:setAgentDepartment', (_evt, agentId: unknown, departmentId: unknown) => {
+  return setAgentDepartment(agentId, departmentId);
+});
+ipcMain.handle('config:upsertCustomDepartment', (_evt, dept: unknown) => {
+  return upsertCustomDepartment(dept);
+});
+ipcMain.handle('config:removeCustomDepartment', (_evt, departmentId: unknown) => {
+  return removeCustomDepartment(departmentId);
+});
+/** Install a department pack from a folder the user picked (`chooseFolder`):
+ *  read + validate its manifest, then upsert every department it lists.
+ *  All-or-nothing — see departmentPacks.ts's header. */
+ipcMain.handle('departmentPacks:install', (_evt, sourceDir: unknown) => {
+  if (typeof sourceDir !== 'string' || !sourceDir.trim()) return { ok: false, error: 'no folder given' };
+  const read = readDepartmentPack(sourceDir.trim());
+  if (!read.ok || !read.departments) return read;
+  for (const dept of read.departments) upsertCustomDepartment(dept);
+  return read;
 });
 // 0.5.6: one skill turned off or back on for one agent (shared/agentSkills.ts).
 ipcMain.handle('config:setAgentSkillOff', (evt, agentId: unknown, skill: unknown, off: unknown) => {

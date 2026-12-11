@@ -39,6 +39,10 @@ export interface AgentCardProps {
   /** Your clone — gets a persistent accent frame + BOSS tag so it stands out.
    *  (`isGod` / the `god` agent id stay as-is internally; this is display only.) */
   isGod?: boolean;
+  /** Resolved from config (shared/departments.ts) — a small colored dot next
+   *  to the name, title-only for the full name: the card's three fixed lines
+   *  (236×92, see the `note` prop's own comment) have no room for a fourth. */
+  department?: { name: string; color: number };
   onClick?: () => void;
   /** Persists an inline display-name edit; identity and hive paths stay unchanged. */
   onRename?: (name: string) => Promise<{ ok: boolean; error?: string }>;
@@ -85,7 +89,7 @@ export const CARD_H = 92;
  */
 export function AgentCard({
   name, character, accent, status, ptyId, project, action, progress = 0,
-  contextTokens, contextLimit, selected, isGod, onClick, onRename,
+  contextTokens, contextLimit, selected, isGod, department, onClick, onRename,
   doingCount = 0, onTaskNoteClick, draggable,
   provider, model, ticketId, ticketTitle, lastTs, exit, onHold, onContextMenu, editRequest
 }: AgentCardProps) {
@@ -177,6 +181,16 @@ export function AgentCard({
                   color: 'var(--cth-ink-900)', flex: 1, minWidth: 0,
                   whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
                 }}>{name.toUpperCase()}</span>
+              )}
+              {department && (
+                <span
+                  title={department.name}
+                  style={{
+                    width: 7, height: 7, borderRadius: 2, flexShrink: 0,
+                    background: `#${department.color.toString(16).padStart(6, '0')}`,
+                    boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.25)'
+                  }}
+                />
               )}
               {isGod && (
                 <span data-boss style={{

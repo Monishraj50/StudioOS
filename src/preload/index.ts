@@ -374,6 +374,11 @@ export interface HarnessConfig {
   tokenLimits?: import('../shared/tokenLimits').TokenLimits;
   /** Each agent's own token cap (agent id to work tokens); written only through `setAgentTokenCap`. */
   agentTokenCaps?: Record<string, number>;
+  /** Which department each agent belongs to (agent id → department id), set
+   *  through `setAgentDepartment` (shared/departments.ts). */
+  agentDepartments?: Record<string, string>;
+  /** Departments beyond the built-in set (shared/departments.ts). */
+  customDepartments?: import('../shared/departments').Department[];
   /** Per-agent MCP overrides (see shared/agentMcp.ts). */
   agentMcp?: Record<string, Record<string, { enabled: boolean }>>;
   /** Skills turned off per agent, agent id → skill folder names (shared/agentSkills.ts). */
@@ -919,6 +924,18 @@ const api = {
   /** Set or clear one agent's token cap against main's latest config. */
   setAgentTokenCap: (agentId: string, tokenCap?: number): Promise<HarnessConfig> =>
     ipcRenderer.invoke('config:setAgentTokenCap', agentId, tokenCap),
+  /** Set or clear one agent's department against main's latest config. */
+  setAgentDepartment: (agentId: string, departmentId?: string): Promise<HarnessConfig> =>
+    ipcRenderer.invoke('config:setAgentDepartment', agentId, departmentId),
+  /** Add or update (same id) a custom department. */
+  upsertCustomDepartment: (dept: { id: string; name: string; color: number }): Promise<HarnessConfig> =>
+    ipcRenderer.invoke('config:upsertCustomDepartment', dept),
+  /** Remove one custom department (never a built-in one — those aren't stored). */
+  removeCustomDepartment: (departmentId: string): Promise<HarnessConfig> =>
+    ipcRenderer.invoke('config:removeCustomDepartment', departmentId),
+  /** Install a department pack (a folder with manifest.json) picked via chooseFolder. */
+  installDepartmentPack: (sourceDir: string): Promise<{ ok: boolean; departments?: { id: string; name: string; color: number }[]; error?: string }> =>
+    ipcRenderer.invoke('departmentPacks:install', sourceDir),
   /** Set or clear one per-agent token ceiling against main's latest config. */
   /** Create (no id) or update (id) one custom avatar. Main validates the
    *  recipe and merges against the config on disk; resolves to the full config. */

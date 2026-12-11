@@ -19,6 +19,7 @@ import { MemoryGraphPanel } from './MemoryGraphPanel';
 import { useFleetTelemetry } from '@/hooks/useTelemetry';
 import { COMMAND_GROUPS } from '@shared/claudeCommands';
 import { roleForHiveSpawn } from '@shared/agentRole';
+import { resolveDepartment } from '@shared/departments';
 import { useStore, triggerHistoryVisible, PHASE1_SIMPLE_MODE, type Agent } from '@/store/store';
 import { usePtyParser } from '@/hooks/usePtyParser';
 import { useReopenAgent } from '@/hooks/useReopenAgent';
@@ -152,6 +153,15 @@ export function CommandCenterPanel({ agent, fullscreen = false }: { agent: Agent
     const { shown } = await applyFloorDelivery(all.map((a) => a.id), next, agent.id, window.cth);
     if (shown !== null && shown !== next) setFloorDeliveryPaused(shown);
   };
+  // This agent's department (shared/departments.ts) for the header below —
+  // own small fetch rather than threading a config prop through, since this
+  // header is the only thing in this component that needs it.
+  const [headerDept, setHeaderDept] = useState<{ name: string; color: number } | undefined>(undefined);
+  useEffect(() => {
+    const apply = (c: HarnessConfig) => setHeaderDept(resolveDepartment(c.agentDepartments?.[agent.id], c.customDepartments));
+    window.cth.getConfig().then(apply).catch(() => { /* keep none */ });
+    return window.cth.onConfigChanged(apply);
+  }, [agent.id]);
 
   return (
     <PixelPanel
@@ -188,6 +198,23 @@ export function CommandCenterPanel({ agent, fullscreen = false }: { agent: Agent
               whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
             }}>{t('commandCenter.runsTheFloor', { name: agent.name })}</span>
           </div>
+          {(agent.description || headerDept) && (
+            <div style={{
+              display: 'flex', gap: 6, alignItems: 'center', marginTop: 1, minWidth: 0,
+              fontSize: 11, color: 'var(--cth-ink-500)', whiteSpace: 'nowrap', overflow: 'hidden'
+            }}>
+              {headerDept && (
+                <span style={{
+                  flexShrink: 0, fontSize: 10, fontWeight: 700, padding: '0 5px',
+                  background: `#${headerDept.color.toString(16).padStart(6, '0')}33`,
+                  boxShadow: `inset 0 0 0 1px #${headerDept.color.toString(16).padStart(6, '0')}`
+                }}>{headerDept.name}</span>
+              )}
+              {agent.description && (
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{agent.description}</span>
+              )}
+            </div>
+          )}
         </div>
         {/* v0.3.4: floor-wide auto-delivery lives HERE (one switch for every
             agent's queue), and the IDE opens from agent level, not the toolbar.

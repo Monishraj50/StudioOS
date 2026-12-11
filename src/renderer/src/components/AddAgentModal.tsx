@@ -9,7 +9,8 @@ import { Icon } from './Icon';
 import { ProviderLogo } from './ProviderLogo';
 import { useStore, PHASE1_SIMPLE_MODE, type Agent } from '@/store/store';
 import { OFFICE_CAST, DEFAULT_CHARACTER, type OfficeCharacterName } from '@/scene/office/castRoster';
-import { type AccentColorName } from '@/design/tokens';
+import { type AccentColorName, colors } from '@/design/tokens';
+import { allDepartments, type Department } from '@shared/departments';
 import type { HireManifest } from '@shared/hire';
 import { hireQueueProgress } from '@shared/hireQueue';
 import { nameAfterPick } from '@shared/pickName';
@@ -88,36 +89,42 @@ const DESCRIPTION_TEMPLATES: { labelKey: string; description: string; goal: stri
 // description + goal (character/color follow from the name via
 // characterForName, same as typing it by hand). Names stay fixed (they key
 // into castRoster); only the hint label is translated.
-const TEAM_TEMPLATES: { name: string; description: string; goal: string }[] = [
+const TEAM_TEMPLATES: { name: string; description: string; goal: string; department: string }[] = [
   {
     name: 'Mara',
     description: 'frontend engineer — owns the renderer UI',
-    goal: 'Build and refine renderer components: layout, state wiring, accessibility, and visual polish. Keep changes scoped and typecheck clean before handing off.'
+    goal: 'Build and refine renderer components: layout, state wiring, accessibility, and visual polish. Keep changes scoped and typecheck clean before handing off.',
+    department: 'engineering'
   },
   {
     name: 'Devin',
     description: 'backend engineer — owns the main process',
-    goal: 'Implement and harden main-process logic: IPC, file/git operations, process lifecycle. Favor correctness and clear error paths over speed.'
+    goal: 'Implement and harden main-process logic: IPC, file/git operations, process lifecycle. Favor correctness and clear error paths over speed.',
+    department: 'engineering'
   },
   {
     name: 'Kai',
     description: 'QA engineer — breaks things before users do',
-    goal: 'Write and run tests for new and changed behavior, hunt edge cases, and report reproducible bugs with a root cause before anyone else fixes them.'
+    goal: 'Write and run tests for new and changed behavior, hunt edge cases, and report reproducible bugs with a root cause before anyone else fixes them.',
+    department: 'qa'
   },
   {
     name: 'Nina',
     description: 'docs & release writer',
-    goal: 'Keep README/CHANGELOG and in-app copy in sync with shipped behavior. Write for a newcomer, prefer concrete examples over prose.'
+    goal: 'Keep README/CHANGELOG and in-app copy in sync with shipped behavior. Write for a newcomer, prefer concrete examples over prose.',
+    department: 'docs-release'
   },
   {
     name: 'Theo',
     description: 'DevOps — build, packaging, CI',
-    goal: 'Keep the build, packaging, and CI pipelines green. Investigate failures to their root cause before patching around them.'
+    goal: 'Keep the build, packaging, and CI pipelines green. Investigate failures to their root cause before patching around them.',
+    department: 'devops'
   },
   {
     name: 'Iris',
     description: 'research & triage',
-    goal: 'Investigate open questions and incoming issues, verify claims against the actual code or docs, and report a concise, cited finding.'
+    goal: 'Investigate open questions and incoming issues, verify claims against the actual code or docs, and report a concise, cited finding.',
+    department: 'research'
   }
 ];
 
@@ -192,6 +199,9 @@ interface StartAttempt {
   resumeSessionId: string;
   /** The imported hire's per agent token budget, applied once the agent is added. */
   tokenCap?: number;
+  /** A built-in or custom department id (shared/departments.ts), applied the
+   *  same way as tokenCap once the agent is added — see finishStart. */
+  department?: string;
 }
 
 function uniqueId(name: string): string {
@@ -274,6 +284,16 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
     pendingHire ? hireCommand(pendingHire) : buildSpawnCommand(config, initialModel, initialProvider)
   );
   const [description, setDescription] = useState(pendingHire?.description ?? 'a fresh harness');
+  // Not carried by HireManifest yet (import-hire predates departments) — always
+  // starts unassigned for an imported hire; the local form can still set one.
+  const [department, setDepartment] = useState('');
+  const [customDepartments, setCustomDepartments] = useState<Department[]>([]);
+  const [newDeptOpen, setNewDeptOpen] = useState(false);
+  const [newDeptName, setNewDeptName] = useState('');
+  const [newDeptAccent, setNewDeptAccent] = useState<AccentColorName>('coral');
+  useEffect(() => {
+    window.cth.getConfig().then((c) => setCustomDepartments(c.customDepartments ?? [])).catch(() => { /* keep empty */ });
+  }, []);
   const [hireMeta, setHireMeta] = useState<HireManifest | null>(pendingHire);
 
   // Picking a model rebuilds the command; the command field stays editable for
@@ -493,7 +513,8 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
       isolate,
       resuming,
       resumeSessionId: resumeSessionId.trim(),
-      tokenCap: hireMeta?.tokenCap
+      tokenCap: hireMeta?.tokenCap,
+      department: department || undefined
     };
     // Split the editable command field into argv-style pieces for node-pty.
     // Quote-aware so an agy model label like "Gemini 3.1 Pro (High)" — or any
@@ -598,6 +619,12 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
     if (a.tokenCap) {
       try {
         const updated = await window.cth.setAgentTokenCap(a.id, a.tokenCap);
+        onConfigChange?.(updated);
+      } catch { /* best effort */ }
+    }
+    if (a.department) {
+      try {
+        const updated = await window.cth.setAgentDepartment(a.id, a.department);
         onConfigChange?.(updated);
       } catch { /* best effort */ }
     }
@@ -774,7 +801,7 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
               <div style={{ flex: 1, minWidth: 0, minHeight: 260, display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {section === 'identity' && (
                   <>
-                    <Row label={tr('addAgent.team')}>
+                    <GroupRow label={tr('addAgent.team')}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                           {TEAM_TEMPLATES.map((m) => (
@@ -787,6 +814,7 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
                                 if (match) setCharacter(match);
                                 setDescription(m.description);
                                 setGoal(m.goal);
+                                setDepartment(m.department);
                               }}
                               title={m.goal}
                               style={{
@@ -807,7 +835,7 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
                           {tr('addAgent.teamHint')}
                         </span>
                       </div>
-                    </Row>
+                    </GroupRow>
 
                     <Row label={tr('addAgent.name')}>
                       <input
@@ -823,6 +851,86 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
                         style={inputStyle}
                       />
                     </Row>
+
+                    <GroupRow label={tr('addAgent.department')}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          {allDepartments(customDepartments).map((d) => {
+                            const hex = `#${d.color.toString(16).padStart(6, '0')}`;
+                            const sel = department === d.id;
+                            return (
+                              <button
+                                key={d.id}
+                                onClick={() => setDepartment(d.id)}
+                                style={{
+                                  padding: '3px 8px 1px',
+                                  background: sel ? `${hex}33` : 'var(--cth-cream-100)',
+                                  boxShadow: sel ? `inset 0 0 0 1.5px ${hex}` : 'inset 0 0 0 1px var(--cth-ink-100)',
+                                  fontFamily: 'var(--cth-font-ui)', fontSize: 12,
+                                  color: 'var(--cth-ink-900)', cursor: 'pointer', border: 'none',
+                                  display: 'inline-flex', alignItems: 'center', gap: 5
+                                }}
+                              >
+                                <span style={{ width: 8, height: 8, borderRadius: 2, background: hex, flexShrink: 0 }} />
+                                {d.name}
+                              </button>
+                            );
+                          })}
+                          <button
+                            onClick={() => setNewDeptOpen((v) => !v)}
+                            style={{
+                              padding: '3px 8px 1px', background: 'var(--cth-cream-100)',
+                              boxShadow: 'inset 0 0 0 1px dashed var(--cth-ink-300)', border: 'none',
+                              fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink-500)', cursor: 'pointer'
+                            }}
+                          >
+                            + {tr('addAgent.newDepartment')}…
+                          </button>
+                        </div>
+                        {newDeptOpen && (
+                          <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                            <input
+                              value={newDeptName}
+                              onChange={(e) => setNewDeptName(e.target.value)}
+                              placeholder={tr('addAgent.newDepartmentPlaceholder')}
+                              style={{ ...inputStyle, width: 160 }}
+                            />
+                            <div style={{ display: 'flex', gap: 4 }}>
+                              {ACCENTS.map((a) => (
+                                <button
+                                  key={a}
+                                  onClick={() => setNewDeptAccent(a)}
+                                  style={{
+                                    width: 20, height: 20, borderRadius: 5,
+                                    background: `var(--cth-${a})`,
+                                    boxShadow: newDeptAccent === a ? 'inset 0 0 0 2px var(--cth-ink-900)' : 'inset 0 0 0 1px var(--cth-ink-100)',
+                                    border: 'none', cursor: 'pointer'
+                                  }}
+                                />
+                              ))}
+                            </div>
+                            <PixelButton
+                              variant="secondary" size="sm"
+                              onClick={async () => {
+                                const name = newDeptName.trim();
+                                if (!name) return;
+                                const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+                                if (!id) return;
+                                try {
+                                  const updated = await window.cth.upsertCustomDepartment({ id, name, color: colors.accent[newDeptAccent] });
+                                  setCustomDepartments(updated.customDepartments ?? []);
+                                  setDepartment(id);
+                                  setNewDeptName('');
+                                  setNewDeptOpen(false);
+                                } catch { /* best effort — leave the form open to retry */ }
+                              }}
+                            >
+                              {tr('addAgent.addDepartment')}
+                            </PixelButton>
+                          </div>
+                        )}
+                      </div>
+                    </GroupRow>
 
                     <Row label={tr('addAgent.character')}>
                       <CharacterPicker
@@ -1362,5 +1470,30 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
       }}>{label}</span>
       {children}
     </label>
+  );
+}
+
+/** Same look as Row, a plain `<div>` instead of a `<label>`. A `<label>`
+ *  wrapping ONE form control is the convenience Row is for (click the
+ *  caption, focus the input) — but wrapping a ROW OF BUTTONS in one instead
+ *  broke their accessible names: Chromium's accname algorithm folds the
+ *  label's computed name from its whole subtree, and absorbs the FIRST
+ *  button's text into that computed name instead of exposing the button as
+ *  its own separately-named control. Confirmed live and reproducibly on two
+ *  separate button rows (Team roster's first chip, Department's first chip)
+ *  — not a one-off, and not an accessibility-tooling artifact as an earlier
+ *  verification pass assumed. Use this for any Row whose content is a list
+ *  of buttons, never plain `<label>`. */
+function GroupRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <span style={{
+        fontFamily: 'var(--cth-font-display)',
+        fontSize: 8, lineHeight: '12px',
+        color: 'var(--cth-ink-700)',
+        textTransform: 'uppercase'
+      }}>{label}</span>
+      {children}
+    </div>
   );
 }

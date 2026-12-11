@@ -11,6 +11,7 @@ import { withAgentSkillOff, type AgentSkillsOffMap } from '../shared/agentSkills
 import { withCodexMemory } from '../shared/codexMemory';
 import { type TokenLimits } from '../shared/tokenLimits';
 import { MAX_AGENT_TOKEN_CAP } from '../shared/tokenCaps';
+import { VALID_DEPARTMENT_ID } from '../shared/departments';
 import { expandTilde, normalizeHiveHome } from './fs';
 import { pruneDeletedHives, type HiveProbe } from '../shared/hivePaths';
 import type { TaskHygieneConfig } from '../shared/taskHygiene';
@@ -288,6 +289,14 @@ export interface HarnessConfig {
    *  set from the token cap editor through `setAgentTokenCap`. The breaker
    *  trips an agent whose work tokens pass it. */
   agentTokenCaps?: Record<string, number>;
+  /** Which department each agent belongs to (agent id → department id, a
+   *  BUILTIN_DEPARTMENTS id or a custom/installed one) — set from the hire
+   *  form or the roster through `setAgentDepartment`. No row = unassigned. */
+  agentDepartments?: Record<string, string>;
+  /** Departments beyond the built-in set: hand-added, or installed as a
+   *  package (main/departmentPacks.ts). An entry reusing a built-in id
+   *  overrides it (see shared/departments.ts's allDepartments). */
+  customDepartments?: import('../shared/departments').Department[];
   /** Per-agent MCP overrides, agent id → catalog id → consent. An agent with no
    *  row follows `mcpDefaults`. Resolved by shared/agentMcp.ts on the launch
    *  path; written only through `setAgentMcp` (read-modify-write in main). */
@@ -1118,6 +1127,46 @@ export function setAgentTokenCap(agentId: unknown, tokenCap: unknown): HarnessCo
   if (tokenCap === undefined) delete agentTokenCaps[agentId];
   else agentTokenCaps[agentId] = tokenCap;
   return saved({ ...current, agentTokenCaps });
+}
+
+/** Set or clear one agent's department against the latest config on disk, for
+ *  the reason setAgentTokenCap gives. No department clears it (unassigned). */
+export function setAgentDepartment(agentId: unknown, departmentId: unknown): HarnessConfig {
+  if (typeof agentId !== 'string' || agentId.trim().length === 0) throw new Error('invalid agent department');
+  if (departmentId !== undefined && (typeof departmentId !== 'string' || !VALID_DEPARTMENT_ID.test(departmentId))) {
+    throw new Error('invalid agent department');
+  }
+  const current = readWhole();
+  const agentDepartments = { ...(current.agentDepartments ?? {}) };
+  if (departmentId === undefined) delete agentDepartments[agentId];
+  else agentDepartments[agentId] = departmentId;
+  return saved({ ...current, agentDepartments });
+}
+
+/** Add or update (same id) a custom department against the latest config on
+ *  disk. Unlike agent-level setters this takes the whole record: a
+ *  department has no other field a partial patch would need to preserve. */
+export function upsertCustomDepartment(dept: unknown): HarnessConfig {
+  if (!dept || typeof dept !== 'object') throw new Error('invalid department');
+  const d = dept as Record<string, unknown>;
+  if (typeof d.id !== 'string' || !VALID_DEPARTMENT_ID.test(d.id)) throw new Error('invalid department id');
+  if (typeof d.name !== 'string' || !d.name.trim()) throw new Error('invalid department name');
+  if (typeof d.color !== 'number' || !Number.isInteger(d.color) || d.color < 0 || d.color > 0xFFFFFF) throw new Error('invalid department color');
+  const current = readWhole();
+  const list = (current.customDepartments ?? []).filter((x) => x.id !== d.id);
+  list.push({ id: d.id, name: d.name.trim(), color: d.color });
+  return saved({ ...current, customDepartments: list });
+}
+
+/** Remove one custom department. Removing one that was never added is not an
+ *  error — the state the caller asked for is the state (same posture as
+ *  deleteAvatar). Never touches BUILTIN_DEPARTMENTS (not stored here at all).
+ *  Agents already assigned to the removed id just show as unassigned. */
+export function removeCustomDepartment(departmentId: unknown): HarnessConfig {
+  if (typeof departmentId !== 'string') throw new Error('invalid department id');
+  const current = readWhole();
+  const list = (current.customDepartments ?? []).filter((x) => x.id !== departmentId);
+  return saved({ ...current, customDepartments: list });
 }
 
 /** Set or clear one agent's grant for one MCP server against the latest config

@@ -12,6 +12,7 @@ import { requestComposerFocus } from './MessageQueueComposer';
 import { CARD_H } from './AgentCard';
 import type { HiveTask } from './TasksKanban';
 import { type HarnessConfig } from '@/store/config';
+import { resolveDepartment } from '@shared/departments';
 import { useRestoreTeam } from '@/hooks/useRestoreTeam';
 import { useRtl } from '@/i18n/useDirection';
 
@@ -131,6 +132,7 @@ export function AgentStrip({ config }: AgentStripProps) {
           onContextMenu={menu.open}
           renameRequest={renameReq.id === id ? renameReq.n : 0}
           ticket={ticketOf(tasks, id)}
+          config={config}
         />
       ))}
       {menu.element}
@@ -266,6 +268,10 @@ interface StripEntryProps {
   /** The card this agent is on, from the shared ledger; the same object
    *  until the ledger changes, so the memo holds between polls. */
   ticket: HiveTask | null;
+  /** For resolving this agent's department (agentDepartments/customDepartments
+   *  live here, not in the store — departments change rarely enough that a
+   *  config-level prop doesn't disturb the per-agent render isolation above. */
+  config?: HarnessConfig | null;
 }
 
 /** ONE AGENT'S PLACE IN THE STRIP: the draggable wrapper, the card and the
@@ -277,11 +283,12 @@ interface StripEntryProps {
 const StripEntry = memo(function StripEntry({
   id, selected, dragging, over, dragActive, noteEditing, doingCount, firstDoing,
   onDragStart, onDragOverEntry, onDragLeaveEntry, onDropOn, onDragEnd, openNoteEditor, closeNoteEditor,
-  onContextMenu, renameRequest, ticket
+  onContextMenu, renameRequest, ticket, config
 }: StripEntryProps) {
   const { t } = useTranslation();
   const rtl = useRtl();
   const agent = useAgent(id);
+  const department = resolveDepartment(config?.agentDepartments?.[id], config?.customDepartments);
   const select = useStore(s => s.select);
   const openTaskDetail = useStore(s => s.openTaskDetail);
   const renameAgent = useStore(s => s.renameAgent);
@@ -337,6 +344,7 @@ const StripEntry = memo(function StripEntry({
         contextLimit={agent.contextLimit}
         selected={selected}
         isGod={agent.isGod}
+        department={department}
         onClick={() => select(id)}
         onRename={(name) => renameAgent(id, name)}
         doingCount={doingCount}

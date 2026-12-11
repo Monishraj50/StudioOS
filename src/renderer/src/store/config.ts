@@ -147,6 +147,11 @@ export interface HarnessConfig {
   tokenLimits?: import('@shared/tokenLimits').TokenLimits;
   /** Each agent's own token cap (agent id to work tokens); written only through `setAgentTokenCap`. */
   agentTokenCaps?: Record<string, number>;
+  /** Which department each agent belongs to (agent id → department id), set
+   *  through `setAgentDepartment` (shared/departments.ts). */
+  agentDepartments?: Record<string, string>;
+  /** Departments beyond the built-in set (shared/departments.ts). */
+  customDepartments?: import('@shared/departments').Department[];
   /** Per-agent MCP overrides, agent id → catalog id → consent (shared/agentMcp.ts). */
   agentMcp?: Record<string, Record<string, { enabled: boolean }>>;
   /** Skills turned off per agent, agent id → skill folder names (shared/agentSkills.ts). */

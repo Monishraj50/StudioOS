@@ -921,6 +921,10 @@
     },
     "team": "Team roster",
     "teamHint": "Quick-hire from the named team — sets name, role, and goal",
+    "department": "Department",
+    "newDepartment": "new department",
+    "newDepartmentPlaceholder": "department name",
+    "addDepartment": "add",
     "description": "Description",
     "descriptionPlaceholder": "job — what this agent is for, not live status",
     "goal": "Goal (optional)",
@@ -1101,6 +1105,7 @@
       "looping": "looping, breaker armed",
       "runningFloor": "running the office",
       "idle": "idle",
+      "sleeping": "sleeping",
       "live": {
         "thinking": "thinking",
         "resumed": "resumed",

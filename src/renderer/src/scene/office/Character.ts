@@ -12,7 +12,7 @@ import { colors } from '@/design/tokens';
 // cover our status model.
 
 export type CharacterAnimation = 'idle' | 'walk' | 'type' | 'read';
-export type StatusGlyph = 'none' | 'blocked' | 'success' | 'compacting' | 'looping';
+export type StatusGlyph = 'none' | 'blocked' | 'success' | 'compacting' | 'looping' | 'sleeping';
 
 function lerp(a: number, b: number, t: number): number {
   const tt = Math.min(Math.max(t, 0), 1);
@@ -66,6 +66,11 @@ const NAME_TAG_PAD_X = 2;
 const NAME_TAG_PAD_Y = 1;
 const NAME_TAG_RADIUS = 2;
 const NAME_TAG_PLATE_ALPHA = 0.82;
+/** Department sub-label, same plate as the name tag, one size down — so the
+ *  department reads as a caption under the name rather than competing with
+ *  it. Empty text (no department) costs nothing extra: the plate falls back
+ *  to the name-only height. */
+const DEPT_TAG_FONT_SIZE = 5;
 /** Nameplates sort ABOVE every avatar (whose zIndex is its world y, bounded by
  *  the map height in px) and below the thought bubbles at 100000. Riding the
  *  sprite container instead would have been cheaper, but it put a name at the
@@ -132,6 +137,7 @@ export class Character {
    *  backing that keeps it readable over whatever it lands on. */
   private nameTag: Container;
   private nameTagText: Text;
+  private deptTagText: Text;
   private nameTagPlate: Graphics;
   private workGlow: Graphics;
   private workGlowElapsed = 0;
@@ -208,8 +214,21 @@ export class Character {
       }
     });
     this.nameTagText.anchor.set(0.5, 0);
+    this.deptTagText = new Text({
+      text: '',
+      style: {
+        fontSize: DEPT_TAG_FONT_SIZE,
+        fontWeight: 'bold',
+        fill: colors.cream[50],
+        stroke: { color: colors.ink[900], width: NAME_TAG_STROKE_WIDTH, join: 'round' },
+        fontFamily: 'monospace',
+        align: 'center'
+      }
+    });
+    this.deptTagText.anchor.set(0.5, 0);
     this.nameTag.addChild(this.nameTagPlate);
     this.nameTag.addChild(this.nameTagText);
+    this.nameTag.addChild(this.deptTagText);
     this.drawNameTagPlate();
 
     this.workGlow = new Graphics();
@@ -445,11 +464,28 @@ export class Character {
     this.drawNameTagPlate();
   }
 
-  /** Repaint the backing plate to the text's measured width. Sized here rather
-   *  than at a fixed width because names run from "QA" to "Architect". */
+  /** Set (or clear, with an empty label) the department caption under the
+   *  name tag. `colorHex` tints the caption so a department reads at a
+   *  glance even before the text is legible at zoomed-out camera levels —
+   *  the same color shown on that department's roster pill and hire chip. */
+  setDepartment(label: string, colorHex?: number): void {
+    if (this.deptTagText.text === label) return;
+    this.deptTagText.text = label;
+    this.deptTagText.style.fill = colorHex ?? colors.cream[50];
+    this.drawNameTagPlate();
+  }
+
+  /** Repaint the backing plate to the widest line's measured width, and stack
+   *  the department caption directly under the name when present. Sized here
+   *  rather than at a fixed width because names run from "QA" to "Architect",
+   *  and department labels from "QA" to "Docs & Release". */
   private drawNameTagPlate(): void {
-    const w = this.nameTagText.width + NAME_TAG_PAD_X * 2;
-    const h = this.nameTagText.height + NAME_TAG_PAD_Y * 2;
+    const hasDept = this.deptTagText.text.length > 0;
+    this.deptTagText.visible = hasDept;
+    const w = Math.max(this.nameTagText.width, this.deptTagText.width) + NAME_TAG_PAD_X * 2;
+    const nameH = this.nameTagText.height;
+    this.deptTagText.y = nameH;
+    const h = nameH + (hasDept ? this.deptTagText.height : 0) + NAME_TAG_PAD_Y * 2;
     this.nameTagPlate
       .clear()
       .roundRect(-w / 2, -NAME_TAG_PAD_Y, w, h, NAME_TAG_RADIUS)
@@ -865,6 +901,19 @@ export class Character {
         const [x, y] = pts[i];
         g.rect(x - 1, y - 1, 2, 2).fill(i === idx ? 0xff9f43 : 0x6b5878);
       }
+    } else if (this.statusGlyph === 'sleeping') {
+      // A single pixel "z" drifting up and fading, looping every 1.6s — the
+      // sleeping-but-roaming bug this exists to fix: a suspended PTY (agent
+      // asleep) used to fall through to the idle/wander default and roam the
+      // floor showing an "idle" thought. This glyph plus sitAtDesk(false) in
+      // OfficeFloor.tsx's switch keeps a sleeping agent visibly still instead.
+      const cycle = this.glyphElapsed % 1.6;
+      const p = cycle / 1.6; // 0..1 over one loop
+      const zy = yTop - p * 6;
+      const alpha = 1 - p;
+      g.rect(-2, zy - 2, 4, 1).fill({ color: 0x7ea6c9, alpha });
+      g.rect(-1, zy - 1, 2, 1).fill({ color: 0x7ea6c9, alpha });
+      g.rect(-2, zy, 4, 1).fill({ color: 0x7ea6c9, alpha });
     }
   }
 
