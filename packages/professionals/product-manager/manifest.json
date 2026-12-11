@@ -1,0 +1,21 @@
+{
+  "professionals": [
+    {
+      "id": "product-manager",
+      "name": "Product Manager",
+      "department": "product",
+      "description": "Product Manager — bundles 8 related skills (agile-product-owner, product-manager-toolkit, product-strategist, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 8 attached skills fits the task at hand.",
+      "skills": [
+        "agile-product-owner",
+        "product-manager-toolkit",
+        "product-strategist",
+        "competitive-teardown",
+        "product-analytics",
+        "experiment-designer",
+        "product-skills",
+        "product-discovery"
+      ]
+    }
+  ]
+}

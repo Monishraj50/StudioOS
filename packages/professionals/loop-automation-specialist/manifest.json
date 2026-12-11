@@ -1,0 +1,14 @@
+{
+  "professionals": [
+    {
+      "id": "loop-automation-specialist",
+      "name": "Loop & Automation Specialist",
+      "department": "engineering",
+      "description": "Loop & Automation Specialist — bundles 1 related skill (loop-library), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 1 attached skill fits the task at hand.",
+      "skills": [
+        "loop-library"
+      ]
+    }
+  ]
+}

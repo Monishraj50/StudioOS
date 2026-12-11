@@ -1,0 +1,15 @@
+{
+  "professionals": [
+    {
+      "id": "legal-advisor",
+      "name": "General Counsel / Legal Advisor",
+      "department": "executive",
+      "description": "General Counsel / Legal Advisor — bundles 2 related skills (general-counsel-advisor, gc-review), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 2 attached skills fits the task at hand.",
+      "skills": [
+        "general-counsel-advisor",
+        "gc-review"
+      ]
+    }
+  ]
+}

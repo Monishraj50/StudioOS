@@ -1,0 +1,23 @@
+{
+  "professionals": [
+    {
+      "id": "chief-of-staff",
+      "name": "Chief of Staff",
+      "department": "executive",
+      "description": "Chief of Staff — bundles 10 related skills (chief-of-staff, boardroom, board-prep, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 10 attached skills fits the task at hand.",
+      "skills": [
+        "chief-of-staff",
+        "boardroom",
+        "board-prep",
+        "board-meeting",
+        "board-deck-builder",
+        "decision-logger",
+        "office-hours",
+        "brief",
+        "onboard",
+        "cs-onboard"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "professionals": [
+    {
+      "id": "internal-ops-manager",
+      "name": "Internal Ops & Procurement Manager",
+      "department": "business-ops",
+      "description": "Internal Ops & Procurement Manager — bundles 7 related skills (capacity-planner, internal-comms, knowledge-ops, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 7 attached skills fits the task at hand.",
+      "skills": [
+        "capacity-planner",
+        "internal-comms",
+        "knowledge-ops",
+        "process-mapper",
+        "procurement-optimizer",
+        "vendor-management",
+        "business-operations-skills"
+      ]
+    }
+  ]
+}

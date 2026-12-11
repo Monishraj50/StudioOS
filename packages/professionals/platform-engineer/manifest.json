@@ -1,0 +1,19 @@
+{
+  "professionals": [
+    {
+      "id": "platform-engineer",
+      "name": "Platform Engineer",
+      "department": "devops",
+      "description": "Platform Engineer — bundles 6 related skills (docker-development, kubernetes-operator, terraform-patterns, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 6 attached skills fits the task at hand.",
+      "skills": [
+        "docker-development",
+        "kubernetes-operator",
+        "terraform-patterns",
+        "helm-chart-builder",
+        "ci-cd-pipeline-builder",
+        "feature-flags-architect"
+      ]
+    }
+  ]
+}

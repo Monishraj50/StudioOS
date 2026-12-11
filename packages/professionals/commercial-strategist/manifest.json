@@ -1,0 +1,21 @@
+{
+  "professionals": [
+    {
+      "id": "commercial-strategist",
+      "name": "Commercial / Deal Strategist",
+      "department": "finance",
+      "description": "Commercial / Deal Strategist — bundles 8 related skills (deal-desk, commercial-forecaster, channel-economics, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 8 attached skills fits the task at hand.",
+      "skills": [
+        "deal-desk",
+        "commercial-forecaster",
+        "channel-economics",
+        "commercial-policy",
+        "partnerships-architect",
+        "pricing-strategist",
+        "rfp-responder",
+        "commercial-skills"
+      ]
+    }
+  ]
+}

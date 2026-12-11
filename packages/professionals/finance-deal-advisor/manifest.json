@@ -1,0 +1,22 @@
+{
+  "professionals": [
+    {
+      "id": "finance-deal-advisor",
+      "name": "Finance & Deal Advisor",
+      "department": "finance",
+      "description": "Finance & Deal Advisor — bundles 9 related skills (cfo-advisor, cfo-review, financial-analyst, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 9 attached skills fits the task at hand.",
+      "skills": [
+        "cfo-advisor",
+        "cfo-review",
+        "financial-analyst",
+        "business-investment-advisor",
+        "passive-deal-screener",
+        "stock-analysis",
+        "month-end-close",
+        "saas-metrics-coach",
+        "finance-skills"
+      ]
+    }
+  ]
+}

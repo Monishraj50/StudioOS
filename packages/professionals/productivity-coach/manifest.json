@@ -1,0 +1,26 @@
+{
+  "professionals": [
+    {
+      "id": "productivity-coach",
+      "name": "Personal Productivity Coach",
+      "department": "general",
+      "description": "Personal Productivity Coach — bundles 13 related skills (andreessen, capture, deep-work, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 13 attached skills fits the task at hand.",
+      "skills": [
+        "andreessen",
+        "capture",
+        "deep-work",
+        "fable-goal",
+        "inbox-setup",
+        "inbox-triage",
+        "meetings",
+        "monetize",
+        "reflect",
+        "roast",
+        "session-handoff",
+        "swedish-mentor",
+        "weekly-review"
+      ]
+    }
+  ]
+}

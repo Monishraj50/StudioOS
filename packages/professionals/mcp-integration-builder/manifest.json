@@ -1,0 +1,21 @@
+{
+  "professionals": [
+    {
+      "id": "mcp-integration-builder",
+      "name": "MCP / Integration Builder",
+      "department": "engineering",
+      "description": "MCP / Integration Builder — bundles 8 related skills (mcp-server-builder, mcp-oauth-triage, workflow-builder, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 8 attached skills fits the task at hand.",
+      "skills": [
+        "mcp-server-builder",
+        "mcp-oauth-triage",
+        "workflow-builder",
+        "universal-scraping-architect",
+        "browser-automation",
+        "hub-init",
+        "hub-run",
+        "hub-status"
+      ]
+    }
+  ]
+}

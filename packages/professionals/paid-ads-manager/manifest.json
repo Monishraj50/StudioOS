@@ -1,0 +1,19 @@
+{
+  "professionals": [
+    {
+      "id": "paid-ads-manager",
+      "name": "Paid Ads & Campaign Manager",
+      "department": "marketing",
+      "description": "Paid Ads & Campaign Manager — bundles 6 related skills (paid-ads, ad-creative, campaign-analytics, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 6 attached skills fits the task at hand.",
+      "skills": [
+        "paid-ads",
+        "ad-creative",
+        "campaign-analytics",
+        "analytics-tracking",
+        "social-media-analyzer",
+        "marketing-demand-acquisition"
+      ]
+    }
+  ]
+}

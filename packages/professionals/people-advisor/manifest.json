@@ -1,0 +1,14 @@
+{
+  "professionals": [
+    {
+      "id": "people-advisor",
+      "name": "CHRO / People Advisor",
+      "department": "executive",
+      "description": "CHRO / People Advisor — bundles 1 related skill (chro-advisor), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 1 attached skill fits the task at hand.",
+      "skills": [
+        "chro-advisor"
+      ]
+    }
+  ]
+}

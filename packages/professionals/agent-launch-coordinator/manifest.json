@@ -1,0 +1,19 @@
+{
+  "professionals": [
+    {
+      "id": "agent-launch-coordinator",
+      "name": "Agent Launch Coordinator",
+      "department": "engineering",
+      "description": "Agent Launch Coordinator — bundles 6 related skills (agent-launcher-orchestrator, grade-iterate, interview, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 6 attached skills fits the task at hand.",
+      "skills": [
+        "agent-launcher-orchestrator",
+        "grade-iterate",
+        "interview",
+        "run-without-you",
+        "stage-launch",
+        "wrap-up"
+      ]
+    }
+  ]
+}

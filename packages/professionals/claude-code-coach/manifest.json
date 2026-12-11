@@ -1,0 +1,35 @@
+{
+  "professionals": [
+    {
+      "id": "claude-code-coach",
+      "name": "Claude Code Coach",
+      "department": "engineering",
+      "description": "Claude Code Coach — bundles 22 related skills (claude-coach, codebase-onboarding, code-tour, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 22 attached skills fits the task at hand.",
+      "skills": [
+        "claude-coach",
+        "codebase-onboarding",
+        "code-tour",
+        "behuman",
+        "caveman",
+        "minimalist",
+        "book-to-skill",
+        "figure-view",
+        "write-a-skill",
+        "skill-retro",
+        "skill-tester",
+        "skillopt-sleep",
+        "llm-wiki",
+        "setup",
+        "demo-video",
+        "game-universe-studio",
+        "boost-asio-pro",
+        "prompt-governance",
+        "spec-driven-workflow",
+        "statistical-analyst",
+        "engineering-advanced-skills",
+        "ship-gate"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "professionals": [
+    {
+      "id": "backend-specialist",
+      "name": "Backend Specialist",
+      "department": "engineering",
+      "description": "Backend Specialist — bundles 6 related skills (api-design-reviewer, database-designer, database-schema-designer, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 6 attached skills fits the task at hand.",
+      "skills": [
+        "api-design-reviewer",
+        "database-designer",
+        "database-schema-designer",
+        "sql-database-assistant",
+        "migration-architect",
+        "data-quality-auditor"
+      ]
+    }
+  ]
+}

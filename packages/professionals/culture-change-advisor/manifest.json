@@ -1,0 +1,18 @@
+{
+  "professionals": [
+    {
+      "id": "culture-change-advisor",
+      "name": "Culture & Change Advisor",
+      "department": "executive",
+      "description": "Culture & Change Advisor — bundles 5 related skills (culture-architect, change-management, org-health-diagnostic, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 5 attached skills fits the task at hand.",
+      "skills": [
+        "culture-architect",
+        "change-management",
+        "org-health-diagnostic",
+        "internal-narrative",
+        "strategic-alignment"
+      ]
+    }
+  ]
+}

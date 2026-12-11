@@ -1,0 +1,19 @@
+{
+  "professionals": [
+    {
+      "id": "customer-success-ops",
+      "name": "Customer Success & Revenue Ops",
+      "department": "business-ops",
+      "description": "Customer Success & Revenue Ops — bundles 6 related skills (customer-success-manager, revenue-operations, sales-engineer, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 6 attached skills fits the task at hand.",
+      "skills": [
+        "customer-success-manager",
+        "revenue-operations",
+        "sales-engineer",
+        "support-ops",
+        "contract-and-proposal-writer",
+        "business-growth-skills"
+      ]
+    }
+  ]
+}

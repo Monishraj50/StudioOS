@@ -1,0 +1,25 @@
+{
+  "professionals": [
+    {
+      "id": "multi-agent-orchestrator",
+      "name": "Multi-Agent Orchestration Specialist",
+      "department": "engineering",
+      "description": "Multi-Agent Orchestration Specialist — bundles 12 related skills (hivemind, spawn, merge, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 12 attached skills fits the task at hand.",
+      "skills": [
+        "hivemind",
+        "spawn",
+        "merge",
+        "handoff",
+        "human-gate",
+        "collab-proof",
+        "coding-agent-rollout",
+        "board",
+        "tc-tracker",
+        "grill-me",
+        "grill-with-docs",
+        "git-worktree-manager"
+      ]
+    }
+  ]
+}

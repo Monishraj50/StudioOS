@@ -1,0 +1,17 @@
+{
+  "professionals": [
+    {
+      "id": "agent-architecture-designer",
+      "name": "Agent Architecture Designer",
+      "department": "engineering",
+      "description": "Agent Architecture Designer — bundles 4 related skills (agent-designer, agent-workflow-designer, agenthub, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 4 attached skills fits the task at hand.",
+      "skills": [
+        "agent-designer",
+        "agent-workflow-designer",
+        "agenthub",
+        "interview-system-designer"
+      ]
+    }
+  ]
+}

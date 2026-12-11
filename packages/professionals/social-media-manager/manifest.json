@@ -1,0 +1,21 @@
+{
+  "professionals": [
+    {
+      "id": "social-media-manager",
+      "name": "Social Media Manager",
+      "department": "marketing",
+      "description": "Social Media Manager — bundles 8 related skills (social-content, social-media-manager, x-twitter-growth, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 8 attached skills fits the task at hand.",
+      "skills": [
+        "social-content",
+        "social-media-manager",
+        "x-twitter-growth",
+        "youtube-full",
+        "webinar-marketing",
+        "landing",
+        "video-content-strategist",
+        "cinematic-shot-prompting"
+      ]
+    }
+  ]
+}

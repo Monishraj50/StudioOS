@@ -1,0 +1,15 @@
+{
+  "professionals": [
+    {
+      "id": "customer-experience-advisor",
+      "name": "Customer Experience Advisor",
+      "department": "executive",
+      "description": "Customer Experience Advisor — bundles 2 related skills (chief-customer-officer-advisor, cco-review), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 2 attached skills fits the task at hand.",
+      "skills": [
+        "chief-customer-officer-advisor",
+        "cco-review"
+      ]
+    }
+  ]
+}

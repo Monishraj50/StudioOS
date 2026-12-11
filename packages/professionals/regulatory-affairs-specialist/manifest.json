@@ -1,0 +1,24 @@
+{
+  "professionals": [
+    {
+      "id": "regulatory-affairs-specialist",
+      "name": "Regulatory Affairs Specialist",
+      "department": "compliance",
+      "description": "Regulatory Affairs Specialist — bundles 11 related skills (cmmc-readiness, cra-readiness, dora-readiness, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 11 attached skills fits the task at hand.",
+      "skills": [
+        "cmmc-readiness",
+        "cra-readiness",
+        "dora-readiness",
+        "eu-ai-act-specialist",
+        "fda-consultant-specialist",
+        "mdr-745-specialist",
+        "medical-device-software",
+        "regulatory-affairs-head",
+        "nis2-readiness",
+        "fda-qsr-audit-prep",
+        "iso13485-audit-prep"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "professionals": [
+    {
+      "id": "linkedin-growth-specialist",
+      "name": "LinkedIn Growth Specialist",
+      "department": "marketing",
+      "description": "LinkedIn Growth Specialist — bundles 6 related skills (linkedin-analytics, linkedin-content, linkedin-engagement, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 6 attached skills fits the task at hand.",
+      "skills": [
+        "linkedin-analytics",
+        "linkedin-content",
+        "linkedin-engagement",
+        "linkedin-profile",
+        "linkedin-skills",
+        "linkedin-strategy"
+      ]
+    }
+  ]
+}

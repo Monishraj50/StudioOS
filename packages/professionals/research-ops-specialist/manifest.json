@@ -1,0 +1,19 @@
+{
+  "professionals": [
+    {
+      "id": "research-ops-specialist",
+      "name": "Research Ops Specialist",
+      "department": "research",
+      "description": "Research Ops Specialist — bundles 6 related skills (interview-mapper, market-research, product-research, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 6 attached skills fits the task at hand.",
+      "skills": [
+        "interview-mapper",
+        "market-research",
+        "product-research",
+        "clinical-research",
+        "research-finance",
+        "research-ops-skills"
+      ]
+    }
+  ]
+}

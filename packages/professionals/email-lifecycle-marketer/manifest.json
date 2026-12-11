@@ -1,0 +1,16 @@
+{
+  "professionals": [
+    {
+      "id": "email-lifecycle-marketer",
+      "name": "Email / Lifecycle Marketer",
+      "department": "marketing",
+      "description": "Email / Lifecycle Marketer — bundles 3 related skills (email-sequence, cold-email, referral-program), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 3 attached skills fits the task at hand.",
+      "skills": [
+        "email-sequence",
+        "cold-email",
+        "referral-program"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "professionals": [
+    {
+      "id": "ai-data-executive-advisor",
+      "name": "AI & Data Executive Advisor",
+      "department": "executive",
+      "description": "AI & Data Executive Advisor — bundles 4 related skills (chief-ai-officer-advisor, caio-review, chief-data-officer-advisor, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 4 attached skills fits the task at hand.",
+      "skills": [
+        "chief-ai-officer-advisor",
+        "caio-review",
+        "chief-data-officer-advisor",
+        "cdo-review"
+      ]
+    }
+  ]
+}

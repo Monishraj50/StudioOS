@@ -1,0 +1,14 @@
+{
+  "professionals": [
+    {
+      "id": "cloud-architect",
+      "name": "Cloud Architect",
+      "department": "devops",
+      "description": "Cloud Architect — bundles 1 related skill (cloud-finops), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 1 attached skill fits the task at hand.",
+      "skills": [
+        "cloud-finops"
+      ]
+    }
+  ]
+}

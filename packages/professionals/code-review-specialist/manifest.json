@@ -1,0 +1,18 @@
+{
+  "professionals": [
+    {
+      "id": "code-review-specialist",
+      "name": "Code & Architecture Reviewer",
+      "department": "engineering",
+      "description": "Code & Architecture Reviewer — bundles 5 related skills (karpathy-coder, zero-hallucination-coder, strict-api, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 5 attached skills fits the task at hand.",
+      "skills": [
+        "karpathy-coder",
+        "zero-hallucination-coder",
+        "strict-api",
+        "tech-debt-tracker",
+        "focused-fix"
+      ]
+    }
+  ]
+}

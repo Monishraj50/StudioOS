@@ -1,0 +1,15 @@
+{
+  "professionals": [
+    {
+      "id": "ciso-advisor",
+      "name": "CISO Advisor",
+      "department": "executive",
+      "description": "CISO Advisor — bundles 2 related skills (ciso-advisor, ciso-review), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 2 attached skills fits the task at hand.",
+      "skills": [
+        "ciso-advisor",
+        "ciso-review"
+      ]
+    }
+  ]
+}

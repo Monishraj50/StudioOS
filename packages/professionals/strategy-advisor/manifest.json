@@ -1,0 +1,31 @@
+{
+  "professionals": [
+    {
+      "id": "strategy-advisor",
+      "name": "Strategy & Scenario Advisor",
+      "department": "executive",
+      "description": "Strategy & Scenario Advisor — bundles 18 related skills (scenario-war-room, stress-test, ma-playbook, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 18 attached skills fits the task at hand.",
+      "skills": [
+        "scenario-war-room",
+        "stress-test",
+        "ma-playbook",
+        "intl-expansion",
+        "competitive-intel",
+        "hard-call",
+        "challenge",
+        "company-os",
+        "context-engine",
+        "agent-protocol",
+        "arquiteto-de-empresa",
+        "c-level-skills",
+        "c-level-agents",
+        "decide",
+        "execute",
+        "cross-eval",
+        "freeze",
+        "ceo-advisor"
+      ]
+    }
+  ]
+}

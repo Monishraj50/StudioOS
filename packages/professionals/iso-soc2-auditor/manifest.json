@@ -1,0 +1,30 @@
+{
+  "professionals": [
+    {
+      "id": "iso-soc2-auditor",
+      "name": "ISO / SOC 2 Compliance Auditor",
+      "department": "compliance",
+      "description": "ISO / SOC 2 Compliance Auditor — bundles 17 related skills (soc2-compliance, isms-audit-expert, qms-audit-expert, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 17 attached skills fits the task at hand.",
+      "skills": [
+        "soc2-compliance",
+        "isms-audit-expert",
+        "qms-audit-expert",
+        "quality-documentation-manager",
+        "quality-manager-qmr",
+        "quality-manager-qms-iso13485",
+        "risk-management-specialist",
+        "capa-officer",
+        "access-lifecycle",
+        "gdpr-dsgvo-expert",
+        "information-security-manager-iso27001",
+        "ra-qm-skills",
+        "iso27001-audit-prep",
+        "soc2-audit-prep",
+        "gdpr-audit-prep",
+        "compliance-os",
+        "compliance-readiness"
+      ]
+    }
+  ]
+}

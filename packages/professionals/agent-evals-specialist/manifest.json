@@ -1,0 +1,25 @@
+{
+  "professionals": [
+    {
+      "id": "agent-evals-specialist",
+      "name": "Agent Evals & Forensics Specialist",
+      "department": "engineering",
+      "description": "Agent Evals & Forensics Specialist — bundles 12 related skills (agent-regression-evals, agent-run-forensics, agent-harness, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 12 attached skills fits the task at hand.",
+      "skills": [
+        "agent-regression-evals",
+        "agent-run-forensics",
+        "agent-harness",
+        "agent-memory",
+        "self-eval",
+        "autoresearch-agent",
+        "ar-loop",
+        "ar-resume",
+        "ar-run",
+        "ar-status",
+        "llm-cost-optimizer",
+        "memory-engineering"
+      ]
+    }
+  ]
+}

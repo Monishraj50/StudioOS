@@ -1,0 +1,25 @@
+{
+  "professionals": [
+    {
+      "id": "seo-content-strategist",
+      "name": "SEO & Content Strategist",
+      "department": "marketing",
+      "description": "SEO & Content Strategist — bundles 12 related skills (seo-audit, programmatic-seo, aeo, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 12 attached skills fits the task at hand.",
+      "skills": [
+        "seo-audit",
+        "programmatic-seo",
+        "aeo",
+        "schema-markup",
+        "site-architecture",
+        "content-strategy",
+        "content-production",
+        "copywriting",
+        "copy-editing",
+        "content-humanizer",
+        "content-creator",
+        "local-seo-manager"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "professionals": [
+    {
+      "id": "release-docs-specialist",
+      "name": "Release & Docs Specialist",
+      "department": "docs-release",
+      "description": "Release & Docs Specialist — bundles 10 related skills (changelog-generator, readme-polish, mobile-release, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 10 attached skills fits the task at hand.",
+      "skills": [
+        "changelog-generator",
+        "readme-polish",
+        "mobile-release",
+        "roadmap-communicator",
+        "design-system",
+        "markdown-html-orchestrator",
+        "md-document",
+        "md-review",
+        "md-slides",
+        "commit-craft"
+      ]
+    }
+  ]
+}

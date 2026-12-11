@@ -1,0 +1,22 @@
+{
+  "professionals": [
+    {
+      "id": "growth-cro-specialist",
+      "name": "Growth & CRO Specialist",
+      "department": "marketing",
+      "description": "Growth & CRO Specialist — bundles 9 related skills (ab-test-setup, form-cro, onboarding-cro, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 9 attached skills fits the task at hand.",
+      "skills": [
+        "ab-test-setup",
+        "form-cro",
+        "onboarding-cro",
+        "page-cro",
+        "paywall-upgrade-cro",
+        "popup-cro",
+        "signup-flow-cro",
+        "churn-prevention",
+        "free-tool-strategy"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "professionals": [
+    {
+      "id": "project-scrum-manager",
+      "name": "Project / Scrum Manager",
+      "department": "project-management",
+      "description": "Project / Scrum Manager — bundles 9 related skills (atlassian-admin, atlassian-templates, confluence-expert, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 9 attached skills fits the task at hand.",
+      "skills": [
+        "atlassian-admin",
+        "atlassian-templates",
+        "confluence-expert",
+        "jira-expert",
+        "meeting-analyzer",
+        "scrum-master",
+        "senior-pm",
+        "team-communications",
+        "pm-skills"
+      ]
+    }
+  ]
+}

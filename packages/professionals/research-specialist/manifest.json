@@ -1,0 +1,23 @@
+{
+  "professionals": [
+    {
+      "id": "research-specialist",
+      "name": "Research Specialist",
+      "department": "research",
+      "description": "Research Specialist — bundles 10 related skills (research, meta-research, deepread, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 10 attached skills fits the task at hand.",
+      "skills": [
+        "research",
+        "meta-research",
+        "deepread",
+        "dossier",
+        "litreview",
+        "pulse",
+        "patent",
+        "grants",
+        "syllabus",
+        "notebooklm"
+      ]
+    }
+  ]
+}

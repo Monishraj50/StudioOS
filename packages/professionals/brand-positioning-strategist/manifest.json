@@ -1,0 +1,28 @@
+{
+  "professionals": [
+    {
+      "id": "brand-positioning-strategist",
+      "name": "Brand & Positioning Strategist",
+      "department": "marketing",
+      "description": "Brand & Positioning Strategist — bundles 15 related skills (brand-guidelines, marketing-psychology, marketing-strategy-pmm, …), imported from alirezarezvani/claude-skills (MIT).",
+      "goal": "Apply whichever of this role's 15 attached skills fits the task at hand.",
+      "skills": [
+        "brand-guidelines",
+        "marketing-psychology",
+        "marketing-strategy-pmm",
+        "business-name-fit",
+        "pricing-strategy",
+        "competitor-alternatives",
+        "launch-strategy",
+        "marketing-ideas",
+        "marketing-ops",
+        "marketing-context",
+        "marketing-skills",
+        "app-store-optimization",
+        "source-audit",
+        "prompt-engineer-toolkit",
+        "ai-decision-authority"
+      ]
+    }
+  ]
+}
