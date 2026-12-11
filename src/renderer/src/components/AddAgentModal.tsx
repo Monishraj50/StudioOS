@@ -11,7 +11,7 @@ import { useStore, PHASE1_SIMPLE_MODE, type Agent } from '@/store/store';
 import { OFFICE_CAST, DEFAULT_CHARACTER, type OfficeCharacterName } from '@/scene/office/castRoster';
 import { type AccentColorName, colors } from '@/design/tokens';
 import { allDepartments, type Department } from '@shared/departments';
-import { allProfessionals, type Professional } from '@shared/professionals';
+import { allProfessionals, isBuiltinProfessional, type Professional } from '@shared/professionals';
 import { SkillPromptEditor, ExpandableChipList } from './SkillPromptEditor';
 import type { HireManifest } from '@shared/hire';
 import { hireQueueProgress } from '@shared/hireQueue';
@@ -319,7 +319,16 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
   useEffect(() => {
     window.cth.getConfig().then((c) => setProfessionals(c.customProfessionals ?? [])).catch(() => { /* keep empty */ });
   }, []);
-  const roster = allProfessionals(professionals);
+  // The bundled 51-role catalog (alirezarezvani/claude-skills import), minus
+  // whatever's already installed (the main-process list already excludes
+  // those) — shown alongside the 6 built-ins right here rather than behind a
+  // separate Settings install step. Hiring one installs it on the fly (see
+  // finishStart) so there's nothing to pre-install.
+  const [catalog, setCatalog] = useState<Professional[]>([]);
+  useEffect(() => {
+    window.cth.listProfessionalCatalog().then(setCatalog).catch(() => { /* keep empty */ });
+  }, []);
+  const roster = [...allProfessionals(professionals), ...catalog];
   const rosterFiltered = selectedDepartmentIds.size > 0
     ? roster.filter((p) => p.department && selectedDepartmentIds.has(p.department))
     : roster;
@@ -723,7 +732,16 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
       } catch { /* best effort */ }
     }
     if (a.professionalId) {
-      try { await window.cth.applyProfessionalToAgent(a.id, a.professionalId, a.skillName ? [a.skillName] : undefined); } catch { /* best effort */ }
+      try {
+        // A catalog role (not a built-in, not yet installed) is installed
+        // right here, on first hire — see the `roster` comment above. A
+        // built-in needs no install; an already-installed custom role's
+        // install call below is a harmless no-op (id not found in catalog).
+        if (!isBuiltinProfessional(a.professionalId)) {
+          await window.cth.installFromProfessionalCatalog([a.professionalId]);
+        }
+        await window.cth.applyProfessionalToAgent(a.id, a.professionalId, a.skillName ? [a.skillName] : undefined);
+      } catch { /* best effort */ }
     }
     setBusy(false);
     if (pendingHire) {
@@ -985,27 +1003,14 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
                         {rosterFiltered.length === 0 ? (
                           <span style={{ fontSize: 12, color: 'var(--cth-ink-500)' }}>{tr('addAgent.rolesNone')}</span>
                         ) : (
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                            {rosterFiltered.map((p) => {
-                              const sel = selectedProfessionIds.has(p.id);
-                              return (
-                                <button
-                                  key={p.id}
-                                  title={p.goal}
-                                  onClick={() => toggleProfession(p.id)}
-                                  style={{
-                                    padding: '3px 8px 1px',
-                                    background: sel ? 'var(--cth-coral-light)' : 'var(--cth-cream-100)',
-                                    boxShadow: sel ? 'inset 0 0 0 1.5px var(--cth-coral)' : 'inset 0 0 0 1px var(--cth-ink-100)',
-                                    fontFamily: 'var(--cth-font-ui)', fontSize: 12,
-                                    color: 'var(--cth-ink-900)', cursor: 'pointer', border: 'none'
-                                  }}
-                                >
-                                  {p.name}
-                                </button>
-                              );
-                            })}
-                          </div>
+                          <ExpandableChipList
+                            items={rosterFiltered.map((p) => p.id)}
+                            pageSize={18}
+                            renderLabel={(id) => rosterFiltered.find((p) => p.id === id)?.name ?? id}
+                            title={(id) => rosterFiltered.find((p) => p.id === id)?.goal ?? ''}
+                            selected={selectedProfessionIds}
+                            onPick={toggleProfession}
+                          />
                         )}
                         <span style={{ fontSize: 11, color: 'var(--cth-ink-500)', lineHeight: '15px' }}>
                           {selectedProfessionIds.size > 0
