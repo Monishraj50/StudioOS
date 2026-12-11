@@ -209,6 +209,10 @@ interface StartAttempt {
    *  started from, if any — its skill folders are copied into the agent
    *  once it exists, same timing as department/tokenCap. */
   professionalId?: string;
+  /** Narrows professionalId's copy to just this one skill — set when this
+   *  attempt came from the Skills row's "each skill is its own agent" flow;
+   *  undefined (apply every skill the professional has) for a normal hire. */
+  skillName?: string;
 }
 
 function uniqueId(name: string): string {
@@ -301,15 +305,51 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
   useEffect(() => {
     window.cth.getConfig().then((c) => setCustomDepartments(c.customDepartments ?? [])).catch(() => { /* keep empty */ });
   }, []);
-  // Installed professional templates (shared/professionals.ts) — picking one
-  // fills description/goal/department (NOT name: a professional is a role,
-  // not a person) and remembers which, so finishStart can copy its skills
-  // into the new agent once it exists.
+  // Installed professional templates (shared/professionals.ts) — grouped by
+  // profession (backend/frontend/qa/...), MULTI-select: picking one or more
+  // reveals the union of their real skills below, also multi-select, where
+  // EACH selected skill becomes its own hired agent (not one agent carrying
+  // every skill) — see submit()'s per-skill spawn loop.
   const [professionals, setProfessionals] = useState<Professional[]>([]);
-  const [professionalId, setProfessionalId] = useState<string | undefined>(undefined);
+  const [selectedProfessionIds, setSelectedProfessionIds] = useState<Set<string>>(new Set());
   useEffect(() => {
     window.cth.getConfig().then((c) => setProfessionals(c.customProfessionals ?? [])).catch(() => { /* keep empty */ });
   }, []);
+  const toggleProfession = (id: string) => {
+    setSelectedProfessionIds((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+  /** One entry per (profession, skill) pair, deduped by that pair — two
+   *  professions can each name a same-named skill folder that is really two
+   *  different files, so the pair (not the bare skill name) is the identity. */
+  const skillKey = (professionalId: string, skillName: string): string => `${professionalId}::${skillName}`;
+  const [selectedSkillKeys, setSelectedSkillKeys] = useState<Set<string>>(new Set());
+  const toggleSkill = (key: string) => {
+    setSelectedSkillKeys((cur) => {
+      const next = new Set(cur);
+      if (next.has(key)) next.delete(key); else next.add(key);
+      return next;
+    });
+  };
+  const roster = allProfessionals(professionals);
+  const professionsByDept = (() => {
+    const groups = new Map<string, Professional[]>();
+    for (const p of roster) {
+      const dept = p.department ?? '';
+      if (!groups.has(dept)) groups.set(dept, []);
+      groups.get(dept)!.push(p);
+    }
+    return [...groups.entries()];
+  })();
+  /** Union of (profession, skill) pairs for every selected profession, in a
+   *  stable order (profession order, then skill order) rather than Set
+   *  iteration order drifting as selections change. */
+  const availableSkillPairs = roster
+    .filter((p) => selectedProfessionIds.has(p.id))
+    .flatMap((p) => p.skills.map((skillName) => ({ professionalId: p.id, skillName, key: skillKey(p.id, skillName) })));
   // Engineering Core — the 54 skills every hire already gets automatically
   // (shared/engineeringCore.ts), shown here so a person can see (and, via the
   // same prompt editor, edit) what's already included before picking anything.
@@ -509,6 +549,87 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
     advanceHireReview();
   };
 
+  /** One attempt's worth of the fields that vary per spawned agent in a
+   *  multi-skill hire — everything else (cwd, provider, command, character,
+   *  isolate, resume...) is shared by the whole batch, taken from the form. */
+  const buildAttempt = (overrides: {
+    name?: string; description?: string; goal?: string; department?: string;
+    professionalId?: string; skillName?: string;
+  } = {}): StartAttempt => {
+    const effectiveName = (overrides.name ?? name).trim();
+    const id = uniqueId(effectiveName);
+    return {
+      id,
+      ptyId: `pty-${id}`,
+      name: effectiveName,
+      character,
+      accent,
+      description: (overrides.description ?? description).trim() || 'a fresh harness',
+      cwd,
+      goal: (overrides.goal ?? goal ?? '').trim() || undefined,
+      command: command.trim(),
+      provider,
+      model,
+      isolate,
+      resuming,
+      resumeSessionId: resumeSessionId.trim(),
+      tokenCap: hireMeta?.tokenCap,
+      department: overrides.department ?? (department || undefined),
+      professionalId: overrides.professionalId,
+      skillName: overrides.skillName
+    };
+  };
+
+  /** Spawns one attempt. Returns false on a hold (Codex settings) or a spawn
+   *  error — the caller's batch loop stops there rather than pressing on with
+   *  agents that would start out of order relative to a settings prompt still
+   *  waiting on the person. */
+  const startAttempt = async (attempt: StartAttempt): Promise<boolean> => {
+    // Split the editable command field into argv-style pieces for node-pty.
+    // Quote-aware so an agy model label like "Gemini 3.1 Pro (High)" — or any
+    // auto-mode flags appended to the command — stays one argument.
+    const [exe, ...args] = tokenizeCommand(attempt.command);
+    const spawnRes = await window.cth.spawnPty({
+      id: attempt.ptyId,
+      cwd: attempt.cwd,
+      command: exe,
+      provider: attempt.provider,
+      args,
+      cols: 100,
+      rows: 30,
+      // When set, the main process spawns this agent in its own git worktree.
+      // Forced OFF when resuming a session — `--resume` needs the real cwd's
+      // transcript, not a fresh worktree with a different (empty) project dir.
+      isolate: attempt.resuming ? false : attempt.isolate,
+      // #2 — continue an existing Claude session in this agent's cwd.
+      resumeSessionId: attempt.resuming ? attempt.resumeSessionId : undefined,
+      // Provision this agent in the hive (memory + mailbox + identity/protocol).
+      hive: {
+        id: attempt.id,
+        name: attempt.name,
+        provider: attempt.provider,
+        cwd: attempt.cwd,
+        role: attempt.description || undefined,
+        // A hire manifest may carry validated capability tags (routing hints).
+        capabilities: hireMeta?.capabilities
+      }
+    });
+    if (!spawnRes.ok) {
+      // The folder's own Codex settings wait for the person's OK.
+      // No agent is added, so the card shows here; its Allow finishes this press.
+      if (spawnRes.codexFolders?.length) { setHeld(attempt); return false; }
+      setError(spawnRes.error ?? 'spawn failed');
+      return false;
+    }
+    await finishStart(attempt, spawnRes);
+    return true;
+  };
+
+  /** A readable per-skill agent name: "Jim — Pw Review" rather than a bare
+   *  folder-name slug once several skills are hired at once. */
+  const humanizeSkill = (skillName: string): string =>
+    skillName.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+
   const submit = async () => {
     setError(undefined);
     setHeld(null);
@@ -520,65 +641,30 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
     if (!command.trim()) { setError(tr('addAgent.errCommand')); setSection('engine'); return; }
 
     setBusy(true);
-    const id = uniqueId(name);
-    const ptyId = `pty-${id}`;
-    const attempt: StartAttempt = {
-      id,
-      ptyId,
-      name: name.trim(),
-      character,
-      accent,
-      description: description.trim() || 'a fresh harness',
-      cwd,
-      goal: goal.trim() || undefined,
-      command: command.trim(),
-      provider,
-      model,
-      isolate,
-      resuming,
-      resumeSessionId: resumeSessionId.trim(),
-      tokenCap: hireMeta?.tokenCap,
-      department: department || undefined,
-      professionalId
-    };
-    // Split the editable command field into argv-style pieces for node-pty.
-    // Quote-aware so an agy model label like "Gemini 3.1 Pro (High)" — or any
-    // auto-mode flags appended to the command — stays one argument.
-    const [exe, ...args] = tokenizeCommand(command.trim());
-    const spawnRes = await window.cth.spawnPty({
-      id: ptyId,
-      cwd,
-      command: exe,
-      provider,
-      args,
-      cols: 100,
-      rows: 30,
-      // When set, the main process spawns this agent in its own git worktree.
-      // Forced OFF when resuming a session — `--resume` needs the real cwd's
-      // transcript, not a fresh worktree with a different (empty) project dir.
-      isolate: resuming ? false : isolate,
-      // #2 — continue an existing Claude session in this agent's cwd.
-      resumeSessionId: resuming ? resumeSessionId.trim() : undefined,
-      // Provision this agent in the hive (memory + mailbox + identity/protocol).
-      hive: {
-        id,
-        name: name.trim(),
-        provider,
-        cwd,
-        role: description.trim() || undefined,
-        // A hire manifest may carry validated capability tags (routing hints).
-        capabilities: hireMeta?.capabilities
+    // "Each skill works as an agent" — one hire per selected (profession,
+    // skill) pair, instead of one agent carrying every skill of one profession.
+    if (selectedSkillKeys.size > 0) {
+      for (const pair of availableSkillPairs) {
+        if (!selectedSkillKeys.has(pair.key)) continue;
+        const prof = roster.find((p) => p.id === pair.professionalId);
+        if (!prof) continue;
+        setBusy(true);
+        const attempt = buildAttempt({
+          name: `${name.trim()} — ${humanizeSkill(pair.skillName)}`,
+          description: prof.description,
+          goal: prof.goal,
+          department: prof.department,
+          professionalId: prof.id,
+          skillName: pair.skillName
+        });
+        const ok = await startAttempt(attempt);
+        if (!ok) return; // held (Codex settings) or failed — stop the batch here
       }
-    });
-    if (!spawnRes.ok) {
       setBusy(false);
-      // The folder's own Codex settings wait for the person's OK.
-      // No agent is added, so the card shows here; its Allow finishes this press.
-      if (spawnRes.codexFolders?.length) { setHeld(attempt); return; }
-      setError(spawnRes.error ?? 'spawn failed');
       return;
     }
-    await finishStart(attempt, spawnRes);
+
+    await startAttempt(buildAttempt());
   };
 
   /** A good start, direct or through the card's Allow: add the agent as pressed. */
@@ -654,7 +740,7 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
       } catch { /* best effort */ }
     }
     if (a.professionalId) {
-      try { await window.cth.applyProfessionalToAgent(a.id, a.professionalId); } catch { /* best effort */ }
+      try { await window.cth.applyProfessionalToAgent(a.id, a.professionalId, a.skillName ? [a.skillName] : undefined); } catch { /* best effort */ }
     }
     setBusy(false);
     if (pendingHire) {
@@ -881,57 +967,67 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
                     </Row>
 
                     <GroupRow label={tr('addAgent.professional')}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                        {(() => {
-                          const roster = allProfessionals(professionals);
-                          const selectedProf = roster.find((p) => p.id === professionalId);
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        {professionsByDept.map(([deptId, profs]) => {
+                          const dept = allDepartments(customDepartments).find((d) => d.id === deptId);
                           return (
-                          <>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                            {roster.map((p) => {
-                              const sel = professionalId === p.id;
-                              return (
-                                <button
-                                  key={p.id}
-                                  title={p.goal}
-                                  onClick={() => {
-                                    setProfessionalId(sel ? undefined : p.id);
-                                    if (!sel) {
-                                      setDescription(p.description);
-                                      setGoal(p.goal);
-                                      if (p.department) setDepartment(p.department);
-                                    }
-                                  }}
-                                  style={{
-                                    padding: '3px 8px 1px',
-                                    background: sel ? 'var(--cth-coral-light)' : 'var(--cth-cream-100)',
-                                    boxShadow: sel ? 'inset 0 0 0 1.5px var(--cth-coral)' : 'inset 0 0 0 1px var(--cth-ink-100)',
-                                    fontFamily: 'var(--cth-font-ui)', fontSize: 12,
-                                    color: 'var(--cth-ink-900)', cursor: 'pointer', border: 'none'
-                                  }}
-                                >
-                                  {p.name}
-                                </button>
-                              );
-                            })}
-                          </div>
-                          {selectedProf && selectedProf.skills.length > 0 && (
-                            <div style={{ marginTop: 4, paddingTop: 6, borderTop: '1px dashed var(--cth-ink-300)' }}>
-                              <ExpandableChipList
-                                items={selectedProf.skills}
-                                onPick={(skillName) => setSkillEditor({ kind: 'professional', professionalId: selectedProf.id, skillName })}
-                                title={() => tr('professionals.viewPrompt')}
-                              />
+                            <div key={deptId || 'none'}>
+                              {dept && (
+                                <div style={{ fontSize: 10.5, fontFamily: 'var(--cth-font-display)', letterSpacing: 0.4, textTransform: 'uppercase', color: 'var(--cth-ink-500)', marginBottom: 3 }}>
+                                  {dept.name}
+                                </div>
+                              )}
+                              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                                {profs.map((p) => {
+                                  const sel = selectedProfessionIds.has(p.id);
+                                  return (
+                                    <button
+                                      key={p.id}
+                                      title={p.goal}
+                                      onClick={() => toggleProfession(p.id)}
+                                      style={{
+                                        padding: '3px 8px 1px',
+                                        background: sel ? 'var(--cth-coral-light)' : 'var(--cth-cream-100)',
+                                        boxShadow: sel ? 'inset 0 0 0 1.5px var(--cth-coral)' : 'inset 0 0 0 1px var(--cth-ink-100)',
+                                        fontFamily: 'var(--cth-font-ui)', fontSize: 12,
+                                        color: 'var(--cth-ink-900)', cursor: 'pointer', border: 'none'
+                                      }}
+                                    >
+                                      {p.name}
+                                    </button>
+                                  );
+                                })}
+                              </div>
                             </div>
-                          )}
-                          </>
                           );
-                        })()}
+                        })}
                         <span style={{ fontSize: 11, color: 'var(--cth-ink-500)', lineHeight: '15px' }}>
                           {tr('addAgent.professionalHint')}
                         </span>
                       </div>
                     </GroupRow>
+
+                    {availableSkillPairs.length > 0 && (
+                      <GroupRow label={tr('addAgent.skills')}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          <ExpandableChipList
+                            items={availableSkillPairs.map((pair) => pair.key)}
+                            renderLabel={(key) => availableSkillPairs.find((p) => p.key === key)?.skillName ?? key}
+                            selected={selectedSkillKeys}
+                            onPick={toggleSkill}
+                            onEdit={(key) => {
+                              const pair = availableSkillPairs.find((p) => p.key === key);
+                              if (pair) setSkillEditor({ kind: 'professional', professionalId: pair.professionalId, skillName: pair.skillName });
+                            }}
+                          />
+                          <span style={{ fontSize: 11, color: 'var(--cth-ink-500)', lineHeight: '15px' }}>
+                            {selectedSkillKeys.size > 0
+                              ? tr('addAgent.skillsHireCount', { count: selectedSkillKeys.size })
+                              : tr('addAgent.skillsHint')}
+                          </span>
+                        </div>
+                      </GroupRow>
+                    )}
 
                     <GroupRow label={tr('addAgent.engineeringCore')}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -1538,7 +1634,11 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
               )}
               <PixelButton variant="ghost" size="md" onClick={onClose} disabled={busy}>{tr('common.cancel')}</PixelButton>
               <PixelButton variant="primary" size="md" onClick={submit} disabled={busy}>
-                {busy ? tr('addAgent.spawning') : tr('addAgent.spawn')}
+                {busy
+                  ? tr('addAgent.spawning')
+                  : selectedSkillKeys.size > 1
+                    ? tr('addAgent.spawnMany', { count: selectedSkillKeys.size })
+                    : tr('addAgent.spawn')}
               </PixelButton>
             </div>
           </div>

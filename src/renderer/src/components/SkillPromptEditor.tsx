@@ -96,13 +96,24 @@ export function ExpandableChipList({
   pageSize = 12,
   onPick,
   renderLabel,
-  title
+  title,
+  selected,
+  onEdit
 }: {
   items: string[];
   pageSize?: number;
+  /** Plain-browse mode (Engineering Core): click opens the prompt viewer. */
   onPick: (item: string) => void;
   renderLabel?: (item: string) => string;
   title?: (item: string) => string;
+  /** Multi-select mode (Add Agent's Profession/Skill rows): when given, a chip
+   *  toggles membership (onPick is called with the item to toggle) instead of
+   *  opening the viewer, and shows a pressed state for members of this set. */
+  selected?: Set<string>;
+  /** Multi-select mode only: a small "view/edit prompt" affordance per chip,
+   *  kept separate from the toggle so selecting a skill and inspecting its
+   *  real prompt are two different clicks, not one overloaded one. */
+  onEdit?: (item: string) => void;
 }) {
   const { t } = useTranslation();
   const [shown, setShown] = useState(pageSize);
@@ -110,19 +121,36 @@ export function ExpandableChipList({
   const remaining = items.length - visible.length;
   return (
     <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-      {visible.map((item) => (
-        <button
-          key={item}
-          onClick={() => onPick(item)}
-          title={title?.(item)}
-          style={{
-            padding: '2px 7px 1px', background: 'var(--cth-cream-100)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-100)',
-            fontFamily: 'var(--cth-font-mono)', fontSize: 11, color: 'var(--cth-ink-900)', cursor: 'pointer', border: 'none'
-          }}
-        >
-          {renderLabel ? renderLabel(item) : item}
-        </button>
-      ))}
+      {visible.map((item) => {
+        const isSel = selected?.has(item);
+        return (
+          <div key={item} style={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
+            <button
+              onClick={() => onPick(item)}
+              title={title?.(item)}
+              style={{
+                padding: '2px 7px 1px', background: isSel ? 'var(--cth-coral-light)' : 'var(--cth-cream-100)',
+                boxShadow: isSel ? 'inset 0 0 0 1.5px var(--cth-coral)' : 'inset 0 0 0 1px var(--cth-ink-100)',
+                fontFamily: 'var(--cth-font-mono)', fontSize: 11, color: 'var(--cth-ink-900)', cursor: 'pointer', border: 'none'
+              }}
+            >
+              {renderLabel ? renderLabel(item) : item}
+            </button>
+            {onEdit && (
+              <button
+                onClick={() => onEdit(item)}
+                title={t('professionals.viewPrompt')}
+                style={{
+                  padding: '2px 5px 1px', background: 'var(--cth-cream-100)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-100)',
+                  fontSize: 10, color: 'var(--cth-ink-500)', cursor: 'pointer', border: 'none'
+                }}
+              >
+                ✎
+              </button>
+            )}
+          </div>
+        );
+      })}
       {remaining > 0 && (
         <button
           onClick={() => setShown((n) => n + pageSize)}

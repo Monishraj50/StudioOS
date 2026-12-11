@@ -947,9 +947,11 @@ const api = {
   /** Install a professional pack (a folder with manifest.json + skill folders) picked via chooseFolder. */
   installProfessionalPack: (sourceDir: string): Promise<{ ok: boolean; professionals?: { id: string; name: string }[]; error?: string }> =>
     ipcRenderer.invoke('professionalPacks:install', sourceDir),
-  /** Copy a hired professional's skill folders into that agent's own .claude/skills/. */
-  applyProfessionalToAgent: (agentId: string, professionalId: string): Promise<{ applied: string[] }> =>
-    ipcRenderer.invoke('professionalPacks:applyToAgent', agentId, professionalId),
+  /** Copy a hired professional's skill folders into that agent's own .claude/skills/.
+   *  `skillNames` narrows to a subset (e.g. the single skill an Add-Agent "skill as
+   *  an agent" hire picked) — omitted copies every skill the professional has. */
+  applyProfessionalToAgent: (agentId: string, professionalId: string, skillNames?: string[]): Promise<{ applied: string[] }> =>
+    ipcRenderer.invoke('professionalPacks:applyToAgent', agentId, professionalId, skillNames),
   /** Read one skill's raw SKILL.md text — the "show the prompt" surface. */
   readProfessionalSkillContent: (professionalId: string, skillName: string): Promise<{ ok: boolean; content?: string; error?: string }> =>
     ipcRenderer.invoke('professionalPacks:readSkillContent', professionalId, skillName),

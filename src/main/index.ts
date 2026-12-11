@@ -5455,7 +5455,7 @@ ipcMain.handle('professionalPacks:install', (_evt, sourceDir: unknown) => {
  *  own `.claude/skills/` — called once, right after a hire that picked a
  *  professional. Looks the professional up in config (not trusted from the
  *  renderer) so a stale/forged id can't copy an unrelated skill set. */
-ipcMain.handle('professionalPacks:applyToAgent', (_evt, agentId: unknown, professionalId: unknown) => {
+ipcMain.handle('professionalPacks:applyToAgent', (_evt, agentId: unknown, professionalId: unknown, skillNames: unknown) => {
   if (typeof agentId !== 'string' || typeof professionalId !== 'string') return { applied: [] };
   const prof = resolveProfessional(professionalId, readConfig().customProfessionals);
   if (!prof) return { applied: [] };
@@ -5465,7 +5465,12 @@ ipcMain.handle('professionalPacks:applyToAgent', (_evt, agentId: unknown, profes
   // (same resolution as skillsResourceDir()); an installed/custom one's live
   // in this install's userData, copied there at pack-install time.
   const sourceRoot = isBuiltinProfessional(professionalId) ? officePaths().bundled('professionals') : PROFESSIONAL_PACKS_ROOT;
-  return applyProfessionalSkills(sourceRoot, professionalId, prof.skills, destDir);
+  // "Each skill works as an agent" (Add Agent's Skills row) hires on just ONE of
+  // this professional's skills at a time — an optional subset, trusted only to
+  // narrow prof.skills, never to widen it to a skill the professional doesn't own.
+  const requested = Array.isArray(skillNames) ? skillNames.filter((s): s is string => typeof s === 'string') : undefined;
+  const skills = requested ? prof.skills.filter((s) => requested.includes(s)) : prof.skills;
+  return applyProfessionalSkills(sourceRoot, professionalId, skills, destDir);
 });
 /** Read one skill's raw SKILL.md — "show the prompt" surface. Resolves the
  *  same source root applyToAgent does: bundled for a built-in, userData for
