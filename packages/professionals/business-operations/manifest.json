@@ -1,0 +1,19 @@
+{
+  "professionals": [
+    {
+      "id": "business-operations",
+      "name": "Business Operations",
+      "description": "7 skills imported from alirezarezvani/claude-skills' \"business-operations\" domain",
+      "goal": "Apply whichever of this professional's 7 attached skills fits the task at hand.",
+      "skills": [
+        "business-operations-skills",
+        "capacity-planner",
+        "internal-comms",
+        "knowledge-ops",
+        "process-mapper",
+        "procurement-optimizer",
+        "vendor-management"
+      ]
+    }
+  ]
+}

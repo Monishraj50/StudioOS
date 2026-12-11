@@ -119,7 +119,8 @@ import { buildAliasTable } from './tokenGatewayAliases';
 import { generateRepoMap } from './repoMapGenerator';
 import { installTheme, listThemes, loadTheme, deleteTheme } from './officeThemes';
 import { readDepartmentPack } from './departmentPacks';
-import { installProfessionalPack, applyProfessionalSkills, removeProfessionalPack } from './professionalPacks';
+import { installProfessionalPack, applyProfessionalSkills, removeProfessionalPack, readSkillContent, writeSkillContent } from './professionalPacks';
+import { resolveProfessional, isBuiltinProfessional } from '../shared/professionals';
 import { integrationList, type WebhookListInput } from '../shared/integrationList';
 import { integrationActivity, refusalGate } from './integrationActivity';
 import { BrokerGrants } from './brokerAccess';
@@ -5445,11 +5446,48 @@ ipcMain.handle('professionalPacks:install', (_evt, sourceDir: unknown) => {
  *  renderer) so a stale/forged id can't copy an unrelated skill set. */
 ipcMain.handle('professionalPacks:applyToAgent', (_evt, agentId: unknown, professionalId: unknown) => {
   if (typeof agentId !== 'string' || typeof professionalId !== 'string') return { applied: [] };
-  const prof = (readConfig().customProfessionals ?? []).find((p) => p.id === professionalId);
+  const prof = resolveProfessional(professionalId, readConfig().customProfessionals);
   if (!prof) return { applied: [] };
   const destDir = hive.agentSkillsDir(agentId);
   if (!destDir) return { applied: [] };
-  return applyProfessionalSkills(PROFESSIONAL_PACKS_ROOT, professionalId, prof.skills, destDir);
+  // A built-in professional's skills ship in the app's own bundled resources
+  // (same resolution as skillsResourceDir()); an installed/custom one's live
+  // in this install's userData, copied there at pack-install time.
+  const sourceRoot = isBuiltinProfessional(professionalId) ? officePaths().bundled('professionals') : PROFESSIONAL_PACKS_ROOT;
+  return applyProfessionalSkills(sourceRoot, professionalId, prof.skills, destDir);
+});
+/** Read one skill's raw SKILL.md — "show the prompt" surface. Resolves the
+ *  same source root applyToAgent does: bundled for a built-in, userData for
+ *  an installed/custom one. An edit that was already saved once (now in
+ *  PROFESSIONAL_PACKS_ROOT even for an originally-built-in id) is read from
+ *  there instead, so re-opening the editor shows the last save, not the
+ *  untouched original. */
+ipcMain.handle('professionalPacks:readSkillContent', (_evt, professionalId: unknown, skillName: unknown) => {
+  if (typeof professionalId !== 'string' || typeof skillName !== 'string') return { ok: false, error: 'invalid id' };
+  const editedAlready = existsSync(join(PROFESSIONAL_PACKS_ROOT, professionalId, skillName, 'SKILL.md'));
+  const sourceRoot = editedAlready || !isBuiltinProfessional(professionalId) ? PROFESSIONAL_PACKS_ROOT : officePaths().bundled('professionals');
+  return readSkillContent(sourceRoot, professionalId, skillName);
+});
+/** Save an edited SKILL.md. Builds the "materialize the whole sibling set
+ *  first" args only when the id is actually a built-in with no override yet
+ *  — an installed/custom professional's skills are already fully in
+ *  PROFESSIONAL_PACKS_ROOT, so writeSkillContent's materializeFrom is
+ *  skipped (undefined) for those. */
+ipcMain.handle('professionalPacks:writeSkillContent', (_evt, professionalId: unknown, skillName: unknown, content: unknown) => {
+  if (typeof professionalId !== 'string' || typeof skillName !== 'string' || typeof content !== 'string') return { ok: false, error: 'invalid input' };
+  const builtin = isBuiltinProfessional(professionalId);
+  const materializeFrom = builtin
+    ? { builtinRoot: officePaths().bundled('professionals'), allSkillNames: resolveProfessional(professionalId, undefined)?.skills ?? [] }
+    : undefined;
+  const result = writeSkillContent(PROFESSIONAL_PACKS_ROOT, professionalId, skillName, content, materializeFrom);
+  // The first edit of a built-in creates an override — register it in config
+  // (same id, same metadata) so allProfessionals actually serves the copy
+  // that now lives in PROFESSIONAL_PACKS_ROOT instead of the untouched bundled one.
+  if (result.ok && builtin && !(readConfig().customProfessionals ?? []).some((p) => p.id === professionalId)) {
+    const original = resolveProfessional(professionalId, undefined);
+    if (original) upsertCustomProfessional(original);
+  }
+  return result;
 });
 // 0.5.6: one skill turned off or back on for one agent (shared/agentSkills.ts).
 ipcMain.handle('config:setAgentSkillOff', (evt, agentId: unknown, skill: unknown, off: unknown) => {

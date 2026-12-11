@@ -1,0 +1,34 @@
+{
+  "professionals": [
+    {
+      "id": "c-level-agents",
+      "name": "C Level Agents",
+      "description": "22 skills imported from alirezarezvani/claude-skills' \"c-level-agents\" domain",
+      "goal": "Apply whichever of this professional's 22 attached skills fits the task at hand.",
+      "skills": [
+        "boardroom",
+        "brief",
+        "c-level-agents",
+        "caio-review",
+        "cco-review",
+        "cdo-review",
+        "cfo-review",
+        "ciso-review",
+        "cmo-review",
+        "cpo-review",
+        "cro-review",
+        "cross-eval",
+        "cto-review",
+        "decide",
+        "execute",
+        "founder-mode",
+        "freeze",
+        "gc-review",
+        "office-hours",
+        "onboard",
+        "post-mortem",
+        "vpe-review"
+      ]
+    }
+  ]
+}

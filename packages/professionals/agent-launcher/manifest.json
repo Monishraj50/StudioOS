@@ -1,0 +1,18 @@
+{
+  "professionals": [
+    {
+      "id": "agent-launcher",
+      "name": "Agent Launcher",
+      "description": "6 skills imported from alirezarezvani/claude-skills' \"agent-launcher\" domain",
+      "goal": "Apply whichever of this professional's 6 attached skills fits the task at hand.",
+      "skills": [
+        "agent-launcher-orchestrator",
+        "grade-iterate",
+        "interview",
+        "run-without-you",
+        "stage-launch",
+        "wrap-up"
+      ]
+    }
+  ]
+}

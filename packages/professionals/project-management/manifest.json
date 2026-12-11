@@ -1,0 +1,21 @@
+{
+  "professionals": [
+    {
+      "id": "project-management",
+      "name": "Project Management",
+      "description": "9 skills imported from alirezarezvani/claude-skills' \"project-management\" domain",
+      "goal": "Apply whichever of this professional's 9 attached skills fits the task at hand.",
+      "skills": [
+        "atlassian-admin",
+        "atlassian-templates",
+        "confluence-expert",
+        "jira-expert",
+        "meeting-analyzer",
+        "pm-skills",
+        "scrum-master",
+        "senior-pm",
+        "team-communications"
+      ]
+    }
+  ]
+}

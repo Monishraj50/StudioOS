@@ -1,0 +1,13 @@
+{
+  "professionals": [
+    {
+      "id": "loop-library",
+      "name": "Loop Library",
+      "description": "1 skills imported from alirezarezvani/claude-skills' \"loop-library\" domain",
+      "goal": "Apply whichever of this professional's 1 attached skills fits the task at hand.",
+      "skills": [
+        "loop-library"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "professionals": [
+    {
+      "id": "c-level-advisor",
+      "name": "C Level Advisor",
+      "description": "40 skills imported from alirezarezvani/claude-skills' \"c-level-advisor\" domain",
+      "goal": "Apply whichever of this professional's 40 attached skills fits the task at hand.",
+      "skills": [
+        "agent-protocol",
+        "arquiteto-de-empresa",
+        "board-deck-builder",
+        "board-meeting",
+        "board-prep",
+        "c-level-skills",
+        "ceo-advisor",
+        "cfo-advisor",
+        "challenge",
+        "change-management",
+        "chief-ai-officer-advisor",
+        "chief-customer-officer-advisor",
+        "chief-data-officer-advisor",
+        "chief-of-staff",
+        "chro-advisor",
+        "ciso-advisor",
+        "cmo-advisor",
+        "company-os",
+        "competitive-intel",
+        "context-engine",
+        "coo-advisor",
+        "cpo-advisor",
+        "cro-advisor",
+        "cs-onboard",
+        "cto-advisor",
+        "culture-architect",
+        "decision-logger",
+        "executive-mentor",
+        "founder-coach",
+        "general-counsel-advisor",
+        "hard-call",
+        "internal-narrative",
+        "intl-expansion",
+        "ma-playbook",
+        "org-health-diagnostic",
+        "postmortem",
+        "scenario-war-room",
+        "strategic-alignment",
+        "stress-test",
+        "vpe-advisor"
+      ]
+    }
+  ]
+}

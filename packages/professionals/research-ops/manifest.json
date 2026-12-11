@@ -1,0 +1,18 @@
+{
+  "professionals": [
+    {
+      "id": "research-ops",
+      "name": "Research Ops",
+      "description": "6 skills imported from alirezarezvani/claude-skills' \"research-ops\" domain",
+      "goal": "Apply whichever of this professional's 6 attached skills fits the task at hand.",
+      "skills": [
+        "clinical-research",
+        "interview-mapper",
+        "market-research",
+        "product-research",
+        "research-finance",
+        "research-ops-skills"
+      ]
+    }
+  ]
+}

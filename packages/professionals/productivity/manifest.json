@@ -1,0 +1,25 @@
+{
+  "professionals": [
+    {
+      "id": "productivity",
+      "name": "Productivity",
+      "description": "13 skills imported from alirezarezvani/claude-skills' \"productivity\" domain",
+      "goal": "Apply whichever of this professional's 13 attached skills fits the task at hand.",
+      "skills": [
+        "andreessen",
+        "capture",
+        "deep-work",
+        "fable-goal",
+        "inbox-setup",
+        "inbox-triage",
+        "meetings",
+        "monetize",
+        "reflect",
+        "roast",
+        "session-handoff",
+        "swedish-mentor",
+        "weekly-review"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "professionals": [
+    {
+      "id": "video",
+      "name": "Video",
+      "description": "4 skills imported from alirezarezvani/claude-skills' \"video\" domain",
+      "goal": "Apply whichever of this professional's 4 attached skills fits the task at hand.",
+      "skills": [
+        "video-animatic",
+        "video-beat-board",
+        "video-conform",
+        "video-director"
+      ]
+    }
+  ]
+}

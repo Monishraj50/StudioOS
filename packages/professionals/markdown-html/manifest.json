@@ -1,0 +1,17 @@
+{
+  "professionals": [
+    {
+      "id": "markdown-html",
+      "name": "Markdown Html",
+      "description": "5 skills imported from alirezarezvani/claude-skills' \"markdown-html\" domain",
+      "goal": "Apply whichever of this professional's 5 attached skills fits the task at hand.",
+      "skills": [
+        "design-system",
+        "markdown-html-orchestrator",
+        "md-document",
+        "md-review",
+        "md-slides"
+      ]
+    }
+  ]
+}

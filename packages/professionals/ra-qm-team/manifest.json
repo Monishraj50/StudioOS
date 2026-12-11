@@ -1,0 +1,35 @@
+{
+  "professionals": [
+    {
+      "id": "ra-qm-team",
+      "name": "Ra Qm Team",
+      "description": "23 skills imported from alirezarezvani/claude-skills' \"ra-qm-team\" domain",
+      "goal": "Apply whichever of this professional's 23 attached skills fits the task at hand.",
+      "skills": [
+        "access-lifecycle",
+        "agent-decision-receipts",
+        "capa-officer",
+        "cmmc-readiness",
+        "cra-readiness",
+        "dora-readiness",
+        "eu-ai-act-specialist",
+        "fda-consultant-specialist",
+        "gdpr-dsgvo-expert",
+        "information-security-manager-iso27001",
+        "isms-audit-expert",
+        "iso42001-specialist",
+        "mdr-745-specialist",
+        "medical-device-software",
+        "nis2-readiness",
+        "qms-audit-expert",
+        "quality-documentation-manager",
+        "quality-manager-qmr",
+        "quality-manager-qms-iso13485",
+        "ra-qm-skills",
+        "regulatory-affairs-head",
+        "risk-management-specialist",
+        "soc2-compliance"
+      ]
+    }
+  ]
+}

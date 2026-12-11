@@ -950,6 +950,12 @@ const api = {
   /** Copy a hired professional's skill folders into that agent's own .claude/skills/. */
   applyProfessionalToAgent: (agentId: string, professionalId: string): Promise<{ applied: string[] }> =>
     ipcRenderer.invoke('professionalPacks:applyToAgent', agentId, professionalId),
+  /** Read one skill's raw SKILL.md text — the "show the prompt" surface. */
+  readProfessionalSkillContent: (professionalId: string, skillName: string): Promise<{ ok: boolean; content?: string; error?: string }> =>
+    ipcRenderer.invoke('professionalPacks:readSkillContent', professionalId, skillName),
+  /** Save an edited SKILL.md (always creates/updates an editable, installed copy). */
+  writeProfessionalSkillContent: (professionalId: string, skillName: string, content: string): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('professionalPacks:writeSkillContent', professionalId, skillName, content),
   /** Set or clear one per-agent token ceiling against main's latest config. */
   /** Create (no id) or update (id) one custom avatar. Main validates the
    *  recipe and merges against the config on disk; resolves to the full config. */

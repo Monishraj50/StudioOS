@@ -1,0 +1,20 @@
+{
+  "professionals": [
+    {
+      "id": "commercial",
+      "name": "Commercial",
+      "description": "8 skills imported from alirezarezvani/claude-skills' \"commercial\" domain",
+      "goal": "Apply whichever of this professional's 8 attached skills fits the task at hand.",
+      "skills": [
+        "channel-economics",
+        "commercial-forecaster",
+        "commercial-policy",
+        "commercial-skills",
+        "deal-desk",
+        "partnerships-architect",
+        "pricing-strategist",
+        "rfp-responder"
+      ]
+    }
+  ]
+}

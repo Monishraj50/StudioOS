@@ -11,7 +11,7 @@ import { useStore, PHASE1_SIMPLE_MODE, type Agent } from '@/store/store';
 import { OFFICE_CAST, DEFAULT_CHARACTER, type OfficeCharacterName } from '@/scene/office/castRoster';
 import { type AccentColorName, colors } from '@/design/tokens';
 import { allDepartments, type Department } from '@shared/departments';
-import type { Professional } from '@shared/professionals';
+import { allProfessionals, type Professional } from '@shared/professionals';
 import type { HireManifest } from '@shared/hire';
 import { hireQueueProgress } from '@shared/hireQueue';
 import { nameAfterPick } from '@shared/pickName';
@@ -872,13 +872,11 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
 
                     <GroupRow label={tr('addAgent.professional')}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                        {professionals.length === 0 ? (
-                          <span style={{ fontSize: 11, color: 'var(--cth-ink-500)', lineHeight: '15px' }}>
-                            {tr('addAgent.noProfessionals')}
-                          </span>
-                        ) : (
+                        {(() => {
+                          const roster = allProfessionals(professionals);
+                          return (
                           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                            {professionals.map((p) => {
+                            {roster.map((p) => {
                               const sel = professionalId === p.id;
                               return (
                                 <button
@@ -905,7 +903,8 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
                               );
                             })}
                           </div>
-                        )}
+                          );
+                        })()}
                         <span style={{ fontSize: 11, color: 'var(--cth-ink-500)', lineHeight: '15px' }}>
                           {tr('addAgent.professionalHint')}
                         </span>

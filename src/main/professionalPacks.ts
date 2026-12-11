@@ -23,6 +23,11 @@ export interface ProfessionalPackResult {
   error?: string;
 }
 
+/** A skill folder name, used as a path segment — checked before any read or
+ *  write touches one. Slightly more permissive than VALID_PROFESSIONAL_ID
+ *  (mixed case allowed) since real imported skill names vary in casing. */
+const VALID_SKILL_NAME = /^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/;
+
 function copyTree(from: string, to: string): void {
   const entries = readdirSync(from, { withFileTypes: true });
   mkdirSync(to, { recursive: true });
@@ -126,4 +131,49 @@ export function removeProfessionalPack(packsRoot: string, professionalId: string
   const dir = join(packsRoot, professionalId);
   if (existsSync(dir) && statSync(dir).isDirectory()) rmSync(dir, { recursive: true, force: true });
   return { ok: true };
+}
+
+/** Read one skill's raw SKILL.md text, for the "show the prompt, let the
+ *  user modify it" surface — `sourceRoot` is whichever root the caller
+ *  already resolved (bundled resources for a built-in, PROFESSIONAL_PACKS_ROOT
+ *  for an installed/custom one — same choice applyToAgent makes). */
+export function readSkillContent(sourceRoot: string, professionalId: string, skillName: string): { ok: boolean; content?: string; error?: string } {
+  if (!VALID_PROFESSIONAL_ID.test(professionalId) || !VALID_SKILL_NAME.test(skillName)) return { ok: false, error: 'invalid id' };
+  const path = join(sourceRoot, professionalId, skillName, 'SKILL.md');
+  if (!existsSync(path)) return { ok: false, error: 'SKILL.md not found' };
+  try {
+    return { ok: true, content: readFileSync(path, 'utf8') };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+}
+
+/** Save an edited SKILL.md. ALWAYS writes under `packsRoot` (userData, never
+ *  the app's own bundled resources — those are read-only at runtime and
+ *  shouldn't be touched even when writable) — editing a BUILT-IN
+ *  professional's skill for the first time first copies its WHOLE skill set
+ *  from `builtinRoot` into `packsRoot` (so the edit lands beside its
+ *  siblings, not alone), then overwrites just the one file. The caller is
+ *  responsible for upserting matching config metadata so the override is
+ *  actually served (see shared/professionals.ts's allProfessionals). */
+export function writeSkillContent(
+  packsRoot: string, professionalId: string, skillName: string, content: string,
+  materializeFrom?: { builtinRoot: string; allSkillNames: readonly string[] }
+): { ok: boolean; error?: string } {
+  if (!VALID_PROFESSIONAL_ID.test(professionalId) || !VALID_SKILL_NAME.test(skillName)) return { ok: false, error: 'invalid id' };
+  try {
+    const destProfDir = join(packsRoot, professionalId);
+    if (materializeFrom && !existsSync(destProfDir)) {
+      for (const name of materializeFrom.allSkillNames) {
+        const src = join(materializeFrom.builtinRoot, professionalId, name);
+        if (existsSync(src)) copyTree(src, join(destProfDir, name));
+      }
+    }
+    const destDir = join(destProfDir, skillName);
+    mkdirSync(destDir, { recursive: true });
+    writeFileSync(join(destDir, 'SKILL.md'), content, 'utf8');
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
 }

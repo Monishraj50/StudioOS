@@ -1,0 +1,22 @@
+{
+  "professionals": [
+    {
+      "id": "research",
+      "name": "Research",
+      "description": "10 skills imported from alirezarezvani/claude-skills' \"research\" domain",
+      "goal": "Apply whichever of this professional's 10 attached skills fits the task at hand.",
+      "skills": [
+        "deepread",
+        "dossier",
+        "grants",
+        "litreview",
+        "meta-research",
+        "notebooklm",
+        "patent",
+        "pulse",
+        "research",
+        "syllabus"
+      ]
+    }
+  ]
+}

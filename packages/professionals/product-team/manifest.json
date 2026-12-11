@@ -1,0 +1,30 @@
+{
+  "professionals": [
+    {
+      "id": "product-team",
+      "name": "Product Team",
+      "description": "18 skills imported from alirezarezvani/claude-skills' \"product-team\" domain",
+      "goal": "Apply whichever of this professional's 18 attached skills fits the task at hand.",
+      "skills": [
+        "agile-product-owner",
+        "apple-hig-expert",
+        "code-to-prd",
+        "competitive-teardown",
+        "design-qa",
+        "experiment-designer",
+        "landing-page-generator",
+        "product-analytics",
+        "product-discovery",
+        "product-manager-toolkit",
+        "product-skills",
+        "product-strategist",
+        "research-summarizer",
+        "roadmap-communicator",
+        "saas-scaffolder",
+        "spec-to-repo",
+        "ui-design-system",
+        "ux-researcher-designer"
+      ]
+    }
+  ]
+}

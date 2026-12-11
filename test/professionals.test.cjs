@@ -14,9 +14,41 @@ const os = require('node:os');
 const path = require('node:path');
 const loadTs = require('./load-ts.cjs');
 
-const { VALID_PROFESSIONAL_ID } = loadTs('src/shared/professionals.ts');
-const { readProfessionalPack, installProfessionalPack, applyProfessionalSkills, removeProfessionalPack } = loadTs('src/main/professionalPacks.ts');
+const { VALID_PROFESSIONAL_ID, BUILTIN_PROFESSIONALS, allProfessionals, resolveProfessional, isBuiltinProfessional } = loadTs('src/shared/professionals.ts');
+const { readProfessionalPack, installProfessionalPack, applyProfessionalSkills, removeProfessionalPack, readSkillContent, writeSkillContent } = loadTs('src/main/professionalPacks.ts');
+const { parseSkillFrontmatter } = loadTs('src/main/skills.ts');
 const { setOfficePaths } = loadTs('src/core/paths.ts');
+
+const REPO_ROOT = path.resolve(__dirname, '..');
+
+test('BUILTIN_PROFESSIONALS: every one has a real, valid SKILL.md for every skill it names', () => {
+  for (const prof of BUILTIN_PROFESSIONALS) {
+    assert.ok(VALID_PROFESSIONAL_ID.test(prof.id), `${prof.id} must be a valid id`);
+    assert.ok(prof.skills.length > 0, `${prof.id} needs at least one skill`);
+    for (const skillName of prof.skills) {
+      const skillMd = path.join(REPO_ROOT, 'resources', 'professionals', prof.id, skillName, 'SKILL.md');
+      assert.ok(fs.existsSync(skillMd), `${skillMd} must exist`);
+      const { name, description } = parseSkillFrontmatter(fs.readFileSync(skillMd, 'utf8'));
+      assert.equal(name, skillName, `${skillMd}'s frontmatter name must match its folder name`);
+      assert.ok(description && description.trim().length > 0, `${skillMd} needs a real description`);
+    }
+  }
+});
+
+test('allProfessionals / resolveProfessional / isBuiltinProfessional: built-ins resolve, overrides replace not duplicate', () => {
+  const list = allProfessionals(undefined);
+  assert.equal(list.length, BUILTIN_PROFESSIONALS.length);
+  assert.ok(isBuiltinProfessional('qa-engineer'));
+  assert.equal(isBuiltinProfessional('not-a-real-one'), false);
+  assert.equal(resolveProfessional('qa-engineer', undefined).name, 'QA Engineer');
+  assert.equal(resolveProfessional('not-a-real-one', undefined), undefined);
+
+  const overridden = allProfessionals([{ id: 'qa-engineer', name: 'QA (custom)', description: 'x', goal: 'y', skills: ['z'] }]);
+  const qa = overridden.filter((p) => p.id === 'qa-engineer');
+  assert.equal(qa.length, 1, 'override replaces, does not duplicate');
+  assert.equal(qa[0].name, 'QA (custom)');
+  assert.equal(overridden.length, BUILTIN_PROFESSIONALS.length);
+});
 
 function tmpDir(prefix) {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -198,4 +230,52 @@ test('config setters: invalid input is rejected before it touches disk', () => {
   } finally {
     setOfficePaths(null);
   }
+});
+
+/* ── skill prompt view/edit ── */
+test('readSkillContent / writeSkillContent: an installed professional\'s skill reads and edits directly in packsRoot', () => {
+  const source = tmpDir('propack-src-edit-');
+  writeValidPack(source);
+  const packsRoot = tmpDir('propack-root-edit-');
+  installProfessionalPack(source, packsRoot);
+
+  const read = readSkillContent(packsRoot, 'qa-engineer', 'playwright-skill');
+  assert.equal(read.ok, true);
+  assert.match(read.content, /name: playwright-skill/);
+
+  const write = writeSkillContent(packsRoot, 'qa-engineer', 'playwright-skill', '---\nname: playwright-skill\ndescription: edited\n---\nEdited body.\n');
+  assert.equal(write.ok, true);
+  const reread = readSkillContent(packsRoot, 'qa-engineer', 'playwright-skill');
+  assert.match(reread.content, /Edited body\./);
+});
+
+test('writeSkillContent: editing a built-in for the first time materializes its WHOLE sibling skill set, not just the edited one', () => {
+  const builtinRoot = tmpDir('builtin-root-');
+  // Two sibling skills under one "professional", as a built-in ships.
+  const profDir = path.join(builtinRoot, 'frontend-engineer');
+  writeSkill(profDir, 'skill-a');
+  writeSkill(profDir, 'skill-b');
+
+  const packsRoot = tmpDir('propack-root-materialize-');
+  const write = writeSkillContent(packsRoot, 'frontend-engineer', 'skill-a', 'edited content', {
+    builtinRoot, allSkillNames: ['skill-a', 'skill-b']
+  });
+  assert.equal(write.ok, true);
+  assert.ok(fs.existsSync(path.join(packsRoot, 'frontend-engineer', 'skill-a', 'SKILL.md')), 'the edited skill lands');
+  assert.equal(fs.readFileSync(path.join(packsRoot, 'frontend-engineer', 'skill-a', 'SKILL.md'), 'utf8'), 'edited content');
+  assert.ok(fs.existsSync(path.join(packsRoot, 'frontend-engineer', 'skill-b', 'SKILL.md')), 'its untouched sibling comes along too, not just the edited skill');
+});
+
+test('writeSkillContent: a second edit does not re-materialize (would overwrite anything saved via another route)', () => {
+  const builtinRoot = tmpDir('builtin-root2-');
+  writeSkill(path.join(builtinRoot, 'frontend-engineer'), 'skill-a');
+  const packsRoot = tmpDir('propack-root-materialize2-');
+
+  writeSkillContent(packsRoot, 'frontend-engineer', 'skill-a', 'first edit', { builtinRoot, allSkillNames: ['skill-a'] });
+  // Simulate a second professional's own file dropped in between edits.
+  fs.writeFileSync(path.join(packsRoot, 'frontend-engineer', 'marker.txt'), 'should survive');
+  writeSkillContent(packsRoot, 'frontend-engineer', 'skill-a', 'second edit', { builtinRoot, allSkillNames: ['skill-a'] });
+
+  assert.ok(fs.existsSync(path.join(packsRoot, 'frontend-engineer', 'marker.txt')), 're-materializing would have required re-copying the dir, which this skips once it exists');
+  assert.equal(fs.readFileSync(path.join(packsRoot, 'frontend-engineer', 'skill-a', 'SKILL.md'), 'utf8'), 'second edit');
 });

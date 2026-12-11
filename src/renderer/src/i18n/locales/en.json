@@ -924,7 +924,6 @@
     "professional": "Professional",
     "professionalHint": "Pick an installed specialist to fill description, goal, and department — its skills copy into this agent once hired.",
     "professionalSkills": "skills",
-    "noProfessionals": "No professionals installed yet — install a pack in Settings → General.",
     "department": "Department",
     "newDepartment": "new department",
     "newDepartmentPlaceholder": "department name",
@@ -1865,14 +1864,22 @@
   },
   "professionals": {
     "title": "PROFESSIONALS",
-    "none": "No professionals installed yet — install a pack below.",
+    "none": "No additional professionals installed — install a pack below to add more.",
     "skillCount": "{{count}} skill",
     "skillCount_other": "{{count}} skills",
+    "builtin": "BUILT-IN",
     "delete": "delete",
     "installFromFolder": "install from folder…",
     "installing": "installing…",
     "installFailed": "could not install that pack",
-    "hint": "A professional is a hireable role bundled with real skills — picking one in Add Agent fills description, goal, and department, and copies its skills into the agent once hired. The orchestrator can also propose hiring an installed professional when a task matches one."
+    "hint": "A professional is a hireable role bundled with real skills — picking one in Add Agent fills description, goal, and department, and copies its skills into the agent once hired. The orchestrator can also propose hiring an installed professional when a task matches one. Click a skill chip to view or edit its real prompt.",
+    "viewPrompt": "view / edit this skill's prompt",
+    "loading": "loading…",
+    "readFailed": "could not read that skill's prompt",
+    "saveFailed": "could not save — the prompt in the editor is unchanged",
+    "save": "save",
+    "saving": "saving…",
+    "saved": "saved"
   },
   "queueComposer": {
     "recording": "● recording — click stop to transcribe",

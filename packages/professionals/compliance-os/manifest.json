@@ -1,0 +1,21 @@
+{
+  "professionals": [
+    {
+      "id": "compliance-os",
+      "name": "Compliance Os",
+      "description": "9 skills imported from alirezarezvani/claude-skills' \"compliance-os\" domain",
+      "goal": "Apply whichever of this professional's 9 attached skills fits the task at hand.",
+      "skills": [
+        "ai-act-readiness",
+        "aims-audit",
+        "compliance-os",
+        "compliance-readiness",
+        "fda-qsr-audit-prep",
+        "gdpr-audit-prep",
+        "iso13485-audit-prep",
+        "iso27001-audit-prep",
+        "soc2-audit-prep"
+      ]
+    }
+  ]
+}

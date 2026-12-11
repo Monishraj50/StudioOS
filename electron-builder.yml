@@ -59,6 +59,11 @@ extraResources:
   # repo resources/skills). Directory copy preserves the <id>/SKILL.md tree.
   - from: resources/skills
     to: skills
+  # Built-in professional templates' skill folders (shared/professionals.ts's
+  # BUILTIN_PROFESSIONALS) — resolved the same way as resources/skills via
+  # officePaths().bundled('professionals'); see core/paths.ts's BundledName.
+  - from: resources/professionals
+    to: professionals
 
 asarUnpack:
   - "**/node_modules/node-pty/**"
