@@ -64,6 +64,12 @@ extraResources:
   # officePaths().bundled('professionals'); see core/paths.ts's BundledName.
   - from: resources/professionals
     to: professionals
+  # Installable role-package catalog (51 roles bundling the imported
+  # alirezarezvani/claude-skills set) — resolved via
+  # officePaths().bundled('professional-packages'); see core/paths.ts's
+  # BundledName and electronPaths.ts's dev-mode special case for the same name.
+  - from: packages/professionals
+    to: professional-packages
 
 asarUnpack:
   - "**/node_modules/node-pty/**"

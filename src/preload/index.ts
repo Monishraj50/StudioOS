@@ -947,6 +947,13 @@ const api = {
   /** Install a professional pack (a folder with manifest.json + skill folders) picked via chooseFolder. */
   installProfessionalPack: (sourceDir: string): Promise<{ ok: boolean; professionals?: { id: string; name: string }[]; error?: string }> =>
     ipcRenderer.invoke('professionalPacks:install', sourceDir),
+  /** The bundled 51-role catalog (alirezarezvani/claude-skills import), minus
+   *  whatever's already installed — browse-and-hire without a folder picker. */
+  listProfessionalCatalog: (): Promise<{ id: string; name: string; description: string; goal: string; skills: string[]; department?: string }[]> =>
+    ipcRenderer.invoke('professionalPacks:listCatalog'),
+  /** Install one or more catalog roles by id (no folder picker). */
+  installFromProfessionalCatalog: (professionalIds: string[]): Promise<{ ok: boolean; installed: { id: string; name: string }[]; errors?: string[] }> =>
+    ipcRenderer.invoke('professionalPacks:installFromCatalog', professionalIds),
   /** Copy a hired professional's skill folders into that agent's own .claude/skills/.
    *  `skillNames` narrows to a subset (e.g. the single skill an Add-Agent "skill as
    *  an agent" hire picked) — omitted copies every skill the professional has. */

@@ -122,8 +122,8 @@ import { buildAliasTable } from './tokenGatewayAliases';
 import { generateRepoMap } from './repoMapGenerator';
 import { installTheme, listThemes, loadTheme, deleteTheme } from './officeThemes';
 import { readDepartmentPack } from './departmentPacks';
-import { installProfessionalPack, applyProfessionalSkills, removeProfessionalPack, readSkillContent, writeSkillContent } from './professionalPacks';
-import { resolveProfessional, isBuiltinProfessional } from '../shared/professionals';
+import { installProfessionalPack, applyProfessionalSkills, removeProfessionalPack, readSkillContent, writeSkillContent, listProfessionalCatalog } from './professionalPacks';
+import { resolveProfessional, isBuiltinProfessional, type Professional } from '../shared/professionals';
 import { ENGINEERING_CORE_SKILLS } from '../shared/engineeringCore';
 import { integrationList, type WebhookListInput } from '../shared/integrationList';
 import { integrationActivity, refusalGate } from './integrationActivity';
@@ -5450,6 +5450,37 @@ ipcMain.handle('professionalPacks:install', (_evt, sourceDir: unknown) => {
   if (!result.ok || !result.professionals) return result;
   for (const prof of result.professionals) upsertCustomProfessional(prof);
   return result;
+});
+/** List every role package bundled with this install (the 51-role catalog
+ *  imported from alirezarezvani/claude-skills) that ISN'T already installed —
+ *  the "browse and hire a professional" surface for roles a person hasn't
+ *  picked up yet, so they don't have to use the native folder picker 51
+ *  times. Already-installed ids are filtered out so the catalog only ever
+ *  shows what's left to add. */
+ipcMain.handle('professionalPacks:listCatalog', () => {
+  const installedIds = new Set((readConfig().customProfessionals ?? []).map((p) => p.id));
+  return listProfessionalCatalog(officePaths().bundled('professional-packages'))
+    .filter((entry) => !installedIds.has(entry.professional.id))
+    .map((entry) => entry.professional);
+});
+/** Install one or more role packages straight from the bundled catalog by id
+ *  (no folder picker needed) — looks each id up under the SAME catalog root
+ *  listCatalog just read from, so a forged/unknown id simply installs
+ *  nothing rather than reading an arbitrary path. */
+ipcMain.handle('professionalPacks:installFromCatalog', (_evt, professionalIds: unknown) => {
+  const ids = Array.isArray(professionalIds) ? professionalIds.filter((id): id is string => typeof id === 'string') : [];
+  const catalogRoot = officePaths().bundled('professional-packages');
+  const catalog = listProfessionalCatalog(catalogRoot);
+  const installed: Professional[] = [];
+  const errors: string[] = [];
+  for (const id of ids) {
+    const entry = catalog.find((e) => e.professional.id === id);
+    if (!entry) { errors.push(`${id}: not found in catalog`); continue; }
+    const result = installProfessionalPack(entry.sourceDir, PROFESSIONAL_PACKS_ROOT);
+    if (!result.ok || !result.professionals) { errors.push(`${id}: ${result.error ?? 'install failed'}`); continue; }
+    for (const prof of result.professionals) { upsertCustomProfessional(prof); installed.push(prof); }
+  }
+  return { ok: errors.length === 0, installed, errors: errors.length ? errors : undefined };
 });
 /** Copy one professional's installed skill folders into a just-hired agent's
  *  own `.claude/skills/` — called once, right after a hire that picked a

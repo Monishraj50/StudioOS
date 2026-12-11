@@ -87,6 +87,29 @@ export function readProfessionalPack(sourceDir: string): ProfessionalPackResult 
   return { ok: true, professionals: out };
 }
 
+export interface CatalogEntry {
+  sourceDir: string;
+  professional: Professional;
+}
+
+/** List every installable role package in a catalog root — one subfolder per
+ *  role, each with its own `manifest.json` (see packages/professionals/ after
+ *  the 51-role import). A subfolder that fails validation (or isn't a role
+ *  package at all, e.g. the catalog's own LICENSE-THIRD-PARTY.md) is skipped
+ *  rather than failing the whole listing — unlike install, browsing must
+ *  tolerate one bad/unrelated entry. */
+export function listProfessionalCatalog(catalogRoot: string): CatalogEntry[] {
+  if (!existsSync(catalogRoot)) return [];
+  const out: CatalogEntry[] = [];
+  for (const ent of readdirSync(catalogRoot, { withFileTypes: true })) {
+    if (!ent.isDirectory()) continue;
+    const sourceDir = join(catalogRoot, ent.name);
+    const read = readProfessionalPack(sourceDir);
+    if (read.ok && read.professionals) out.push(...read.professionals.map((professional) => ({ sourceDir, professional })));
+  }
+  return out;
+}
+
 /** Install a package folder: validate it, then copy each professional's
  *  skill folders into `<packsRoot>/<professionalId>/<skillName>/`. Metadata
  *  (name/description/goal/department/keywords) is NOT written here — the

@@ -18,18 +18,36 @@ import { PixelButton } from './PixelButton';
 import { settingsKit } from './settings/classicChrome';
 import { BUILTIN_PROFESSIONALS, type Professional } from '@shared/professionals';
 
+const CATALOG_PAGE_SIZE = 12;
+
 export function ProfessionalsPanel() {
   const { t } = useTranslation();
   const { sectionHead, card, errorText } = settingsKit;
   const [professionals, setProfessionals] = useState<Professional[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [catalog, setCatalog] = useState<Professional[]>([]);
+  const [catalogShown, setCatalogShown] = useState(CATALOG_PAGE_SIZE);
+  const [installingIds, setInstallingIds] = useState<Set<string>>(new Set());
 
   const refresh = useCallback(() => {
     window.cth.getConfig().then((c) => setProfessionals(c.customProfessionals ?? [])).catch(() => { /* keep last */ });
+    window.cth.listProfessionalCatalog().then(setCatalog).catch(() => { /* keep last */ });
   }, []);
 
   useEffect(() => { refresh(); }, [refresh]);
+
+  const installFromCatalog = async (ids: string[]) => {
+    setError(undefined);
+    setInstallingIds((prev) => new Set([...prev, ...ids]));
+    try {
+      const r = await window.cth.installFromProfessionalCatalog(ids);
+      if (!r.ok) setError(r.errors?.join('; ') ?? t('professionals.installFailed'));
+      refresh();
+    } finally {
+      setInstallingIds((prev) => { const next = new Set(prev); for (const id of ids) next.delete(id); return next; });
+    }
+  };
 
   const installFromFolder = async () => {
     setError(undefined);
@@ -86,6 +104,36 @@ export function ProfessionalsPanel() {
             {busy ? t('professionals.installing') : t('professionals.installFromFolder')}
           </PixelButton>
         </div>
+
+        {catalog.length > 0 && (
+          <>
+            <div style={{ ...sectionHead, marginTop: 8 }}>{t('professionals.catalogTitle', { count: catalog.length })}</div>
+            {catalog.slice(0, catalogShown).map((p) => (
+              <div key={p.id} style={{ ...card(false), display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ flex: 1, minWidth: 0, fontFamily: 'var(--cth-font-ui)', fontSize: 13 }}>{p.name}</div>
+                <PixelButton
+                  variant="secondary" size="sm" disabled={installingIds.has(p.id)}
+                  onClick={() => void installFromCatalog([p.id])}
+                >
+                  {installingIds.has(p.id) ? t('professionals.installing') : t('professionals.install')}
+                </PixelButton>
+              </div>
+            ))}
+            <div style={{ display: 'flex', gap: 8 }}>
+              {catalogShown < catalog.length && (
+                <PixelButton variant="ghost" size="sm" onClick={() => setCatalogShown((n) => n + CATALOG_PAGE_SIZE)}>
+                  {t('professionals.showMore', { count: Math.min(CATALOG_PAGE_SIZE, catalog.length - catalogShown) })}
+                </PixelButton>
+              )}
+              <PixelButton
+                variant="ghost" size="sm" disabled={installingIds.size > 0}
+                onClick={() => void installFromCatalog(catalog.map((p) => p.id))}
+              >
+                {t('professionals.installAll', { count: catalog.length })}
+              </PixelButton>
+            </div>
+          </>
+        )}
 
         <div style={{ fontSize: 12, lineHeight: '17px', color: 'var(--cth-ink-500)' }}>
           {t('professionals.hint')}

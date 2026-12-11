@@ -19,7 +19,12 @@ setOfficePaths({
   // repo: the KG core beside main's sources, the rest under resources/.
   bundled: (name) => app.isPackaged
     ? join(process.resourcesPath, name)
-    : name === 'kg-core.cjs' ? join(app.getAppPath(), 'src', 'main', name) : join(app.getAppPath(), 'resources', name)
+    : name === 'kg-core.cjs' ? join(app.getAppPath(), 'src', 'main', name)
+    // The installable role-package catalog lives at the repo's own
+    // packages/professionals/ (not resources/) — see electron-builder.yml's
+    // extraResources for how it lands under a packaged app's resources root.
+    : name === 'professional-packages' ? join(app.getAppPath(), 'packages', 'professionals')
+    : join(app.getAppPath(), 'resources', name)
 });
 
 // The secret store's cipher (src/core/secrets.ts): the OS keychain through
