@@ -20,7 +20,7 @@
  * third-party skill means running someone else's instructions inside an agent
  * that has the user's tools, and that decision stays with the user.
  */
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSync, rmSync, rmdirSync, renameSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSync, rmSync, rmdirSync, renameSync, cpSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { join, basename, dirname, resolve, sep } from 'node:path';
 import { homedir } from 'node:os';
@@ -652,4 +652,52 @@ export function uninstallSkill(
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
+}
+
+/**
+ * Bundled universal skills (e.g. Engineering Core) ship read-only inside the
+ * app, but "use the skill prompt as is, let the user modify it" applies to
+ * them too. An edit never touches the app's own resources/skills/<name> —
+ * it materializes a writable copy of that one skill folder under
+ * `overridesDir` on first write, then every later spawn's copyBundledSkills
+ * (hive.ts) layers `overridesDir` on top of the bundled source so the
+ * override wins for every agent, not just the one open when it was edited.
+ */
+export function readBundledSkillContent(bundledDir: string, overridesDir: string, name: string): string {
+  const overridePath = join(overridesDir, name, 'SKILL.md');
+  if (existsSync(overridePath)) return readFileSync(overridePath, 'utf8');
+  const bundledPath = join(bundledDir, name, 'SKILL.md');
+  if (!existsSync(bundledPath)) throw new Error(`skill not found: ${name}`);
+  return readFileSync(bundledPath, 'utf8');
+}
+
+export function writeBundledSkillContent(bundledDir: string, overridesDir: string, name: string, content: string): void {
+  const destDir = join(overridesDir, name);
+  if (!existsSync(destDir)) {
+    const srcDir = join(bundledDir, name);
+    if (!existsSync(srcDir)) throw new Error(`skill not found: ${name}`);
+    cpSync(srcDir, destDir, { recursive: true });
+  }
+  writeFileSync(join(destDir, 'SKILL.md'), content, 'utf8');
+}
+
+/** Just the given bundled skill names (e.g. ENGINEERING_CORE_SKILLS), with
+ *  their real frontmatter description — an override's content wins if one
+ *  was saved, same precedence as the copy every agent actually gets. */
+export function listBundledSkillsByName(
+  bundledDir: string,
+  overridesDir: string,
+  names: string[]
+): { name: string; description: string }[] {
+  const out: { name: string; description: string }[] = [];
+  for (const name of names) {
+    try {
+      const overridePath = join(overridesDir, name, 'SKILL.md');
+      const path = existsSync(overridePath) ? overridePath : join(bundledDir, name, 'SKILL.md');
+      if (!existsSync(path)) continue;
+      const fm = parseSkillFrontmatter(readFileSync(path, 'utf8'));
+      out.push({ name, description: fm.description || '' });
+    } catch { /* one unreadable skill must not hide the rest */ }
+  }
+  return out;
 }

@@ -124,6 +124,9 @@ export interface SpawnDeps<O extends PtyOwner> {
   syncKeepAwake: () => void;
   breakerToast: (title: string, body: string) => void;
   skillsResourceDir: () => string;
+  /** Writable per-skill overrides, layered on top of skillsResourceDir() at
+   *  spawn (hive.ts copyBundledSkills). Optional: absent means none ever saved. */
+  skillOverridesDir?: () => string;
   findCodexHomeForSession: (sessionId: string, siblingsRoot: string) => string | null;
   spawnFailReason: (error?: string) => SpawnFailReason;
   claudeHookTransport: (command: string, cwd: string) => Promise<HookTransport>;
@@ -154,7 +157,7 @@ export function createSpawnAgent<O extends PtyOwner>(d: SpawnDeps<O>): (opts: Ag
     pendingInstallRelaunch, pendingCliMissing, sendCliMissing, pendingCliSetup, agentRuns, watchSignIn,
     endCliSetup, sendCliSetup, hive, workerWake, memory, knowledge,
     worktreePaths, worktreeOrigins, worktreeBases, worktreeFinalizing, brokerGrants, BACKEND_KEY_ENV,
-    providerKeyRef, syncKeepAwake, breakerToast, skillsResourceDir, findCodexHomeForSession,
+    providerKeyRef, syncKeepAwake, breakerToast, skillsResourceDir, skillOverridesDir, findCodexHomeForSession,
     spawnFailReason, claudeHookTransport, readConfig, ensureClaudePermissionsAccepted, modelForRole, integrations
   } = d;
 
@@ -455,6 +458,7 @@ export function createSpawnAgent<O extends PtyOwner>(d: SpawnDeps<O>): (opts: Ag
             // by the name each SKILL.md gives. Only a Claude Code start writes them.
             skillsOff: skillsOffAtStart(provider, opts.mcpAs ?? opts.hive.id, opts.cwd),
             skillsDir: skillsResourceDir(),
+            skillsOverridesDir: skillOverridesDir?.(),
             // The shared palace is mutated by the agent's own `mempalace` calls, so
             // the OS sandbox must let it through (empty when memory is off).
             extraWritableDirs: [memory.env().MEMPALACE_PALACE_PATH].filter((p): p is string => !!p),

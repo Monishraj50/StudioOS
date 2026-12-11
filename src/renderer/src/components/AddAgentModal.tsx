@@ -12,6 +12,8 @@ import { OFFICE_CAST, DEFAULT_CHARACTER, type OfficeCharacterName } from '@/scen
 import { type AccentColorName, colors } from '@/design/tokens';
 import { allDepartments, type Department } from '@shared/departments';
 import { allProfessionals, type Professional } from '@shared/professionals';
+import { ENGINEERING_CORE_CATEGORIES } from '@shared/engineeringCore';
+import { SkillPromptEditor, ExpandableChipList } from './SkillPromptEditor';
 import type { HireManifest } from '@shared/hire';
 import { hireQueueProgress } from '@shared/hireQueue';
 import { nameAfterPick } from '@shared/pickName';
@@ -308,6 +310,14 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
   useEffect(() => {
     window.cth.getConfig().then((c) => setProfessionals(c.customProfessionals ?? [])).catch(() => { /* keep empty */ });
   }, []);
+  // Engineering Core — the 54 skills every hire already gets automatically
+  // (shared/engineeringCore.ts), shown here so a person can see (and, via the
+  // same prompt editor, edit) what's already included before picking anything.
+  const [engineeringCore, setEngineeringCore] = useState<{ name: string; description: string }[]>([]);
+  useEffect(() => {
+    window.cth.listEngineeringCoreSkills().then(setEngineeringCore).catch(() => { /* keep empty */ });
+  }, []);
+  const [skillEditor, setSkillEditor] = useState<{ kind: 'professional'; professionalId: string; skillName: string } | { kind: 'bundled'; skillName: string } | null>(null);
   const [hireMeta, setHireMeta] = useState<HireManifest | null>(pendingHire);
 
   // Picking a model rebuilds the command; the command field stays editable for
@@ -874,14 +884,16 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                         {(() => {
                           const roster = allProfessionals(professionals);
+                          const selectedProf = roster.find((p) => p.id === professionalId);
                           return (
+                          <>
                           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                             {roster.map((p) => {
                               const sel = professionalId === p.id;
                               return (
                                 <button
                                   key={p.id}
-                                  title={`${p.goal}\n\n${tr('addAgent.professionalSkills')}: ${p.skills.join(', ')}`}
+                                  title={p.goal}
                                   onClick={() => {
                                     setProfessionalId(sel ? undefined : p.id);
                                     if (!sel) {
@@ -903,10 +915,40 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
                               );
                             })}
                           </div>
+                          {selectedProf && selectedProf.skills.length > 0 && (
+                            <div style={{ marginTop: 4, paddingTop: 6, borderTop: '1px dashed var(--cth-ink-300)' }}>
+                              <ExpandableChipList
+                                items={selectedProf.skills}
+                                onPick={(skillName) => setSkillEditor({ kind: 'professional', professionalId: selectedProf.id, skillName })}
+                                title={() => tr('professionals.viewPrompt')}
+                              />
+                            </div>
+                          )}
+                          </>
                           );
                         })()}
                         <span style={{ fontSize: 11, color: 'var(--cth-ink-500)', lineHeight: '15px' }}>
                           {tr('addAgent.professionalHint')}
+                        </span>
+                      </div>
+                    </GroupRow>
+
+                    <GroupRow label={tr('addAgent.engineeringCore')}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        {ENGINEERING_CORE_CATEGORIES.map((cat) => (
+                          <div key={cat.label}>
+                            <div style={{ fontSize: 10.5, fontFamily: 'var(--cth-font-display)', letterSpacing: 0.4, textTransform: 'uppercase', color: 'var(--cth-ink-500)', marginBottom: 3 }}>
+                              {cat.label}
+                            </div>
+                            <ExpandableChipList
+                              items={cat.skills}
+                              onPick={(skillName) => setSkillEditor({ kind: 'bundled', skillName })}
+                              title={(skillName) => engineeringCore.find((s) => s.name === skillName)?.description || tr('professionals.viewPrompt')}
+                            />
+                          </div>
+                        ))}
+                        <span style={{ fontSize: 11, color: 'var(--cth-ink-500)', lineHeight: '15px' }}>
+                          {tr('addAgent.engineeringCoreHint')}
                         </span>
                       </div>
                     </GroupRow>
@@ -1502,6 +1544,23 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
           </div>
         </PixelPanel>
       </div>
+      {skillEditor && (
+        skillEditor.kind === 'professional' ? (
+          <SkillPromptEditor
+            title={`${skillEditor.professionalId} / ${skillEditor.skillName} / SKILL.md`}
+            onClose={() => setSkillEditor(null)}
+            read={() => window.cth.readProfessionalSkillContent(skillEditor.professionalId, skillEditor.skillName)}
+            write={(content) => window.cth.writeProfessionalSkillContent(skillEditor.professionalId, skillEditor.skillName, content)}
+          />
+        ) : (
+          <SkillPromptEditor
+            title={`${skillEditor.skillName} / SKILL.md`}
+            onClose={() => setSkillEditor(null)}
+            read={() => window.cth.readBundledSkillContent(skillEditor.skillName)}
+            write={(content) => window.cth.writeBundledSkillContent(skillEditor.skillName, content)}
+          />
+        )
+      )}
     </div>
   );
 }

@@ -1583,6 +1583,9 @@ export class HiveManager {
        *  copied into the agent's `.claude/skills/` per spawn; undefined or missing
        *  is a no-op (tolerated until Kevin populates the resource dir). */
       skillsDir?: string;
+      /** Writable per-skill overrides (skills.ts writeBundledSkillContent) layered
+       *  on top of skillsDir when copying — undefined/missing is a no-op. */
+      skillsOverridesDir?: string;
       /** Extra directories the agent's sandbox may write (e.g. the shared
        *  MemPalace dir, which `mempalace` mutates). Absolute paths; ignored
        *  for providers without a sandbox. */
@@ -1619,7 +1622,7 @@ export class HiveManager {
     // app-resources skills/ dir on every spawn (same policy as identity.md), so an
     // agent always rides with the shipped safe skill set. Tolerant: a missing or
     // partial source dir is a no-op (Kevin populates the resource dir in lp-manifest).
-    if (opts.skillsDir) this.copyBundledSkills(opts.skillsDir, join(dir, '.claude', 'skills'));
+    if (opts.skillsDir) this.copyBundledSkills(opts.skillsDir, join(dir, '.claude', 'skills'), opts.skillsOverridesDir);
 
     const memory = join(dir, 'memory.md');
     if (!existsSync(memory)) {
@@ -2459,7 +2462,7 @@ export class HiveManager {
    * (Kevin populates the resource dir in lp-manifest), and any IO error is swallowed
    * so skill provisioning can never block a spawn.
    */
-  private copyBundledSkills(srcDir: string, destDir: string): void {
+  private copyBundledSkills(srcDir: string, destDir: string, overridesDir?: string): void {
     try {
       if (!existsSync(srcDir)) return;
       const copyTree = (from: string, to: string): void => {
@@ -2474,6 +2477,14 @@ export class HiveManager {
         }
       };
       copyTree(srcDir, destDir);
+      // A skill edited in Settings/Agent-hire (skills.ts writeBundledSkillContent)
+      // lives under overridesDir, one folder per skill name — layer it on top so
+      // every agent gets the user's edit, not the read-only shipped copy.
+      if (overridesDir && existsSync(overridesDir)) {
+        for (const ent of readdirSync(overridesDir, { withFileTypes: true })) {
+          if (ent.isDirectory()) copyTree(join(overridesDir, ent.name), join(destDir, ent.name));
+        }
+      }
     } catch (e) { console.error('[hive] copyBundledSkills failed:', e); }
   }
 

@@ -35,7 +35,10 @@ import { applyGraphicsModeAtStartup, appliedGraphicsMode, graphicsStatus, logGra
 import { codexFolderListing, codexFoldersNeedingOk, codexLayerLoads, codexLayers, setsProjectRootMarkers } from './codexLayers';
 import { HistoryService } from './historyService';
 import { sessionTurnRead } from './sessionTurn';
-import { installSkill, listLocalSkills, loadCatalog, uninstallSkill, type LocalSkill } from './skills';
+import {
+  installSkill, listLocalSkills, loadCatalog, uninstallSkill, type LocalSkill,
+  listBundledSkillsByName, readBundledSkillContent, writeBundledSkillContent
+} from './skills';
 import type { CodexHeldState, CodexWaitingFolder } from '../shared/codexFolders';
 import type { GraphicsStatusView } from '../shared/graphicsMode';
 import { createMissionScheduler, mergeSavedMissions, startArmingWatch, type ArmingWatch } from './automationArming';
@@ -121,6 +124,7 @@ import { installTheme, listThemes, loadTheme, deleteTheme } from './officeThemes
 import { readDepartmentPack } from './departmentPacks';
 import { installProfessionalPack, applyProfessionalSkills, removeProfessionalPack, readSkillContent, writeSkillContent } from './professionalPacks';
 import { resolveProfessional, isBuiltinProfessional } from '../shared/professionals';
+import { ENGINEERING_CORE_SKILLS } from '../shared/engineeringCore';
 import { integrationList, type WebhookListInput } from '../shared/integrationList';
 import { integrationActivity, refusalGate } from './integrationActivity';
 import { BrokerGrants } from './brokerAccess';
@@ -2908,6 +2912,13 @@ function skillsResourceDir(): string {
   return officePaths().bundled('skills');
 }
 
+/** Writable per-skill overrides saved from Settings/Agent-hire
+ *  (skills.ts writeBundledSkillContent) — layered on top of
+ *  skillsResourceDir() by hive.ts copyBundledSkills at every spawn. */
+function skillOverridesDir(): string {
+  return join(app.getPath('userData'), 'skill-overrides');
+}
+
 /** Where the helper discovers `{ port, token }` for the loopback endpoint. Kept
  *  under userData (NOT the git repo, NOT mined into MemPalace). */
 function slackReplyConfigPath(): string {
@@ -4723,7 +4734,7 @@ function startAgent(opts: AgentSpawnOptions, owner: Electron.WebContents | null)
     nextRestoreSlowSeq: () => ++restoreSlowSeq,
     isPackaged: () => app.isPackaged,
     worktreePaths, worktreeOrigins, worktreeBases, worktreeFinalizing, brokerGrants, BACKEND_KEY_ENV,
-    providerKeyRef, syncKeepAwake, breakerToast, skillsResourceDir, findCodexHomeForSession,
+    providerKeyRef, syncKeepAwake, breakerToast, skillsResourceDir, skillOverridesDir, findCodexHomeForSession,
     spawnFailReason, claudeHookTransport, readConfig, ensureClaudePermissionsAccepted, modelForRole, integrations,
     // 0.5.8: the Codex folder hold, the switch of work clear and the skills started off are this app's.
     codexHold: {
@@ -5488,6 +5499,35 @@ ipcMain.handle('professionalPacks:writeSkillContent', (_evt, professionalId: unk
     if (original) upsertCustomProfessional(original);
   }
   return result;
+});
+/** Engineering Core — the 54 skills bundled into every agent automatically
+ *  (shared/engineeringCore.ts), shown in the Agent-hire modal so a person can
+ *  see (and edit) what every hire already gets, without them being a pickable
+ *  "professional". Names + real frontmatter descriptions only. */
+ipcMain.handle('skills:listEngineeringCore', () => {
+  return listBundledSkillsByName(officePaths().bundled('skills'), skillOverridesDir(), ENGINEERING_CORE_SKILLS);
+});
+/** Read/write ANY bundled skill's raw SKILL.md by folder name (not just
+ *  Engineering Core) — same "show the prompt, let it be modified" surface as
+ *  professionalPacks' readSkillContent/writeSkillContent, but for the skills
+ *  every agent gets rather than ones tied to a hired professional. An edit
+ *  never touches resources/skills/<name> itself — see skills.ts header. */
+ipcMain.handle('skills:readBundledSkillContent', (_evt, name: unknown) => {
+  if (typeof name !== 'string') return { ok: false, error: 'invalid name' };
+  try {
+    return { ok: true, content: readBundledSkillContent(officePaths().bundled('skills'), skillOverridesDir(), name) };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+});
+ipcMain.handle('skills:writeBundledSkillContent', (_evt, name: unknown, content: unknown) => {
+  if (typeof name !== 'string' || typeof content !== 'string') return { ok: false, error: 'invalid input' };
+  try {
+    writeBundledSkillContent(officePaths().bundled('skills'), skillOverridesDir(), name, content);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
 });
 // 0.5.6: one skill turned off or back on for one agent (shared/agentSkills.ts).
 ipcMain.handle('config:setAgentSkillOff', (evt, agentId: unknown, skill: unknown, off: unknown) => {

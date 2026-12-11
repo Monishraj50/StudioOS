@@ -956,6 +956,13 @@ const api = {
   /** Save an edited SKILL.md (always creates/updates an editable, installed copy). */
   writeProfessionalSkillContent: (professionalId: string, skillName: string, content: string): Promise<{ ok: boolean; error?: string }> =>
     ipcRenderer.invoke('professionalPacks:writeSkillContent', professionalId, skillName, content),
+  /** Engineering Core — the 54 skills every agent gets automatically, for the Agent-hire modal. */
+  listEngineeringCoreSkills: (): Promise<{ name: string; description: string }[]> =>
+    ipcRenderer.invoke('skills:listEngineeringCore'),
+  readBundledSkillContent: (name: string): Promise<{ ok: boolean; content?: string; error?: string }> =>
+    ipcRenderer.invoke('skills:readBundledSkillContent', name),
+  writeBundledSkillContent: (name: string, content: string): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('skills:writeBundledSkillContent', name, content),
   /** Set or clear one per-agent token ceiling against main's latest config. */
   /** Create (no id) or update (id) one custom avatar. Main validates the
    *  recipe and merges against the config on disk; resolves to the full config. */
