@@ -294,26 +294,19 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
     pendingHire ? hireCommand(pendingHire) : buildSpawnCommand(config, initialModel, initialProvider)
   );
   const [description, setDescription] = useState(pendingHire?.description ?? 'a fresh harness');
-  // Not carried by HireManifest yet (import-hire predates departments) — always
-  // starts unassigned for an imported hire; the local form can still set one.
-  const [department, setDepartment] = useState('');
+  // Set only by the Team roster quick-fill chips below (no UI of its own —
+  // the one visible Department section is the Roles filter, not a separate
+  // assignment step); a manual hire with no role picked still gets filed
+  // under whatever department its quick-fill template named.
+  const [department, setDepartment] = useState<string | undefined>(undefined);
+  // Marketplace: ONE department section — a filter on the roles below, not a
+  // separate assignment step (a department is just a label/color, it grants
+  // nothing). No department selected shows every role; selecting one or more
+  // narrows the Roles row to those filed under them.
   const [customDepartments, setCustomDepartments] = useState<Department[]>([]);
-  const [newDeptOpen, setNewDeptOpen] = useState(false);
-  const [newDeptName, setNewDeptName] = useState('');
-  const [newDeptAccent, setNewDeptAccent] = useState<AccentColorName>('coral');
   useEffect(() => {
     window.cth.getConfig().then((c) => setCustomDepartments(c.customDepartments ?? [])).catch(() => { /* keep empty */ });
   }, []);
-  // Marketplace browsing: pick a department (or several) first, THEN see what
-  // that department actually has to offer — the roles filed under it, and the
-  // real skills those roles bring. Hiring stays at the ROLE level (a role's
-  // whole skillset, same as before) — the skills list is informational, a
-  // product listing, not a separate pick.
-  const [professionals, setProfessionals] = useState<Professional[]>([]);
-  useEffect(() => {
-    window.cth.getConfig().then((c) => setProfessionals(c.customProfessionals ?? [])).catch(() => { /* keep empty */ });
-  }, []);
-  const roster = allProfessionals(professionals);
   const [selectedDepartmentIds, setSelectedDepartmentIds] = useState<Set<string>>(new Set());
   const toggleDepartment = (id: string) => {
     setSelectedDepartmentIds((cur) => {
@@ -322,23 +315,31 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
       return next;
     });
   };
-  const rosterInSelectedDepts = roster.filter((p) => p.department && selectedDepartmentIds.has(p.department));
-  // Skills on offer across every role in the selected department(s) — deduped
-  // by (role, skill) since two roles can each name a same-named skill folder
-  // that is really two different files.
-  const skillsOnOffer = rosterInSelectedDepts.flatMap((p) =>
-    p.skills.map((skillName) => ({ professionalId: p.id, skillName, key: `${p.id}::${skillName}` })));
-  // Roles to actually hire — multi-select, pruned to whatever is still visible
-  // once the department filter changes, so a stale pick can't silently hire.
+  const [professionals, setProfessionals] = useState<Professional[]>([]);
+  useEffect(() => {
+    window.cth.getConfig().then((c) => setProfessionals(c.customProfessionals ?? [])).catch(() => { /* keep empty */ });
+  }, []);
+  const roster = allProfessionals(professionals);
+  const rosterFiltered = selectedDepartmentIds.size > 0
+    ? roster.filter((p) => p.department && selectedDepartmentIds.has(p.department))
+    : roster;
   const [selectedProfessionIds, setSelectedProfessionIds] = useState<Set<string>>(new Set());
+  // A role hidden by a narrower department filter can't stay selected —
+  // otherwise "hire" would silently include something no longer shown.
   useEffect(() => {
     setSelectedProfessionIds((cur) => {
-      const visible = new Set(rosterInSelectedDepts.map((p) => p.id));
+      const visible = new Set(rosterFiltered.map((p) => p.id));
       const next = new Set([...cur].filter((id) => visible.has(id)));
       return next.size === cur.size ? cur : next;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDepartmentIds]);
+  // Skills on offer across every selected role — deduped by (role, skill)
+  // since two roles can each name a same-named skill folder that is really
+  // two different files.
+  const skillsOnOffer = roster
+    .filter((p) => selectedProfessionIds.has(p.id))
+    .flatMap((p) => p.skills.map((skillName) => ({ professionalId: p.id, skillName, key: `${p.id}::${skillName}` })));
   const toggleProfession = (id: string) => {
     setSelectedProfessionIds((cur) => {
       const next = new Set(cur);
@@ -563,7 +564,7 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
       resuming,
       resumeSessionId: resumeSessionId.trim(),
       tokenCap: hireMeta?.tokenCap,
-      department: overrides.department ?? (department || undefined),
+      department: overrides.department ?? department,
       professionalId: overrides.professionalId,
       skillName: overrides.skillName
     };
@@ -629,7 +630,7 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
     // carrying that role's whole skillset (the Skills list above it is just
     // the department's product listing — browsing, not a separate pick).
     if (selectedProfessionIds.size > 0) {
-      for (const prof of rosterInSelectedDepts) {
+      for (const prof of roster) {
         if (!selectedProfessionIds.has(prof.id)) continue;
         setBusy(true);
         const attempt = buildAttempt({
@@ -979,143 +980,59 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
                       </div>
                     </GroupRow>
 
-                    {selectedDepartmentIds.size > 0 && (
-                      <>
-                        {skillsOnOffer.length > 0 && (
-                          <GroupRow label={tr('addAgent.skillsOnOffer')}>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                              <ExpandableChipList
-                                items={skillsOnOffer.map((s) => s.key)}
-                                renderLabel={(key) => skillsOnOffer.find((s) => s.key === key)?.skillName ?? key}
-                                onPick={(key) => {
-                                  const s = skillsOnOffer.find((x) => x.key === key);
-                                  if (s) setSkillEditor({ professionalId: s.professionalId, skillName: s.skillName });
-                                }}
-                                title={() => tr('professionals.viewPrompt')}
-                              />
-                              <span style={{ fontSize: 11, color: 'var(--cth-ink-500)', lineHeight: '15px' }}>
-                                {tr('addAgent.skillsOnOfferHint')}
-                              </span>
-                            </div>
-                          </GroupRow>
-                        )}
-
-                        <GroupRow label={tr('addAgent.roles')}>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                            {rosterInSelectedDepts.length === 0 ? (
-                              <span style={{ fontSize: 12, color: 'var(--cth-ink-500)' }}>{tr('addAgent.rolesNone')}</span>
-                            ) : (
-                              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                                {rosterInSelectedDepts.map((p) => {
-                                  const sel = selectedProfessionIds.has(p.id);
-                                  return (
-                                    <button
-                                      key={p.id}
-                                      title={p.goal}
-                                      onClick={() => toggleProfession(p.id)}
-                                      style={{
-                                        padding: '3px 8px 1px',
-                                        background: sel ? 'var(--cth-coral-light)' : 'var(--cth-cream-100)',
-                                        boxShadow: sel ? 'inset 0 0 0 1.5px var(--cth-coral)' : 'inset 0 0 0 1px var(--cth-ink-100)',
-                                        fontFamily: 'var(--cth-font-ui)', fontSize: 12,
-                                        color: 'var(--cth-ink-900)', cursor: 'pointer', border: 'none'
-                                      }}
-                                    >
-                                      {p.name}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            )}
-                            <span style={{ fontSize: 11, color: 'var(--cth-ink-500)', lineHeight: '15px' }}>
-                              {selectedProfessionIds.size > 0
-                                ? tr('addAgent.rolesHireCount', { count: selectedProfessionIds.size })
-                                : tr('addAgent.rolesHint')}
-                            </span>
-                          </div>
-                        </GroupRow>
-                      </>
-                    )}
-
-                    <GroupRow label={tr('addAgent.department')}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                          {allDepartments(customDepartments).map((d) => {
-                            const hex = `#${d.color.toString(16).padStart(6, '0')}`;
-                            const sel = department === d.id;
-                            return (
-                              <button
-                                key={d.id}
-                                onClick={() => setDepartment(d.id)}
-                                style={{
-                                  padding: '3px 8px 1px',
-                                  background: sel ? `${hex}33` : 'var(--cth-cream-100)',
-                                  boxShadow: sel ? `inset 0 0 0 1.5px ${hex}` : 'inset 0 0 0 1px var(--cth-ink-100)',
-                                  fontFamily: 'var(--cth-font-ui)', fontSize: 12,
-                                  color: 'var(--cth-ink-900)', cursor: 'pointer', border: 'none',
-                                  display: 'inline-flex', alignItems: 'center', gap: 5
-                                }}
-                              >
-                                <span style={{ width: 8, height: 8, borderRadius: 2, background: hex, flexShrink: 0 }} />
-                                {d.name}
-                              </button>
-                            );
-                          })}
-                          <button
-                            onClick={() => setNewDeptOpen((v) => !v)}
-                            style={{
-                              padding: '3px 8px 1px', background: 'var(--cth-cream-100)',
-                              boxShadow: 'inset 0 0 0 1px dashed var(--cth-ink-300)', border: 'none',
-                              fontFamily: 'var(--cth-font-ui)', fontSize: 12, color: 'var(--cth-ink-500)', cursor: 'pointer'
-                            }}
-                          >
-                            + {tr('addAgent.newDepartment')}…
-                          </button>
-                        </div>
-                        {newDeptOpen && (
-                          <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                            <input
-                              value={newDeptName}
-                              onChange={(e) => setNewDeptName(e.target.value)}
-                              placeholder={tr('addAgent.newDepartmentPlaceholder')}
-                              style={{ ...inputStyle, width: 160 }}
-                            />
-                            <div style={{ display: 'flex', gap: 4 }}>
-                              {ACCENTS.map((a) => (
+                    <GroupRow label={tr('addAgent.roles')}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        {rosterFiltered.length === 0 ? (
+                          <span style={{ fontSize: 12, color: 'var(--cth-ink-500)' }}>{tr('addAgent.rolesNone')}</span>
+                        ) : (
+                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                            {rosterFiltered.map((p) => {
+                              const sel = selectedProfessionIds.has(p.id);
+                              return (
                                 <button
-                                  key={a}
-                                  onClick={() => setNewDeptAccent(a)}
+                                  key={p.id}
+                                  title={p.goal}
+                                  onClick={() => toggleProfession(p.id)}
                                   style={{
-                                    width: 20, height: 20, borderRadius: 5,
-                                    background: `var(--cth-${a})`,
-                                    boxShadow: newDeptAccent === a ? 'inset 0 0 0 2px var(--cth-ink-900)' : 'inset 0 0 0 1px var(--cth-ink-100)',
-                                    border: 'none', cursor: 'pointer'
+                                    padding: '3px 8px 1px',
+                                    background: sel ? 'var(--cth-coral-light)' : 'var(--cth-cream-100)',
+                                    boxShadow: sel ? 'inset 0 0 0 1.5px var(--cth-coral)' : 'inset 0 0 0 1px var(--cth-ink-100)',
+                                    fontFamily: 'var(--cth-font-ui)', fontSize: 12,
+                                    color: 'var(--cth-ink-900)', cursor: 'pointer', border: 'none'
                                   }}
-                                />
-                              ))}
-                            </div>
-                            <PixelButton
-                              variant="secondary" size="sm"
-                              onClick={async () => {
-                                const name = newDeptName.trim();
-                                if (!name) return;
-                                const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-                                if (!id) return;
-                                try {
-                                  const updated = await window.cth.upsertCustomDepartment({ id, name, color: colors.accent[newDeptAccent] });
-                                  setCustomDepartments(updated.customDepartments ?? []);
-                                  setDepartment(id);
-                                  setNewDeptName('');
-                                  setNewDeptOpen(false);
-                                } catch { /* best effort — leave the form open to retry */ }
-                              }}
-                            >
-                              {tr('addAgent.addDepartment')}
-                            </PixelButton>
+                                >
+                                  {p.name}
+                                </button>
+                              );
+                            })}
                           </div>
                         )}
+                        <span style={{ fontSize: 11, color: 'var(--cth-ink-500)', lineHeight: '15px' }}>
+                          {selectedProfessionIds.size > 0
+                            ? tr('addAgent.rolesHireCount', { count: selectedProfessionIds.size })
+                            : tr('addAgent.rolesHint')}
+                        </span>
                       </div>
                     </GroupRow>
+
+                    {skillsOnOffer.length > 0 && (
+                      <GroupRow label={tr('addAgent.skillsOnOffer')}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          <ExpandableChipList
+                            items={skillsOnOffer.map((s) => s.key)}
+                            renderLabel={(key) => skillsOnOffer.find((s) => s.key === key)?.skillName ?? key}
+                            onPick={(key) => {
+                              const s = skillsOnOffer.find((x) => x.key === key);
+                              if (s) setSkillEditor({ professionalId: s.professionalId, skillName: s.skillName });
+                            }}
+                            title={() => tr('professionals.viewPrompt')}
+                          />
+                          <span style={{ fontSize: 11, color: 'var(--cth-ink-500)', lineHeight: '15px' }}>
+                            {tr('addAgent.skillsOnOfferHint')}
+                          </span>
+                        </div>
+                      </GroupRow>
+                    )}
 
                     <Row label={tr('addAgent.character')}>
                       <CharacterPicker
