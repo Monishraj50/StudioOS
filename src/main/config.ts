@@ -12,6 +12,7 @@ import { withCodexMemory } from '../shared/codexMemory';
 import { type TokenLimits } from '../shared/tokenLimits';
 import { MAX_AGENT_TOKEN_CAP } from '../shared/tokenCaps';
 import { VALID_DEPARTMENT_ID } from '../shared/departments';
+import { VALID_PROFESSIONAL_ID } from '../shared/professionals';
 import { expandTilde, normalizeHiveHome } from './fs';
 import { pruneDeletedHives, type HiveProbe } from '../shared/hivePaths';
 import type { TaskHygieneConfig } from '../shared/taskHygiene';
@@ -297,6 +298,11 @@ export interface HarnessConfig {
    *  package (main/departmentPacks.ts). An entry reusing a built-in id
    *  overrides it (see shared/departments.ts's allDepartments). */
   customDepartments?: import('../shared/departments').Department[];
+  /** Hireable professional templates (shared/professionals.ts), hand-added or
+   *  installed as a pack — main/professionalPacks.ts holds their skill
+   *  folders on disk; this is the metadata, written through
+   *  `upsertCustomProfessional`. */
+  customProfessionals?: import('../shared/professionals').Professional[];
   /** Per-agent MCP overrides, agent id → catalog id → consent. An agent with no
    *  row follows `mcpDefaults`. Resolved by shared/agentMcp.ts on the launch
    *  path; written only through `setAgentMcp` (read-modify-write in main). */
@@ -1167,6 +1173,44 @@ export function removeCustomDepartment(departmentId: unknown): HarnessConfig {
   const current = readWhole();
   const list = (current.customDepartments ?? []).filter((x) => x.id !== departmentId);
   return saved({ ...current, customDepartments: list });
+}
+
+/** Add or update (same id) a professional template against the latest config
+ *  on disk — same whole-record posture as upsertCustomDepartment. The actual
+ *  skill folders are handled separately by main/professionalPacks.ts; this
+ *  only writes the metadata. */
+export function upsertCustomProfessional(prof: unknown): HarnessConfig {
+  if (!prof || typeof prof !== 'object') throw new Error('invalid professional');
+  const p = prof as Record<string, unknown>;
+  if (typeof p.id !== 'string' || !VALID_PROFESSIONAL_ID.test(p.id)) throw new Error('invalid professional id');
+  if (typeof p.name !== 'string' || !p.name.trim()) throw new Error('invalid professional name');
+  if (typeof p.description !== 'string' || !p.description.trim()) throw new Error('invalid professional description');
+  if (typeof p.goal !== 'string' || !p.goal.trim()) throw new Error('invalid professional goal');
+  if (!Array.isArray(p.skills) || !p.skills.every((s) => typeof s === 'string')) throw new Error('invalid professional skills');
+  if (p.department !== undefined && typeof p.department !== 'string') throw new Error('invalid professional department');
+  if (p.keywords !== undefined && (!Array.isArray(p.keywords) || !p.keywords.every((k) => typeof k === 'string'))) {
+    throw new Error('invalid professional keywords');
+  }
+  const current = readWhole();
+  const list = (current.customProfessionals ?? []).filter((x) => x.id !== p.id);
+  list.push({
+    id: p.id, name: p.name.trim(), description: p.description.trim(), goal: p.goal.trim(),
+    skills: p.skills as string[],
+    department: p.department as string | undefined,
+    keywords: p.keywords as string[] | undefined
+  });
+  return saved({ ...current, customProfessionals: list });
+}
+
+/** Remove one professional template. Removing one that was never added is
+ *  not an error (same posture as removeCustomDepartment). Does not touch its
+ *  cached skill folders on disk — the caller (the IPC handler) also calls
+ *  professionalPacks.removeProfessionalPack for that. */
+export function removeCustomProfessional(professionalId: unknown): HarnessConfig {
+  if (typeof professionalId !== 'string') throw new Error('invalid professional id');
+  const current = readWhole();
+  const list = (current.customProfessionals ?? []).filter((x) => x.id !== professionalId);
+  return saved({ ...current, customProfessionals: list });
 }
 
 /** Set or clear one agent's grant for one MCP server against the latest config

@@ -152,6 +152,8 @@ export interface HarnessConfig {
   agentDepartments?: Record<string, string>;
   /** Departments beyond the built-in set (shared/departments.ts). */
   customDepartments?: import('@shared/departments').Department[];
+  /** Hireable professional templates (shared/professionals.ts). */
+  customProfessionals?: import('@shared/professionals').Professional[];
   /** Per-agent MCP overrides, agent id → catalog id → consent (shared/agentMcp.ts). */
   agentMcp?: Record<string, Record<string, { enabled: boolean }>>;
   /** Skills turned off per agent, agent id → skill folder names (shared/agentSkills.ts). */

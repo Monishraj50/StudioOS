@@ -6,6 +6,7 @@ import { UpdatesSection } from './UpdatesSection';
 import { WorktreesPanel } from './WorktreesPanel';
 import { TokenRouterPanel } from './TokenRouterPanel';
 import { OfficeThemesPanel } from './OfficeThemesPanel';
+import { ProfessionalsPanel } from './ProfessionalsPanel';
 import { SetupPanel } from './SetupPanel';
 import { PixelButton } from './PixelButton';
 import { PixelPanel } from './PixelPanel';
@@ -1226,6 +1227,14 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
                   {activeSection === 'General' && (
                     <>
                       <OfficeThemesPanel />
+                      <div style={sectionRule} />
+                    </>
+                  )}
+
+                  {/* Agent hiring team: installable professional templates. */}
+                  {activeSection === 'General' && (
+                    <>
+                      <ProfessionalsPanel />
                       <div style={sectionRule} />
                     </>
                   )}

@@ -379,6 +379,8 @@ export interface HarnessConfig {
   agentDepartments?: Record<string, string>;
   /** Departments beyond the built-in set (shared/departments.ts). */
   customDepartments?: import('../shared/departments').Department[];
+  /** Hireable professional templates (shared/professionals.ts). */
+  customProfessionals?: import('../shared/professionals').Professional[];
   /** Per-agent MCP overrides (see shared/agentMcp.ts). */
   agentMcp?: Record<string, Record<string, { enabled: boolean }>>;
   /** Skills turned off per agent, agent id → skill folder names (shared/agentSkills.ts). */
@@ -936,6 +938,18 @@ const api = {
   /** Install a department pack (a folder with manifest.json) picked via chooseFolder. */
   installDepartmentPack: (sourceDir: string): Promise<{ ok: boolean; departments?: { id: string; name: string; color: number }[]; error?: string }> =>
     ipcRenderer.invoke('departmentPacks:install', sourceDir),
+  /** Add or update (same id) a professional template. */
+  upsertCustomProfessional: (prof: { id: string; name: string; description: string; goal: string; skills: string[]; department?: string; keywords?: string[] }): Promise<HarnessConfig> =>
+    ipcRenderer.invoke('config:upsertCustomProfessional', prof),
+  /** Remove one professional template and its cached skill folders. */
+  removeCustomProfessional: (professionalId: string): Promise<HarnessConfig> =>
+    ipcRenderer.invoke('config:removeCustomProfessional', professionalId),
+  /** Install a professional pack (a folder with manifest.json + skill folders) picked via chooseFolder. */
+  installProfessionalPack: (sourceDir: string): Promise<{ ok: boolean; professionals?: { id: string; name: string }[]; error?: string }> =>
+    ipcRenderer.invoke('professionalPacks:install', sourceDir),
+  /** Copy a hired professional's skill folders into that agent's own .claude/skills/. */
+  applyProfessionalToAgent: (agentId: string, professionalId: string): Promise<{ applied: string[] }> =>
+    ipcRenderer.invoke('professionalPacks:applyToAgent', agentId, professionalId),
   /** Set or clear one per-agent token ceiling against main's latest config. */
   /** Create (no id) or update (id) one custom avatar. Main validates the
    *  recipe and merges against the config on disk; resolves to the full config. */

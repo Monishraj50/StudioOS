@@ -11,6 +11,7 @@ import { useStore, PHASE1_SIMPLE_MODE, type Agent } from '@/store/store';
 import { OFFICE_CAST, DEFAULT_CHARACTER, type OfficeCharacterName } from '@/scene/office/castRoster';
 import { type AccentColorName, colors } from '@/design/tokens';
 import { allDepartments, type Department } from '@shared/departments';
+import type { Professional } from '@shared/professionals';
 import type { HireManifest } from '@shared/hire';
 import { hireQueueProgress } from '@shared/hireQueue';
 import { nameAfterPick } from '@shared/pickName';
@@ -202,6 +203,10 @@ interface StartAttempt {
   /** A built-in or custom department id (shared/departments.ts), applied the
    *  same way as tokenCap once the agent is added — see finishStart. */
   department?: string;
+  /** The professional template (shared/professionals.ts) this hire was
+   *  started from, if any — its skill folders are copied into the agent
+   *  once it exists, same timing as department/tokenCap. */
+  professionalId?: string;
 }
 
 function uniqueId(name: string): string {
@@ -293,6 +298,15 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
   const [newDeptAccent, setNewDeptAccent] = useState<AccentColorName>('coral');
   useEffect(() => {
     window.cth.getConfig().then((c) => setCustomDepartments(c.customDepartments ?? [])).catch(() => { /* keep empty */ });
+  }, []);
+  // Installed professional templates (shared/professionals.ts) — picking one
+  // fills description/goal/department (NOT name: a professional is a role,
+  // not a person) and remembers which, so finishStart can copy its skills
+  // into the new agent once it exists.
+  const [professionals, setProfessionals] = useState<Professional[]>([]);
+  const [professionalId, setProfessionalId] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    window.cth.getConfig().then((c) => setProfessionals(c.customProfessionals ?? [])).catch(() => { /* keep empty */ });
   }, []);
   const [hireMeta, setHireMeta] = useState<HireManifest | null>(pendingHire);
 
@@ -514,7 +528,8 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
       resuming,
       resumeSessionId: resumeSessionId.trim(),
       tokenCap: hireMeta?.tokenCap,
-      department: department || undefined
+      department: department || undefined,
+      professionalId
     };
     // Split the editable command field into argv-style pieces for node-pty.
     // Quote-aware so an agy model label like "Gemini 3.1 Pro (High)" — or any
@@ -627,6 +642,9 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
         const updated = await window.cth.setAgentDepartment(a.id, a.department);
         onConfigChange?.(updated);
       } catch { /* best effort */ }
+    }
+    if (a.professionalId) {
+      try { await window.cth.applyProfessionalToAgent(a.id, a.professionalId); } catch { /* best effort */ }
     }
     setBusy(false);
     if (pendingHire) {
@@ -851,6 +869,48 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
                         style={inputStyle}
                       />
                     </Row>
+
+                    <GroupRow label={tr('addAgent.professional')}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        {professionals.length === 0 ? (
+                          <span style={{ fontSize: 11, color: 'var(--cth-ink-500)', lineHeight: '15px' }}>
+                            {tr('addAgent.noProfessionals')}
+                          </span>
+                        ) : (
+                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                            {professionals.map((p) => {
+                              const sel = professionalId === p.id;
+                              return (
+                                <button
+                                  key={p.id}
+                                  title={`${p.goal}\n\n${tr('addAgent.professionalSkills')}: ${p.skills.join(', ')}`}
+                                  onClick={() => {
+                                    setProfessionalId(sel ? undefined : p.id);
+                                    if (!sel) {
+                                      setDescription(p.description);
+                                      setGoal(p.goal);
+                                      if (p.department) setDepartment(p.department);
+                                    }
+                                  }}
+                                  style={{
+                                    padding: '3px 8px 1px',
+                                    background: sel ? 'var(--cth-coral-light)' : 'var(--cth-cream-100)',
+                                    boxShadow: sel ? 'inset 0 0 0 1.5px var(--cth-coral)' : 'inset 0 0 0 1px var(--cth-ink-100)',
+                                    fontFamily: 'var(--cth-font-ui)', fontSize: 12,
+                                    color: 'var(--cth-ink-900)', cursor: 'pointer', border: 'none'
+                                  }}
+                                >
+                                  {p.name}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        <span style={{ fontSize: 11, color: 'var(--cth-ink-500)', lineHeight: '15px' }}>
+                          {tr('addAgent.professionalHint')}
+                        </span>
+                      </div>
+                    </GroupRow>
 
                     <GroupRow label={tr('addAgent.department')}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

@@ -90,6 +90,7 @@ import { cleanWorkId } from '../shared/workId';
 import { HOOK_TOKEN_ENV, PROMPT_HOOK_TIMEOUT_S, httpHookEntry, httpHookHost, withLoopbackNoProxy, type HookTransport } from './hookTransport';
 import type { OfficeHost } from '../core/host';
 import { holdsRestore, isLive, nextQuickExits, sweptByOldStartup, type RestoreHold } from '../shared/agentLive';
+import { readConfig } from './config';
 
 /** The subset of HarnessConfig the hive consumes for the default-MCP merge.
  *  Kept as a local shape so hive.ts never imports the foundation-owned config
@@ -850,6 +851,13 @@ export class HiveManager {
   }
   private agentDir(id: string): string {
     return join(this.root()!, 'agents', id);
+  }
+  /** Public counterpart of agentDir, for professionalPacks.ts's post-hire
+   *  skill copy (applyProfessionalSkills) — the one caller outside this
+   *  class that needs an agent's `.claude/skills/` path. Null with no hive. */
+  agentSkillsDir(id: string): string | null {
+    const root = this.root();
+    return root ? join(root, 'agents', id, '.claude', 'skills') : null;
   }
   /** Absolute, native separator inbox path, for agent facing text such as the
    *  wake nudge (public #559). Null with no hive, or for an id that is not a
@@ -2687,6 +2695,14 @@ export class HiveManager {
       : '';
 
     // The orchestrator's brief: numbered, one rule per line.
+    // Installed professional templates (shared/professionals.ts): read
+    // directly from config (same process, no IPC) rather than threaded
+    // through as a constructor option — a hire-time install must be visible
+    // on the orchestrator's VERY NEXT turn, not only at its own next spawn.
+    const professionals = meta.isGod ? (readConfig().customProfessionals ?? []) : [];
+    const professionalsLine = professionals.length
+      ? `10. INSTALLED PROFESSIONALS: besides the agents already on the floor, these specialist templates are installed and ready to hire for a matching task: ${professionals.map((p) => `"${p.name}" (${p.description}; skills: ${p.skills.join(', ')})`).join('; ')}. When a task clearly matches one, PROPOSE hiring them to the human by name before starting a generic agent or temp — never hire one yourself without asking. When a task needs a specialty none of these cover, tell the human what kind of professional (and skills) would help instead of guessing or stretching a mismatched one to fit.`
+      : '';
     const godLines = meta.isGod ? [
       'YOU ARE THE ORCHESTRATOR (address "god"). You run the office; you do not do the work yourself.',
       '1. KNOW THE FLOOR. Keep an accurate picture of every agent (active, idle, archived), the board, and all work in flight. Drain your inbox continually and answer other agents\' questions so nobody waits.',
@@ -2697,7 +2713,8 @@ export class HiveManager {
       `6. MONITOR with ${inRoot('fleet.json')} (per agent tokens, cost, status, last tool, breaker level, inbox backlog) and ${inRoot('registry.json')}. \`claude agents\` does not list this office. The command reference is ${inRoot('COMMANDS.md')}: slash commands act on your own session only; CLI commands run in your shell. On every Heartbeat standup, review each agent, re engage anyone stalled, over budget or breaker armed, and keep board.md and tasks.json accurate.`,
       '7. TASKS.JSON: set "assignee" to the agent id the moment you dispatch and never clear it; a done card must say who did the work. Leave "id" out of a new card; the harness assigns the ticket key (e.g. V53-299). Refer to cards by that key.',
       '8. ASKING THE HUMAN: when a card can move only with the human (a question, or an action only they can do: create an account, approve a spend, hand over credentials, test on their device), set the card "blocked" and push {"q":"...","askedAt":"<iso>","from":"<agent id>"} onto its "humanQA" array, where "from" is the agent whose question it is (leave it out for your own, floor wide question); keep every past entry. Write the ask short, in markdown, under about 700 characters: one **bold** sentence saying what you need, `backticks` for paths and values, one "-" bullet or "1." line per option, a blank line between paragraphs. When the ask is a choice, put the choices in "options": [{"label":"...","detail":"..."}] (at most 8; "detail" optional) instead of bullets in "q", add "recommended": <the index, counting from 0, of the one you advise> and "multi": true only if several may be picked; the answer still arrives as text in "a", and "chosen" lists the indexes picked, counting from 0. Rewrite an agent\'s report into that shape; never paste it. The ask shows on the ASK ME board; the answer lands in the same entry as "a" and goes to the agent the ask belongs to ("from", else the card\'s assignee), which acts on it and unblocks the card; it reaches your inbox for your own floor wide question, or when that agent is no longer on the floor: then act on it and unblock the card. Never park questions in files and never sit waiting for a reply.',
-      '9. STEWARD THE TOKEN BUDGET.'
+      '9. STEWARD THE TOKEN BUDGET.',
+      ...(professionalsLine ? [professionalsLine] : [])
     ] : [];
     // Item 11, redone for 0.4.11: the spawn mechanism is ALWAYS stated to god,
     // switch or not, because the switch is read at his spawn and a later flip

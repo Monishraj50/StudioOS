@@ -25,7 +25,7 @@ import { CodexDaemons } from './codexDaemons';
 import { resolveCommand as resolveCliCommand, isSafeCommandName, shellPathGeneration, shellPathReady } from './shellEnv';
 import { initUpdateNotice } from './updater';
 import { RealtimeFloorWatcher } from './realtimeFloorWatcher';
-import { readConfig, writeConfig, setAgentMcp, setAgentSkillOff, setAgentCodexMemory, saveAvatar, deleteAvatar, resetConfig, onConfigWritten, configFileStamp, ensureHarnessHome, ensureClaudePermissionsAccepted, configIntegrityIssues, configDamagedPath, setGraphicsMode, allowCodexLayerFolders, withdrawCodexLayerFolder, modelForRole, HEARTBEAT_MISSION, COMPACT_MAINTENANCE_MISSION, type HarnessConfig, type ScheduledMission, pruneRecentHivesOnDisk, setAgentDepartment, upsertCustomDepartment, removeCustomDepartment } from './config';
+import { readConfig, writeConfig, setAgentMcp, setAgentSkillOff, setAgentCodexMemory, saveAvatar, deleteAvatar, resetConfig, onConfigWritten, configFileStamp, ensureHarnessHome, ensureClaudePermissionsAccepted, configIntegrityIssues, configDamagedPath, setGraphicsMode, allowCodexLayerFolders, withdrawCodexLayerFolder, modelForRole, HEARTBEAT_MISSION, COMPACT_MAINTENANCE_MISSION, type HarnessConfig, type ScheduledMission, pruneRecentHivesOnDisk, setAgentDepartment, upsertCustomDepartment, removeCustomDepartment, upsertCustomProfessional, removeCustomProfessional } from './config';
 import { asAttachWant, attachDialogOptions, attachName } from '../shared/attachDialog';
 import { listDir, readFileText, readFileBinary, writeFileText, statAbs, expandTilde, folderState, searchInRoot, makeDirIn, createFileIn, renameIn, safeResolve, type SearchOptions } from './fs';
 import { readToolsStatus } from './toolsStatus';
@@ -119,6 +119,7 @@ import { buildAliasTable } from './tokenGatewayAliases';
 import { generateRepoMap } from './repoMapGenerator';
 import { installTheme, listThemes, loadTheme, deleteTheme } from './officeThemes';
 import { readDepartmentPack } from './departmentPacks';
+import { installProfessionalPack, applyProfessionalSkills, removeProfessionalPack } from './professionalPacks';
 import { integrationList, type WebhookListInput } from '../shared/integrationList';
 import { integrationActivity, refusalGate } from './integrationActivity';
 import { BrokerGrants } from './brokerAccess';
@@ -229,6 +230,10 @@ setGitPrivateRoot(() => join(app.getPath('userData'), 'git-private'));
  *  folder, same home as git-private above, never the hive (a theme is a
  *  per-install visual preference, not project content). */
 const OFFICE_THEMES_ROOT = join(app.getPath('userData'), 'office-themes');
+/** Installed professional packs' cached skill folders — this install's own
+ *  data folder, same reasoning as OFFICE_THEMES_ROOT above. Metadata lives
+ *  in config (customProfessionals); this is only the skill files. */
+const PROFESSIONAL_PACKS_ROOT = join(app.getPath('userData'), 'professional-packs');
 // A packaged app opens a floor only on the folders it would have made itself. Asked before the
 // data folder is moved, so `userData` here is still this install's own.
 const floorCheck = floorArgs && app.isPackaged ? floorFoldersAllowed(floorArgs, app.getPath('userData'), (p) => realpathSync(p)) : null;
@@ -5415,6 +5420,36 @@ ipcMain.handle('departmentPacks:install', (_evt, sourceDir: unknown) => {
   if (!read.ok || !read.departments) return read;
   for (const dept of read.departments) upsertCustomDepartment(dept);
   return read;
+});
+ipcMain.handle('config:upsertCustomProfessional', (_evt, prof: unknown) => {
+  return upsertCustomProfessional(prof);
+});
+ipcMain.handle('config:removeCustomProfessional', (_evt, professionalId: unknown) => {
+  removeProfessionalPack(PROFESSIONAL_PACKS_ROOT, typeof professionalId === 'string' ? professionalId : '');
+  return removeCustomProfessional(professionalId);
+});
+/** Install a professional pack from a folder the user picked: validate it,
+ *  copy every named skill folder into this install's own storage, then
+ *  upsert each professional's metadata. All-or-nothing on validation — see
+ *  professionalPacks.ts's header. */
+ipcMain.handle('professionalPacks:install', (_evt, sourceDir: unknown) => {
+  if (typeof sourceDir !== 'string' || !sourceDir.trim()) return { ok: false, error: 'no folder given' };
+  const result = installProfessionalPack(sourceDir.trim(), PROFESSIONAL_PACKS_ROOT);
+  if (!result.ok || !result.professionals) return result;
+  for (const prof of result.professionals) upsertCustomProfessional(prof);
+  return result;
+});
+/** Copy one professional's installed skill folders into a just-hired agent's
+ *  own `.claude/skills/` — called once, right after a hire that picked a
+ *  professional. Looks the professional up in config (not trusted from the
+ *  renderer) so a stale/forged id can't copy an unrelated skill set. */
+ipcMain.handle('professionalPacks:applyToAgent', (_evt, agentId: unknown, professionalId: unknown) => {
+  if (typeof agentId !== 'string' || typeof professionalId !== 'string') return { applied: [] };
+  const prof = (readConfig().customProfessionals ?? []).find((p) => p.id === professionalId);
+  if (!prof) return { applied: [] };
+  const destDir = hive.agentSkillsDir(agentId);
+  if (!destDir) return { applied: [] };
+  return applyProfessionalSkills(PROFESSIONAL_PACKS_ROOT, professionalId, prof.skills, destDir);
 });
 // 0.5.6: one skill turned off or back on for one agent (shared/agentSkills.ts).
 ipcMain.handle('config:setAgentSkillOff', (evt, agentId: unknown, skill: unknown, off: unknown) => {
