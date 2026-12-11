@@ -12,7 +12,6 @@ import { OFFICE_CAST, DEFAULT_CHARACTER, type OfficeCharacterName } from '@/scen
 import { type AccentColorName, colors } from '@/design/tokens';
 import { allDepartments, type Department } from '@shared/departments';
 import { allProfessionals, type Professional } from '@shared/professionals';
-import { ENGINEERING_CORE_CATEGORIES } from '@shared/engineeringCore';
 import { SkillPromptEditor, ExpandableChipList } from './SkillPromptEditor';
 import type { HireManifest } from '@shared/hire';
 import { hireQueueProgress } from '@shared/hireQueue';
@@ -347,14 +346,7 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
       return next;
     });
   };
-  // Engineering Core — the 54 skills every hire already gets automatically
-  // (shared/engineeringCore.ts), shown here so a person can see (and, via the
-  // same prompt editor, edit) what's already included before picking anything.
-  const [engineeringCore, setEngineeringCore] = useState<{ name: string; description: string }[]>([]);
-  useEffect(() => {
-    window.cth.listEngineeringCoreSkills().then(setEngineeringCore).catch(() => { /* keep empty */ });
-  }, []);
-  const [skillEditor, setSkillEditor] = useState<{ kind: 'professional'; professionalId: string; skillName: string } | { kind: 'bundled'; skillName: string } | null>(null);
+  const [skillEditor, setSkillEditor] = useState<{ professionalId: string; skillName: string } | null>(null);
   const [hireMeta, setHireMeta] = useState<HireManifest | null>(pendingHire);
 
   // Picking a model rebuilds the command; the command field stays editable for
@@ -997,7 +989,7 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
                                 renderLabel={(key) => skillsOnOffer.find((s) => s.key === key)?.skillName ?? key}
                                 onPick={(key) => {
                                   const s = skillsOnOffer.find((x) => x.key === key);
-                                  if (s) setSkillEditor({ kind: 'professional', professionalId: s.professionalId, skillName: s.skillName });
+                                  if (s) setSkillEditor({ professionalId: s.professionalId, skillName: s.skillName });
                                 }}
                                 title={() => tr('professionals.viewPrompt')}
                               />
@@ -1044,26 +1036,6 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
                         </GroupRow>
                       </>
                     )}
-
-                    <GroupRow label={tr('addAgent.engineeringCore')}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        {ENGINEERING_CORE_CATEGORIES.map((cat) => (
-                          <div key={cat.label}>
-                            <div style={{ fontSize: 10.5, fontFamily: 'var(--cth-font-display)', letterSpacing: 0.4, textTransform: 'uppercase', color: 'var(--cth-ink-500)', marginBottom: 3 }}>
-                              {cat.label}
-                            </div>
-                            <ExpandableChipList
-                              items={cat.skills}
-                              onPick={(skillName) => setSkillEditor({ kind: 'bundled', skillName })}
-                              title={(skillName) => engineeringCore.find((s) => s.name === skillName)?.description || tr('professionals.viewPrompt')}
-                            />
-                          </div>
-                        ))}
-                        <span style={{ fontSize: 11, color: 'var(--cth-ink-500)', lineHeight: '15px' }}>
-                          {tr('addAgent.engineeringCoreHint')}
-                        </span>
-                      </div>
-                    </GroupRow>
 
                     <GroupRow label={tr('addAgent.department')}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -1661,21 +1633,12 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
         </PixelPanel>
       </div>
       {skillEditor && (
-        skillEditor.kind === 'professional' ? (
-          <SkillPromptEditor
-            title={`${skillEditor.professionalId} / ${skillEditor.skillName} / SKILL.md`}
-            onClose={() => setSkillEditor(null)}
-            read={() => window.cth.readProfessionalSkillContent(skillEditor.professionalId, skillEditor.skillName)}
-            write={(content) => window.cth.writeProfessionalSkillContent(skillEditor.professionalId, skillEditor.skillName, content)}
-          />
-        ) : (
-          <SkillPromptEditor
-            title={`${skillEditor.skillName} / SKILL.md`}
-            onClose={() => setSkillEditor(null)}
-            read={() => window.cth.readBundledSkillContent(skillEditor.skillName)}
-            write={(content) => window.cth.writeBundledSkillContent(skillEditor.skillName, content)}
-          />
-        )
+        <SkillPromptEditor
+          title={`${skillEditor.professionalId} / ${skillEditor.skillName} / SKILL.md`}
+          onClose={() => setSkillEditor(null)}
+          read={() => window.cth.readProfessionalSkillContent(skillEditor.professionalId, skillEditor.skillName)}
+          write={(content) => window.cth.writeProfessionalSkillContent(skillEditor.professionalId, skillEditor.skillName, content)}
+        />
       )}
     </div>
   );

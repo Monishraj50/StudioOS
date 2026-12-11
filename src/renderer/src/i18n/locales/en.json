@@ -932,8 +932,6 @@
     "rolesHireCount_other": "{{count}} roles selected — spawn will hire {{count}} agents",
     "spawnMany": "hire {{count}} agents",
     "professionalSkills": "skills",
-    "engineeringCore": "Engineering Core (included)",
-    "engineeringCoreHint": "Every agent gets these 54 skills automatically — click one to see or edit its prompt.",
     "department": "Department",
     "newDepartment": "new department",
     "newDepartmentPlaceholder": "department name",
