@@ -5512,27 +5512,51 @@ ipcMain.handle('professionalPacks:applyToAgent', (_evt, agentId: unknown, profes
 ipcMain.handle('professionalPacks:readSkillContent', (_evt, professionalId: unknown, skillName: unknown) => {
   if (typeof professionalId !== 'string' || typeof skillName !== 'string') return { ok: false, error: 'invalid id' };
   const editedAlready = existsSync(join(PROFESSIONAL_PACKS_ROOT, professionalId, skillName, 'SKILL.md'));
-  const sourceRoot = editedAlready || !isBuiltinProfessional(professionalId) ? PROFESSIONAL_PACKS_ROOT : officePaths().bundled('professionals');
+  const installedAlready = (readConfig().customProfessionals ?? []).some((p) => p.id === professionalId);
+  // Three possible homes for a never-touched skill's real file: the app's own
+  // bundled built-ins, an already-installed/edited copy in userData, or —
+  // new since the 51-role catalog went straight into Add Agent without a
+  // separate install step — the bundled catalog itself, for a role nobody's
+  // hired yet. Picking the wrong one here is exactly the "SKILL.md not
+  // found" bug: an uninstalled catalog role's skill was being looked for in
+  // PROFESSIONAL_PACKS_ROOT, where it was never copied.
+  const sourceRoot = editedAlready || installedAlready
+    ? PROFESSIONAL_PACKS_ROOT
+    : isBuiltinProfessional(professionalId)
+      ? officePaths().bundled('professionals')
+      : officePaths().bundled('professional-packages');
   return readSkillContent(sourceRoot, professionalId, skillName);
 });
 /** Save an edited SKILL.md. Builds the "materialize the whole sibling set
- *  first" args only when the id is actually a built-in with no override yet
- *  — an installed/custom professional's skills are already fully in
+ *  first" args for a built-in OR a catalog role with no override yet — an
+ *  already-installed/custom professional's skills are already fully in
  *  PROFESSIONAL_PACKS_ROOT, so writeSkillContent's materializeFrom is
- *  skipped (undefined) for those. */
+ *  skipped (undefined) for those. Editing a catalog role's skill this way
+ *  installs the whole role (same as hiring it) so it isn't left half in
+ *  PROFESSIONAL_PACKS_ROOT (the edit) and half still catalog-only. */
 ipcMain.handle('professionalPacks:writeSkillContent', (_evt, professionalId: unknown, skillName: unknown, content: unknown) => {
   if (typeof professionalId !== 'string' || typeof skillName !== 'string' || typeof content !== 'string') return { ok: false, error: 'invalid input' };
   const builtin = isBuiltinProfessional(professionalId);
+  const installedAlready = (readConfig().customProfessionals ?? []).some((p) => p.id === professionalId);
+  const catalogEntry = !builtin && !installedAlready
+    ? listProfessionalCatalog(officePaths().bundled('professional-packages')).find((e) => e.professional.id === professionalId)
+    : undefined;
   const materializeFrom = builtin
     ? { builtinRoot: officePaths().bundled('professionals'), allSkillNames: resolveProfessional(professionalId, undefined)?.skills ?? [] }
-    : undefined;
+    : catalogEntry
+      ? { builtinRoot: officePaths().bundled('professional-packages'), allSkillNames: catalogEntry.professional.skills }
+      : undefined;
   const result = writeSkillContent(PROFESSIONAL_PACKS_ROOT, professionalId, skillName, content, materializeFrom);
-  // The first edit of a built-in creates an override — register it in config
-  // (same id, same metadata) so allProfessionals actually serves the copy
-  // that now lives in PROFESSIONAL_PACKS_ROOT instead of the untouched bundled one.
-  if (result.ok && builtin && !(readConfig().customProfessionals ?? []).some((p) => p.id === professionalId)) {
+  // The first edit of a built-in or a catalog role creates an override —
+  // register it in config (same id, same metadata) so allProfessionals
+  // actually serves the copy that now lives in PROFESSIONAL_PACKS_ROOT
+  // instead of the untouched bundled/catalog one.
+  if (result.ok && builtin && !installedAlready) {
     const original = resolveProfessional(professionalId, undefined);
     if (original) upsertCustomProfessional(original);
+  }
+  if (result.ok && catalogEntry) {
+    upsertCustomProfessional(catalogEntry.professional);
   }
   return result;
 });
