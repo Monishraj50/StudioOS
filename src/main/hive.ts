@@ -19,6 +19,8 @@
  * Everything here runs in the Electron main process.
  */
 import { officePaths } from '../core/paths';
+import { BUILTIN_PROFESSIONALS, type Professional } from '../shared/professionals';
+import { listProfessionalCatalog } from './professionalPacks';
 import { agentIdentity, HIVE_IDENTITY_FILE, writeCursorIdentity } from '../core/agentIdentity';
 import { hookSockTooLong, shortHookSockPath } from '../core/hookSockPlace';
 import { PendingNotices, type DegradedNotice } from './degradedPending';
@@ -2706,13 +2708,34 @@ export class HiveManager {
       : '';
 
     // The orchestrator's brief: numbered, one rule per line.
-    // Installed professional templates (shared/professionals.ts): read
-    // directly from config (same process, no IPC) rather than threaded
-    // through as a constructor option — a hire-time install must be visible
-    // on the orchestrator's VERY NEXT turn, not only at its own next spawn.
-    const professionals = meta.isGod ? (readConfig().customProfessionals ?? []) : [];
+    // The FULL role roster, not just what's already installed: the 6
+    // built-ins, the 51-role catalog (bundled, installs itself on first
+    // hire — see professionalPacks.ts's listProfessionalCatalog), and
+    // anything already installed/edited in config, deduped by id (an
+    // installed/edited copy wins — it may carry an edited skill prompt).
+    // Read fresh every turn (same process, no IPC) so a hire Michael just
+    // made is visible on his VERY NEXT turn, not only at his own next spawn.
+    const professionals = meta.isGod
+      ? (() => {
+          const byId = new Map<string, Professional>();
+          for (const p of BUILTIN_PROFESSIONALS) byId.set(p.id, p);
+          try {
+            for (const entry of listProfessionalCatalog(officePaths().bundled('professional-packages'))) {
+              if (!byId.has(entry.professional.id)) byId.set(entry.professional.id, entry.professional);
+            }
+          } catch { /* catalog unreadable this turn — built-ins + installed still work */ }
+          for (const p of readConfig().customProfessionals ?? []) byId.set(p.id, p);
+          return [...byId.values()];
+        })()
+      : [];
+    // 51-role catalog import + "pick the required agents and proceed,
+    // auto-hire what's already in the roster, create a fresh one when
+    // nothing fits" (founder direction, superseding the earlier "propose,
+    // never hire without asking" policy for THIS roster specifically —
+    // Michael still never spends real money or touches anything destructive
+    // without asking per rule 4).
     const professionalsLine = professionals.length
-      ? `10. INSTALLED PROFESSIONALS: besides the agents already on the floor, these specialist templates are installed and ready to hire for a matching task: ${professionals.map((p) => `"${p.name}" (${p.description}; skills: ${p.skills.join(', ')})`).join('; ')}. When a task clearly matches one, PROPOSE hiring them to the human by name before starting a generic agent or temp — never hire one yourself without asking. When a task needs a specialty none of these cover, tell the human what kind of professional (and skills) would help instead of guessing or stretching a mismatched one to fit.`
+      ? `10. ROLE ROSTER: ${professionals.map((p) => `"${p.name}" [${p.id}] (${p.description}; skills: ${p.skills.join(', ')})`).join('; ')}. When an incoming job clearly matches one of these roles, HIRE IT YOURSELF — no need to ask first: start the temp per STARTING A TEMP below with "professionalId" set to that role's [id]; the app installs it (if it's catalog-only) and copies its skills into the temp before you dispatch the job. File its tasks.json card as you would for any dispatch (rule 7 — assignee is the new temp's id) and tell the human which role you hired and why, after the fact, not as a question. When a job needs a specialty NONE of these roles cover, start a plain temp (no "professionalId") with a clear objective describing the specialty needed, same as any other temp — don't guess or stretch a mismatched role to fit. Prefer an agent already on the floor over hiring a new one, per rule 2.`
       : '';
     const godLines = meta.isGod ? [
       'YOU ARE THE ORCHESTRATOR (address "god"). You run the office; you do not do the work yourself.',
@@ -2738,7 +2761,7 @@ export class HiveManager {
     const tempCwdWords = `; on this computer a folder under ${inRoot('projects')} is made for it when it is not there, and a temp that names none while this computer has no project folder works in ${inRoot('projects')}/<its id>`;
     const spawnLines = meta.isGod ? [
       ...(projectsLine ? [projectsLine] : []),
-      `STARTING A TEMP: write ONE JSON file into ${inRoot('spawn-requests')}/<id>.json with "objective" (the job) and "cwd" (the repo it runs in${tempCwdWords}). Optional: "cloneOf" (an agent id: the temp is a copy of that agent, on its branch, with its engine, skills and connections, and it reads that agent's Rules; you cannot be cloned), "name", "command" (overrides the provider default), "provider" (picks its CLI when "command" is omitted), "model", "isolate" (default true: its own git worktree), "tokenCap", "slack" ({channel, thread_ts}: its replies and failures go to that thread), "character" and "accent" (its look on the floor). The harness starts the temp with id worker-<id>, files the request under spawn-requests/.done/ when it starts or .failed/ with a reason, briefs it with the objective, the memory index and its capabilities, and tears it down when it reports done. A temp is for one job.`,
+      `STARTING A TEMP: write ONE JSON file into ${inRoot('spawn-requests')}/<id>.json with "objective" (the job) and "cwd" (the repo it runs in${tempCwdWords}). Optional: "cloneOf" (an agent id: the temp is a copy of that agent, on its branch, with its engine, skills and connections, and it reads that agent's Rules; you cannot be cloned), "professionalId" (a role's [id] from ROLE ROSTER below, to auto-hire it onto this temp — installed if catalog-only, its skills copied in before dispatch; omit for a plain temp), "name", "command" (overrides the provider default), "provider" (picks its CLI when "command" is omitted), "model", "isolate" (default true: its own git worktree), "tokenCap", "slack" ({channel, thread_ts}: its replies and failures go to that thread), "character" and "accent" (its look on the floor). The harness starts the temp with id worker-<id>, files the request under spawn-requests/.done/ when it starts or .failed/ with a reason, briefs it with the objective, the memory index and its capabilities, and tears it down when it reports done. A temp is for one job.`,
       'THE SWITCH: the human allows temps under Settings, Autonomy & Budgets (on by default; they can turn it off) and caps how many run at once. While it is off your request is neither failed nor deleted: it waits in spawn-requests/ and runs when the switch is turned on. A request that has not moved means the switch is off; raise it with the human instead of retrying.',
       'WHEN THE HUMAN ASKS FOR TEMPS OR WORKERS ("use temps", "spin up workers", "get two workers on this"), that is the request: start them with STARTING A TEMP above, one request per temp, and tell the human which you started. Do not do the work yourself instead, and do not start them any other way.',
       'LIVE ROSTER: you receive the live roster on every turn. Each row carries ctx NN%, that agent\'s context window occupancy. Prefer a low ctx agent for a big task; treat a near full one as busy even if its token count looks small.',
@@ -4879,6 +4902,7 @@ You can start a temp yourself. Write ONE JSON file into \`spawn-requests/<id>.js
   "objective": "the job (required)",
   "cwd": "/absolute/path/to/the/repo (required; your brief says where a new one goes)",
   "cloneOf": "agent id (optional; the temp is a copy of that agent)",
+  "professionalId": "a role's id from ROLE ROSTER in your system prompt (optional; auto-hires that role onto this temp — installed first if it's catalog-only, its skills copied in before dispatch)",
   "name": "display name (optional)",
   "command": "engine CLI (optional; overrides the provider default)",
   "provider": "claude | codex | cursor | antigravity | … (optional; picks its CLI when command is omitted)",
@@ -4902,6 +4926,14 @@ back rather than failing. A temp is for one job.
 branch (uncommitted changes are not carried), it runs on that agent's engine with its skills and
 connections, and it reads the Rules part of that agent's memory.md first. It never writes that agent's
 memory, inbox or folder. The orchestrator cannot be cloned.
+
+**A role hire.** \`professionalId\` auto-hires a role from ROLE ROSTER (your system prompt) onto this
+temp: a built-in costs nothing extra, a catalog role is installed the moment you use it (same effect as
+a human hiring it in Add Agent). Its skills land in the temp's \`.claude/skills/\` before the objective is
+dispatched. Use it the moment a job clearly matches a role — no need to ask the human first — then file
+the tasks.json card (assignee = the new temp's id, per rule 7) and tell the human which role you hired
+and why, after the fact. When nothing in the roster fits, start a plain temp instead (omit
+\`professionalId\`); don't stretch a mismatched role to fit.
 
 **The switch.** The human allows temps under Settings, Autonomy & Budgets. It is ON by default (0.5.3); the
 human can turn it off, and it caps how many run at once. While it is off your request

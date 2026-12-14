@@ -5464,22 +5464,29 @@ ipcMain.handle('professionalPacks:listCatalog', () => {
     .map((entry) => entry.professional);
 });
 /** Install one or more role packages straight from the bundled catalog by id
- *  (no folder picker needed) — looks each id up under the SAME catalog root
- *  listCatalog just read from, so a forged/unknown id simply installs
- *  nothing rather than reading an arbitrary path. */
-ipcMain.handle('professionalPacks:installFromCatalog', (_evt, professionalIds: unknown) => {
-  const ids = Array.isArray(professionalIds) ? professionalIds.filter((id): id is string => typeof id === 'string') : [];
+ *  — looks each id up under the catalog root, so a forged/unknown id simply
+ *  installs nothing rather than reading an arbitrary path. Shared by the
+ *  renderer's "install from catalog" IPC handler below and Michael's own
+ *  auto-hire in processSpawnRequest (an id already installed, or not in the
+ *  catalog at all — a built-in — is skipped via the "not found" error, which
+ *  both callers treat as a no-op, not a failure). */
+function installProfessionalsFromCatalog(professionalIds: readonly string[]): { installed: Professional[]; errors: string[] } {
   const catalogRoot = officePaths().bundled('professional-packages');
   const catalog = listProfessionalCatalog(catalogRoot);
   const installed: Professional[] = [];
   const errors: string[] = [];
-  for (const id of ids) {
+  for (const id of professionalIds) {
     const entry = catalog.find((e) => e.professional.id === id);
     if (!entry) { errors.push(`${id}: not found in catalog`); continue; }
     const result = installProfessionalPack(entry.sourceDir, PROFESSIONAL_PACKS_ROOT);
     if (!result.ok || !result.professionals) { errors.push(`${id}: ${result.error ?? 'install failed'}`); continue; }
     for (const prof of result.professionals) { upsertCustomProfessional(prof); installed.push(prof); }
   }
+  return { installed, errors };
+}
+ipcMain.handle('professionalPacks:installFromCatalog', (_evt, professionalIds: unknown) => {
+  const ids = Array.isArray(professionalIds) ? professionalIds.filter((id): id is string => typeof id === 'string') : [];
+  const { installed, errors } = installProfessionalsFromCatalog(ids);
   return { ok: errors.length === 0, installed, errors: errors.length ? errors : undefined };
 });
 /** Copy one professional's installed skill folders into a just-hired agent's
@@ -7176,6 +7183,14 @@ interface SpawnRequest {
   // from the worker id.
   character?: string;
   accent?: string;
+  /** Michael's own auto-hire (per the human's "pick the required agents and
+   *  proceed" instruction): a role id from the 57-strong roster (6
+   *  built-ins + the 51-role catalog) to install (if it's catalog-only) and
+   *  apply to this temp right after it spawns — see the install+apply block
+   *  below, mirroring what AddAgentModal's finishStart does for a
+   *  human-driven hire. An unknown/forged id is silently skipped (best
+   *  effort, like every other post-spawn step here), never a spawn failure. */
+  professionalId?: string;
 }
 
 /** Polling cadence — matches the hive router. */
@@ -7597,6 +7612,30 @@ async function processSpawnRequest(filePath: string, from: string): Promise<void
     fail(`spawn failed — ${res.error ?? 'unknown error'}`); return;
   }
   if (cloneFolder) plainCloneFolders.set(workerId, cloneFolder);
+
+  // Michael's own auto-hire: a role (built-in or catalog) he decided matches
+  // the objective. Install it first if it's catalog-only (a no-op for a
+  // built-in or an already-installed role), then copy its skills into the
+  // just-spawned temp's own .claude/skills/ — the same effect a human hiring
+  // that role via Add Agent gets, just triggered by this request file
+  // instead of a UI click. Best-effort: a bad/forged id never fails the
+  // spawn, it just leaves the temp without that role's extra skills.
+  if (typeof raw.professionalId === 'string' && raw.professionalId.trim()) {
+    try {
+      const professionalId = raw.professionalId.trim();
+      if (!isBuiltinProfessional(professionalId) && !(readConfig().customProfessionals ?? []).some((p) => p.id === professionalId)) {
+        installProfessionalsFromCatalog([professionalId]);
+      }
+      const prof = resolveProfessional(professionalId, readConfig().customProfessionals);
+      const destDir = hive.agentSkillsDir(workerId);
+      if (prof && destDir) {
+        const sourceRoot = isBuiltinProfessional(professionalId) ? officePaths().bundled('professionals') : PROFESSIONAL_PACKS_ROOT;
+        applyProfessionalSkills(sourceRoot, professionalId, prof.skills, destDir);
+      }
+    } catch (e) {
+      console.error('[worker] auto-hire professional skipped:', e);
+    }
+  }
 
   // A god-hired worker is a MAIN-initiated spawn, so the renderer would never
   // card it on its own (same reason as the voice-spawn broadcast): without this
