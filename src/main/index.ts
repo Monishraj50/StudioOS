@@ -7,7 +7,7 @@ import { joinCommandLine, tokenizeCommand } from '../shared/commandLine';
 import { commandWithModel } from '../shared/liveModel';
 import { officePaths } from '../core/paths';
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, net, powerMonitor, powerSaveBlocker, screen, shell, Notification } from 'electron';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync, execFile } from 'node:child_process';
 import { rmSync, existsSync, readFileSync, readdirSync, statSync, cpSync, writeFileSync, unlinkSync, mkdirSync, renameSync, lstatSync, readlinkSync, symlinkSync, realpathSync } from 'node:fs';
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import { join, resolve, sep, basename, dirname, isAbsolute } from 'node:path';
@@ -26,6 +26,9 @@ import { resolveCommand as resolveCliCommand, isSafeCommandName, shellPathGenera
 import { initUpdateNotice } from './updater';
 import { RealtimeFloorWatcher } from './realtimeFloorWatcher';
 import { readConfig, writeConfig, setAgentMcp, setAgentSkillOff, setAgentCodexMemory, saveAvatar, deleteAvatar, resetConfig, onConfigWritten, configFileStamp, ensureHarnessHome, ensureClaudePermissionsAccepted, configIntegrityIssues, configDamagedPath, setGraphicsMode, allowCodexLayerFolders, withdrawCodexLayerFolder, modelForRole, HEARTBEAT_MISSION, COMPACT_MAINTENANCE_MISSION, type HarnessConfig, type ScheduledMission, pruneRecentHivesOnDisk, setAgentDepartment, upsertCustomDepartment, removeCustomDepartment, upsertCustomProfessional, removeCustomProfessional } from './config';
+import { parseHireRequest, type HireRequest } from '../shared/hireRequest';
+import { parsePlanRequest, type PlanRequest } from '../shared/planRequest';
+import { scanServers, startServer, isSafeServerCommand, type RunningServer } from './serverManager';
 import { asAttachWant, attachDialogOptions, attachName } from '../shared/attachDialog';
 import { listDir, readFileText, readFileBinary, writeFileText, statAbs, expandTilde, folderState, searchInRoot, makeDirIn, createFileIn, renameIn, safeResolve, type SearchOptions } from './fs';
 import { readToolsStatus } from './toolsStatus';
@@ -1852,6 +1855,30 @@ function reportTempEndedByItself(rec: WorkerRec, exitCode: number | undefined, s
 // SAME pty/window (no user click). Provider-agnostic. Idempotent by construction: the
 // relaunch carries `noAutoInstall`, so the installer can never fire (let alone loop) a
 // second time — a binary that's somehow still missing just spawns and exits normally.
+/** An agent's process that is stopped from OUTSIDE the app (SIGTERM, exit 143). Every stop the app does
+ *  itself deletes the session first, so it never reaches the exit handler: whatever arrives here was
+ *  sent by something else. The sender cannot be read from the signal, so the log keeps a snapshot of
+ *  what was running and recently started, which is where the culprit shows up. */
+const externalRestarts = new Map<string, number[]>();
+function allowExternalRestart(agentId: string): boolean {
+  const now = Date.now();
+  const recent = (externalRestarts.get(agentId) ?? []).filter((t) => now - t < 10 * 60_000);
+  if (recent.length >= 2) { externalRestarts.set(agentId, recent); return false; } // a loop guard: two a ten minutes
+  recent.push(now); externalRestarts.set(agentId, recent);
+  return true;
+}
+function logExternalStop(agentId: string, exitCode: number | undefined, restart: boolean): void {
+  execFile('ps', ['-axo', 'pid=,ppid=,etime=,command='], { maxBuffer: 4_000_000 }, (err, out) => {
+    let suspects: string[] = [];
+    if (!err) {
+      suspects = out.split('\n')
+        .filter((l) => /\b(pkill|killall|kill|claude (stop|agents)|node --test|osascript|launchctl)\b/.test(l) && !/\bps -axo\b/.test(l))
+        .map((l) => l.trim().slice(0, 180)).slice(0, 12);
+    }
+    try { hive.appendLog({ kind: 'external-stop', agentId, exitCode: exitCode ?? null, restarted: restart, suspects }); } catch { /* diagnostic only */ }
+  });
+}
+
 ptyManager.setExitHandler((id, exitCode, info) => {
   // Record an ABNORMAL death before teardown — teardownPty drops the
   // pty->agent mapping, so after it runs we can no longer say WHOSE process
@@ -1991,12 +2018,20 @@ ptyManager.setExitHandler((id, exitCode, info) => {
     && freshAfterFailedResume({ resumed: run.resumed === true, exitCode, ranMs: Date.now() - run.startedAt, tail: info?.tail });
   const freshResume = freshOrSignIn({ resumeFailed, signIn: signInOffer, tail: info?.tail }) === 'fresh';
   if (freshResume) signInOffer = null;
+  // Stopped from outside while it was working or waiting: put it straight back (never a temp, never
+  // during quit, never a run that only just started, and at most twice in ten minutes).
+  const stoppedAgent = ptyToAgent.get(id);
+  const sigtermed = exitCode === 143 || info?.signal === 15;
+  const extStop = !!run && !!stoppedAgent && sigtermed && !freshResume && !signInOffer && !liveWorkers.has(id);
+  const restartExt = extStop && !allowQuit && hive.enabled() && Date.now() - run!.startedAt > 10_000
+    && !hive.registry().agents[stoppedAgent!]?.archived && allowExternalRestart(stoppedAgent!);
+  if (extStop) logExternalStop(stoppedAgent!, exitCode, restartExt);
   try {
     const goneAgent = ptyToAgent.get(id);
     // printMode: a clean exit of a print mode run is "Finished its task".
     // A refused resume is not a death: the same agent starts again below, and
     // the floor is told that instead (`hive:agentStartedFresh`), never Crashed.
-    if (goneAgent && !freshResume) {
+    if (goneAgent && !freshResume && !restartExt) {
       // A temp is torn down for good; only a person's agent waits on the floor for Restart.
       if (!liveWorkers.has(id)) endedAgents.set(goneAgent, { exitCode, signal: info?.signal, ...(run?.printMode ? { printMode: true } : {}), at: Date.now() });
       liveWebContents()?.send('hive:agentExited', { agentId: goneAgent, exitCode, signal: info?.signal, ...(run?.printMode ? { printMode: true } : {}) });
@@ -2013,12 +2048,18 @@ ptyManager.setExitHandler((id, exitCode, info) => {
   // so its worktree is kept and still tracked, as for a revive.
   // Read before the teardown, which forgets both.
   const endedOnItsOwn = liveWorkers.has(id) ? undefined : ptyToAgent.get(id);
-  if (signInOffer || freshResume) teardownPty(id, 'revive');
+  if (signInOffer || freshResume || restartExt) teardownPty(id, 'revive');
   else teardownPty(id, 'exit');
   // 0.5.8: a run that ended on its own soon after starting counts toward the
   // crash loop guard (src/shared/agentLive.ts). Not for a temp or a revive.
   if (!signInOffer && !freshResume && endedOnItsOwn && run && hive.enabled()) {
     try { hive.noteEndedOnItsOwn(endedOnItsOwn, Date.now() - run.startedAt); } catch (e) { console.error('[hive] quick exit count failed:', e); }
+  }
+  if (restartExt && run) {
+    const wc = (run.owner && !run.owner.isDestroyed()) ? run.owner : liveWebContents();
+    try { wc?.send(`pty:relaunch:${id}`, { startedFresh: false }); } catch { /* window gone */ }
+    void spawnAgentCore({ ...run.opts, resume: true, requireResume: false }, run.owner)
+      .catch((e) => console.error('[pty] restart after an outside stop failed:', e));
   }
   if (freshResume && run) {
     const refusal = resumeRefusal(info?.tail);
@@ -5740,6 +5781,14 @@ ipcMain.handle('config:changeHome', async (_evt, payload: unknown) => {
  *
  *  Directory packages such as macOS .app bundles can execute through
  *  openPath too. Every kind of path is selected in its parent instead. */
+ipcMain.handle('fs:pathsExist', async (_evt, paths: unknown) => {
+  if (!Array.isArray(paths)) return [];
+  return Promise.all(paths.slice(0, 300).map(async (p) => {
+    if (typeof p !== 'string' || !p.length || p.length > 4096 || p.includes('\0')) return false;
+    return (await statAbs(p)).exists;
+  }));
+});
+
 ipcMain.handle('fs:revealPath', async (_evt, p: unknown) => {
   if (typeof p !== 'string' || !p.length || p.length > 4096 || p.includes('\0')) {
     return { ok: false, error: 'bad request' };
@@ -6446,7 +6495,7 @@ ipcMain.handle('app:setNotifications', (_evt, val) => writeConfig({ notification
  *  (Linux has no universal settings URI, so the renderer never sends one there).
  *  Used by the onboarding "Permissions & reliability" step. */
 ipcMain.handle('app:openExternal', async (_evt, url: unknown) => {
-  if (typeof url !== 'string' || !/^(x-apple\.systempreferences:|ms-settings:|https:\/\/)/.test(url)) {
+  if (typeof url !== 'string' || !/^(x-apple\.systempreferences:|ms-settings:|https?:\/\/)/.test(url)) {
     return { ok: false, error: 'blocked url' };
   }
   await shell.openExternal(url);
@@ -7162,6 +7211,8 @@ interface SpawnRequest {
   /** The card the channel made for this message (a webhook's), handed to the
    *  orchestrator with the fallback (0.5.6). */
   taskId?: string;
+  /** Michael sets this only when the person asked for temps; without it his temp is refused and he must hire. */
+  humanAskedTemp?: boolean;
   objective?: string;
   command?: string;                                   // engine CLI; default = config.defaultCommand
   provider?: AgentProvider;                           // optional explicit provider
@@ -7192,6 +7243,468 @@ interface SpawnRequest {
    *  effort, like every other post-spawn step here), never a spawn failure. */
   professionalId?: string;
 }
+
+
+// ─── Michael's hire requests ────────────────────────────────────────────────
+// Michael writes <hive>/hire-requests/<id>.json to ask for a LASTING agent (a
+// marketplace role, or a new role when none fits). Main validates it and tells
+// the renderer, which shows the approval popup (or hires straight away in auto
+// mode) and reports back through hire:resolve. The file waits in the queue until
+// then, so a restart re-offers it. Michael is told the outcome and the new
+// agent's id; he never guesses it.
+const michaelHires = new Map<string, HireRequest>();
+const rejectedHireFiles = new Set<string>();
+const hireFiles = new Map<string, string>();
+
+function hireRequestsDir(): string | null {
+  const root = hive.root();
+  return root ? join(root, 'hire-requests') : null;
+}
+
+function hireRoleLookup(id: string): { name: string; description: string; goal?: string } | undefined {
+  const own = resolveProfessional(id, readConfig().customProfessionals);
+  if (own) return own;
+  try {
+    return listProfessionalCatalog(officePaths().bundled('professional-packages')).find((e) => e.professional.id === id)?.professional;
+  } catch { return undefined; }
+}
+
+function broadcastHirePending(req: HireRequest): void {
+  for (const w of BrowserWindow.getAllWindows()) {
+    if (!w.isDestroyed() && !w.webContents.isDestroyed()) w.webContents.send('hire:pending', req);
+  }
+}
+
+/** Role names compared loosely: "Jim — Frontend Engineer", "frontend engineer" and "Frontend-Engineer" match. */
+function roleKey(s: string): string {
+  return s.toLowerCase().replace(/^.*[—–-]\s+(?=[a-z])/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function sameRole(a: string, b: string): boolean {
+  const x = roleKey(a), y = roleKey(b);
+  return !!x && !!y && (x === y || x.endsWith(' ' + y) || y.endsWith(' ' + x));
+}
+/** An agent on the team (not fired, not Michael, not a temp) that already has this role. */
+function existingAgentForRole(roleName: string, roleDescription: string): { id: string; name: string; sleeping: boolean } | null {
+  const reg = hive.registry();
+  for (const [id, a] of Object.entries(reg.agents)) {
+    if (a.archived || id === (reg.godId ?? 'god') || a.role === 'temp' || id.startsWith('worker-') || a.isAssistant) continue;
+    const byName = sameRole(a.name ?? '', roleName);
+    const byRole = !!roleDescription && !!a.role && a.role.trim().toLowerCase() === roleDescription.trim().toLowerCase();
+    if (byName || byRole) return { id, name: a.name ?? id, sleeping: !!a.sleeping || !!a.stopped };
+  }
+  return null;
+}
+
+function pollHireRequests(): void {
+  const dir = hireRequestsDir();
+  if (!dir || !existsSync(dir)) return;
+  let files: string[] = [];
+  try { files = readdirSync(dir).filter((f) => f.endsWith('.json')).sort(); } catch { return; }
+  for (const f of files) {
+    const fp = join(dir, f);
+    if (rejectedHireFiles.has(fp)) continue;
+    let parsed;
+    try { parsed = parseHireRequest(JSON.parse(readFileSync(fp, 'utf8')), f, hireRoleLookup); }
+    catch (e) { parsed = { ok: false as const, error: `unreadable: ${String(e)}` }; }
+    if (!parsed.ok) {
+      rejectedHireFiles.add(fp);
+      informGod(`[hire rejected] ${f}`, `Hire request ${f} was rejected: ${parsed.error}. Fix it and write a new one.`);
+      archiveRequest(fp, '.failed');
+      continue;
+    }
+    if (michaelHires.has(parsed.request.id)) continue;
+    // The role is already on the team (awake, asleep or stopped, never fired): no second hire. The job goes to
+    // that agent, whose mail wakes it, and Michael is told to use it.
+    const existing = existingAgentForRole(parsed.request.roleName, parsed.request.roleDescription);
+    if (existing) {
+      try {
+        hive.send({ to: existing.id, act: 'request', subject: `Task from Michael: ${parsed.request.roleName}`, body: parsed.request.objective }, 'god');
+      } catch (e) { console.error('[hire] could not hand the job to the existing agent:', e); }
+      informGod(
+        `[hire not needed] ${parsed.request.roleName} is already on the team`,
+        `You asked to hire a ${parsed.request.roleName}, but ${existing.name} (id ${existing.id}) already has that role${existing.sleeping ? ' and was asleep: the job woke it' : ''}. No one new was hired. The objective was delivered to ${existing.id}. Put ${existing.id} as the assignee on this role's cards. Never hire a role an agent on the team already has; mail that agent instead, even when it is sleeping.`
+      );
+      archiveRequest(fp, '.done');
+      continue;
+    }
+    // Two requests for the same role at once make one hire, not two.
+    const twin = [...michaelHires.values()].find((h) => sameRole(h.roleName, parsed.request.roleName));
+    if (twin) {
+      informGod(`[hire merged] ${parsed.request.roleName}`, `A hire request for ${parsed.request.roleName} is already waiting (${twin.id}). Only one is shown to the human; when it is approved, give that one agent all of this role's work.`);
+      archiveRequest(fp, '.failed');
+      continue;
+    }
+    // Michael names a project folder he has not made yet (hive/projects/<name>). Inside the office it is created
+    // for him; anywhere else a missing folder is dropped, and the hire falls back to the default project folder.
+    if (parsed.request.cwd && !existsSync(parsed.request.cwd)) {
+      const home = readConfig().harnessHome;
+      const abs = resolve(parsed.request.cwd);
+      if (home && (abs === resolve(home) || abs.startsWith(resolve(home) + sep))) {
+        try { mkdirSync(abs, { recursive: true }); } catch { parsed.request.cwd = undefined; }
+      } else parsed.request.cwd = undefined;
+    }
+    michaelHires.set(parsed.request.id, parsed.request);
+    hireFiles.set(parsed.request.id, fp);
+    broadcastHirePending(parsed.request);
+  }
+}
+
+ipcMain.handle('hire:listPending', () => [...michaelHires.values()]);
+ipcMain.handle('hire:resolve', (_evt, id: unknown, result: unknown) => {
+  const req = typeof id === 'string' ? michaelHires.get(id) : undefined;
+  if (!req) return { ok: false };
+  const r = (result && typeof result === 'object' ? result : {}) as { approved?: boolean; agentId?: string; agentName?: string; engine?: string; error?: string };
+  michaelHires.delete(req.id);
+  const actual = hireFiles.get(req.id) ?? '';
+  hireFiles.delete(req.id);
+  if (r.approved && typeof r.agentId === 'string' && r.agentId) {
+    try {
+      hive.send({ to: r.agentId, act: 'request', subject: `Task from Michael: ${req.roleName}`, body: req.objective }, 'god');
+    } catch (e) { console.error('[hire] could not deliver the objective:', e); }
+    informGod(
+      `[hire approved] ${r.agentName ?? req.name}`,
+      `The human approved your hire. "${r.agentName ?? req.name}" (${req.roleName}) is now a lasting agent with id ${r.agentId}${r.engine ? ` on ${r.engine}` : ''}. Your objective was delivered to its inbox. File its tasks.json card with assignee ${r.agentId}.`
+    );
+    if (actual && existsSync(actual)) archiveRequest(actual, '.done');
+  } else {
+    const why = typeof r.error === 'string' && r.error ? `The hire failed: ${r.error}.` : 'The human declined this hire.';
+    informGod(`[hire ${r.error ? 'failed' : 'declined'}] ${req.name}`, `${why} Do not retry the same hire. Re-plan: use an agent already on the floor, or tell the human what is blocked.`);
+    if (actual && existsSync(actual)) archiveRequest(actual, '.failed');
+  }
+  return { ok: true };
+});
+
+// ─── Task approvals ─────────────────────────────────────────────────────────
+// With Settings → taskApprovalMode 'ask', each task Michael assigns to an agent is held in
+// <hive>/task-approvals/<id>.json until the person approves it (it is then delivered unchanged) or
+// declines it (Michael is told). Unset or 'auto': the gate never holds anything.
+interface TaskApproval { id: string; to: string; toName: string; act: string; subject: string; body: string; conversation: string; work?: string; from: string }
+const approvedTasks = new Set<string>();
+function taskApprovalsDir(): string | null {
+  const root = hive.root();
+  return root ? join(root, 'task-approvals') : null;
+}
+function listTaskApprovals(): TaskApproval[] {
+  const dir = taskApprovalsDir();
+  if (!dir || !existsSync(dir)) return [];
+  const out: TaskApproval[] = [];
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
+    try {
+      const t = JSON.parse(readFileSync(join(dir, f), 'utf8')) as TaskApproval;
+      if (typeof t.id === 'string' && typeof t.to === 'string') out.push(t);
+    } catch { /* skip a damaged file */ }
+  }
+  return out;
+}
+hive.setTaskGate((msg, to) => {
+  if (approvedTasks.delete(msg.id)) return false;
+  if (readConfig().taskApprovalMode !== 'ask') return false;
+  const dir = taskApprovalsDir();
+  if (!dir) return false;
+  mkdirSync(dir, { recursive: true });
+  const rec: TaskApproval = {
+    id: msg.id, to, toName: hive.registry().agents[to]?.name ?? to, act: msg.act,
+    subject: msg.subject.slice(0, 300), body: msg.body.slice(0, 8000), conversation: msg.conversation, work: msg.work, from: msg.from
+  };
+  writeFileSync(join(dir, `${msg.id}.json`), JSON.stringify(rec, null, 2));
+  for (const w of BrowserWindow.getAllWindows()) {
+    if (!w.isDestroyed() && !w.webContents.isDestroyed()) w.webContents.send('taskApproval:pending', rec);
+  }
+  return true;
+});
+ipcMain.handle('taskApproval:list', () => listTaskApprovals());
+ipcMain.handle('taskApproval:resolve', (_evt, id: unknown, approved: unknown) => {
+  const rec = typeof id === 'string' ? listTaskApprovals().find((t) => t.id === id) : undefined;
+  const dir = taskApprovalsDir();
+  if (!rec || !dir) return { ok: false };
+  try { unlinkSync(join(dir, `${rec.id}.json`)); } catch { /* already gone */ }
+  if (approved === true) {
+    approvedTasks.add(rec.id);
+    hive.send({ id: rec.id, to: rec.to, act: rec.act as 'request', subject: rec.subject, body: rec.body, conversation: rec.conversation, work: rec.work }, rec.from);
+  } else {
+    informGod(`[task declined] ${rec.subject}`, `The human declined this task for ${rec.toName}. Do not send it again. Re-plan around it, or ask the human what they want instead.`);
+  }
+  return { ok: true };
+});
+
+// ─── Plan reviews ───────────────────────────────────────────────────────────
+// For anything bigger than a small fix Michael writes <hive>/plan-requests/<id>.json before he hires or files
+// a card: a report of the overall plan, the tasks with their roles, the hires it needs, and his questions. The
+// person answers the questions, asks for changes, or approves; Michael is told, and only an approved plan
+// goes to the kanban. Stateless: whatever is in the folder is pending.
+function planRequestsDir(): string | null {
+  const root = hive.root();
+  return root ? join(root, 'plan-requests') : null;
+}
+function readPlan(fp: string, f: string): PlanRequest | null {
+  try {
+    let at = '';
+    try { at = statSync(fp).mtime.toISOString(); } catch { at = new Date().toISOString(); }
+    return parsePlanRequest(JSON.parse(readFileSync(fp, 'utf8')), f.replace(/\.json$/, ''), at);
+  } catch { return null; }
+}
+const announcedPlans = new Set<string>();
+const rejectedPlans = new Set<string>();
+function listPlans(): PlanRequest[] {
+  const dir = planRequestsDir();
+  if (!dir || !existsSync(dir)) return [];
+  const out: PlanRequest[] = [];
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
+    const fp = join(dir, f);
+    const p = readPlan(fp, f);
+    if (p) { out.push(p); continue; }
+    if (!rejectedPlans.has(fp)) {
+      rejectedPlans.add(fp);
+      informGod(`[plan rejected] ${f}`, `Plan ${f} could not be read: it needs at least "title" and "report" (and "tasks", "hires", "questions" as described in PLANNING WITH THE HUMAN). Write it again.`);
+      archiveRequest(fp, '.failed');
+    }
+  }
+  return out;
+}
+function pollPlanRequests(): void {
+  for (const p of listPlans()) {
+    if (announcedPlans.has(p.id)) continue;
+    announcedPlans.add(p.id);
+    for (const w of BrowserWindow.getAllWindows()) {
+      if (!w.isDestroyed() && !w.webContents.isDestroyed()) w.webContents.send('plan:pending', p);
+    }
+  }
+}
+ipcMain.handle('plan:list', () => listPlans());
+ipcMain.handle('plan:resolve', (_evt, id: unknown, result: unknown) => {
+  const dir = planRequestsDir();
+  const plan = typeof id === 'string' ? listPlans().find((p) => p.id === id) : undefined;
+  if (!dir || !plan) return { ok: false };
+  const r = (result && typeof result === 'object' ? result : {}) as { approved?: unknown; answers?: unknown; changes?: unknown };
+  const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.slice(0, max) : '');
+  const answers = Array.isArray(r.answers) ? r.answers.map((a) => str(a, 2000)) : [];
+  const changes = str(r.changes, 6000).trim();
+  const qa = plan.questions.map((q, i) => `Q${i + 1}: ${q.q}\nA${i + 1}: ${(answers[i] ?? '').trim() || '(not answered)'}`).join('\n\n');
+  const approved = r.approved === true && !changes && plan.questions.length === 0;
+  archiveRequest(join(dir, `${plan.id}.json`), '.done');
+  announcedPlans.delete(plan.id);
+  if (approved) {
+    informGod(
+      `[plan approved] ${plan.title}`,
+      `The human APPROVED your plan "${plan.title}" (plan-requests/${plan.id}.json, now in .done). Do this now, in order: 1) file EVERY task of the plan as a tasks.json card at once, status "todo", with its "role" and the "assignee" set to the agent id where that agent is already on the floor; 2) file the hire requests for ALL the roles the plan hires, together; on each "[hire approved]" put that agent's id on its cards; 3) dispatch every card whose deps are done, all at the same time, and the rest as their deps finish. Do not change the plan's scope without asking again.`
+    );
+  } else {
+    informGod(
+      `[plan changes] ${plan.title}`,
+      `The human reviewed your plan "${plan.title}" and did NOT approve it yet.${qa ? `\n\nAnswers to your questions:\n${qa}` : ''}${changes ? `\n\nChanges the human wants:\n${changes}` : ''}\n\nRevise the plan with these, and write the revised plan as a NEW plan-requests/<id>.json (questions only if something is still unclear). File no cards, no hires and no tasks until the human approves it.`
+    );
+  }
+  return { ok: true };
+});
+
+/** The person fired an agent (the renderer already closed it): tell Michael, with the cards it still held. */
+ipcMain.handle('agent:fired', (_evt, id: unknown) => {
+  if (typeof id !== 'string' || !id || id === (hive.registry().godId ?? 'god')) return { ok: false };
+  const name = hive.registry().agents[id]?.name ?? id;
+  // A sleeping agent has no terminal to close, so nothing else would take it off Michael's roster.
+  try { hive.setArchived(id, true); } catch { /* already archived */ }
+  let open: string[] = [];
+  try {
+    const t = hive.tasks() as { tasks?: { id: string; title: string; assignee?: string; status: string }[] };
+    open = (t.tasks ?? []).filter((c) => c.assignee === id && c.status !== 'done').map((c) => `${c.id} "${c.title}"`);
+  } catch { /* no board yet */ }
+  informGod(
+    `[agent fired] ${name}`,
+    `The human fired "${name}" (${id}). It is off the team: never message it or assign it work again.` +
+      (open.length ? ` It still held these cards: ${open.join('; ')}. Re-plan them: give each to another agent, or request a hire.` : ' It held no open cards.')
+  );
+  return { ok: true };
+});
+
+// ─── Servers ────────────────────────────────────────────────────────────────
+// The app keeps <hive>/servers.json: every local server running from inside the office (found with lsof), so
+// Michael can read whether a project is already up and hand its URL to the person. Michael never runs a server
+// himself: when none is up he writes <hive>/server-requests/<id>.json ({cwd, command, project?}) and the app
+// starts it, then tells him "[server up]" with the URL (or "[server failed]" with the log's tail).
+let serversNow: RunningServer[] = [];
+const serverRequestsSeen = new Set<string>();
+function serverRoots(): string[] {
+  const c = readConfig();
+  return [c.harnessHome, ...(c.registeredRepos ?? [])].filter((x): x is string => typeof x === 'string' && !!x);
+}
+/** Seconds a process has been running (macOS `etime` is [[dd-]hh:]mm:ss), or null. */
+function runningSeconds(pid: number): number | null {
+  try {
+    const et = execFileSync('ps', ['-o', 'etime=', '-p', String(pid)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const m = /^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)$/.exec(et);
+    return m ? Number(m[1] ?? 0) * 86400 + Number(m[2] ?? 0) * 3600 + Number(m[3]) * 60 + Number(m[4]) : null;
+  } catch { return null; }
+}
+/** Only a project's own server, and only its newest. An agent's own listener (it runs in the office root,
+ *  not in a project folder) is not a project, and a project that was started twice shows once. */
+async function projectServersOnly(all: RunningServer[], roots: string[]): Promise<RunningServer[]> {
+  const home = readConfig().harnessHome;
+  const keyOf = (cwd: string): string | null => {
+    if (home && cwd.startsWith(home + sep + 'hive' + sep + 'projects' + sep)) return join(home, 'hive', 'projects', cwd.slice((home + sep + 'hive' + sep + 'projects' + sep).length).split(sep)[0]);
+    for (const r of roots) { if (r === home) continue; if (cwd === r || cwd.startsWith(r + sep)) return r; }
+    return null; // the office root itself, or anything else: not a project
+  };
+  const newest = new Map<string, { s: RunningServer; age: number }>();
+  for (const s of all) {
+    const k = keyOf(s.cwd);
+    if (!k) continue;
+    const age = runningSeconds(s.pid) ?? Number.MAX_SAFE_INTEGER;
+    const cur = newest.get(k);
+    if (!cur || age < cur.age) newest.set(k, { s, age });
+  }
+  return [...newest.values()].map((v) => v.s);
+}
+async function refreshServers(): Promise<void> {
+  const root = hive.root();
+  if (!root) return;
+  try {
+    serversNow = await projectServersOnly(await scanServers(serverRoots()), serverRoots());
+    const out = JSON.stringify({ at: new Date().toISOString(), servers: serversNow }, null, 2);
+    const p = join(root, 'servers.json');
+    let prev = ''; try { prev = readFileSync(p, 'utf8'); } catch { /* none yet */ }
+    const strip = (s: string): string => s.replace(/"at": "[^"]*"/, '');
+    if (strip(prev) !== strip(out)) writeFileSync(p, out);
+  } catch (e) { console.error('[servers] scan:', e); }
+}
+async function handleServerRequests(): Promise<void> {
+  const root = hive.root();
+  if (!root) return;
+  const dir = join(root, 'server-requests');
+  if (!existsSync(dir)) return;
+  const home = readConfig().harnessHome;
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
+    const fp = join(dir, f);
+    if (serverRequestsSeen.has(fp)) continue;
+    serverRequestsSeen.add(fp);
+    let req: { cwd?: unknown; command?: unknown; project?: unknown } = {};
+    try { req = JSON.parse(readFileSync(fp, 'utf8')); } catch { /* handled below */ }
+    const cwd = typeof req.cwd === 'string' ? resolve(req.cwd) : '';
+    const command = typeof req.command === 'string' ? req.command.trim() : '';
+    const label = typeof req.project === 'string' && req.project ? req.project.slice(0, 80) : basename(cwd || f);
+    const fail = (why: string): void => {
+      informGod(`[server failed] ${label}`, `${why} Fix the request, or ask the agent that built it to start it and report the URL.`);
+      archiveRequest(fp, '.failed');
+    };
+    if (!cwd || !command) { fail('The request needs "cwd" and "command".'); continue; }
+    if (!home || !(cwd === resolve(home) || cwd.startsWith(resolve(home) + sep)) || !existsSync(cwd)) { fail(`"cwd" must be an existing folder inside the office (${home ?? 'none'}).`); continue; }
+    if (!isSafeServerCommand(command)) { fail('"command" must be an ordinary start command such as "npm run dev" (no pipes, redirects or chaining).'); continue; }
+    await refreshServers();
+    const already = serversNow.find((s) => s.cwd === cwd || s.cwd.startsWith(cwd + sep));
+    if (already) {
+      informGod(`[server up] ${label}`, `${label} is already running at ${already.url}. Show it to the human: write god-output.json with this url.`);
+      archiveRequest(fp, '.done');
+      continue;
+    }
+    const started = startServer(f.replace(/\.json$/, ''), command, cwd, join(root, 'servers'));
+    if (!started.ok) { fail(`Could not start it: ${started.error}.`); continue; }
+    let found: RunningServer | undefined;
+    for (let i = 0; i < 40 && !found; i++) {
+      await new Promise((r) => setTimeout(r, 1500));
+      await refreshServers();
+      found = serversNow.find((s) => s.cwd === cwd || s.cwd.startsWith(cwd + sep));
+    }
+    if (found) {
+      informGod(`[server up] ${label}`, `${label} is running at ${found.url}. Show it to the human: write god-output.json with this url.`);
+      archiveRequest(fp, '.done');
+    } else {
+      let tail = ''; try { tail = readFileSync(started.log, 'utf8').slice(-600); } catch { /* no log */ }
+      fail(`Nothing was listening after 60 seconds. The log ends: ${tail || '(empty)'}`);
+    }
+  }
+}
+ipcMain.handle('servers:list', async () => { await refreshServers(); return serversNow; });
+ipcMain.handle('servers:open', (_evt, port: unknown) => {
+  const s = serversNow.find((x) => x.port === port);
+  if (!s) return { ok: false };
+  void shell.openExternal(s.url);
+  return { ok: true };
+});
+
+// Stop a server from the Outputs tab. Only a pid the scan just found inside the
+// office is accepted, so this can't be pointed at an arbitrary process.
+ipcMain.handle('servers:stop', async (_evt, pid: unknown) => {
+  const s = serversNow.find((x) => x.pid === pid);
+  if (!s) return { ok: false };
+  try {
+    // Servers the app starts run in their own process group (sh -> npm -> node);
+    // stop the whole group so a wrapper does not respawn the listener.
+    const pgidOf = (p: number) => { try { return Number(execFileSync('ps', ['-o', 'pgid=', '-p', String(p)], { encoding: 'utf8' }).trim()); } catch { return 0; } };
+    const pgid = pgidOf(s.pid);
+    if (pgid > 1 && pgid !== pgidOf(process.pid)) { try { process.kill(-pgid, 'SIGTERM'); } catch { /* ignore */ } }
+    try { process.kill(s.pid, 'SIGTERM'); } catch { /* already gone */ }
+  } catch { return { ok: false }; }
+  setTimeout(() => { void refreshServers(); }, 1200);
+  return { ok: true };
+});
+
+/** Michael's latest finished output (a URL and a summary), shown in his profile. */
+function godOutputPath(): string | null {
+  const root = hive.root();
+  return root ? join(root, 'god-output.json') : null;
+}
+type GodOutputRec = { url?: string; title?: string; summary: string; at?: string };
+function readGodOutput(): GodOutputRec | null {
+  const p = godOutputPath();
+  if (!p || !existsSync(p)) return null;
+  try {
+    const o = JSON.parse(readFileSync(p, 'utf8')) as { url?: unknown; summary?: unknown; at?: unknown; title?: unknown };
+    const url = typeof o.url === 'string' && /^https?:\/\//i.test(o.url.trim()) ? o.url.trim().slice(0, 2000) : undefined;
+    return {
+      url,
+      title: typeof o.title === 'string' ? o.title.slice(0, 200) : undefined,
+      summary: typeof o.summary === 'string' ? o.summary.slice(0, 4000) : '',
+      at: typeof o.at === 'string' ? o.at : undefined
+    };
+  } catch { return null; }
+}
+/** Michael writes god-output.json, but he does not always get to it. When a project's server has been
+ *  started since his last write-up, the band shows that server so the latest output is never stale. */
+function liveServerOutput(since: number): GodOutputRec | null {
+  const root = hive.root();
+  if (!root) return null;
+  const projects = join(root, 'projects') + '/';
+  let best: { s: RunningServer; startedAt: number } | null = null;
+  for (const s of serversNow) {
+    if (!s.cwd.startsWith(projects)) continue; // only a project's own server, never an agent process
+    // macOS ps has no `etimes`; `etime` is [[dd-]hh:]mm:ss.
+    let age = NaN;
+    try {
+      const et = execFileSync('ps', ['-o', 'etime=', '-p', String(s.pid)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+      const m = /^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)$/.exec(et);
+      if (m) age = Number(m[1] ?? 0) * 86400 + Number(m[2] ?? 0) * 3600 + Number(m[3]) * 60 + Number(m[4]);
+    } catch { continue; }
+    if (!Number.isFinite(age)) continue;
+    const startedAt = Date.now() - age * 1000;
+    if (startedAt > since && (!best || startedAt > best.startedAt)) best = { s, startedAt };
+  }
+  if (!best) return null;
+  const name = best.s.cwd.slice(projects.length).split('/')[0];
+  return { url: best.s.url, title: `${name} is running`, summary: `The ${name} project is up and running now. Michael has not written it up yet.`, at: new Date(best.startedAt).toISOString() };
+}
+ipcMain.handle('godOutput:get', () => {
+  const cur = readGodOutput();
+  const since = cur?.at ? Date.parse(cur.at) : 0;
+  return liveServerOutput(Number.isFinite(since) ? since : 0) ?? cur;
+});
+/** Every output Michael has published, newest first. god-output.json holds only the latest, so each
+ *  distinct one is kept in god-output-history.json the first time it is seen. */
+ipcMain.handle('godOutput:list', () => {
+  const root = hive.root();
+  if (!root) return [];
+  const histPath = join(root, 'god-output-history.json');
+  let hist: GodOutputRec[] = [];
+  try { const h = JSON.parse(readFileSync(histPath, 'utf8')); if (Array.isArray(h)) hist = h as GodOutputRec[]; } catch { /* none yet */ }
+  const cur = readGodOutput();
+  if (cur && (cur.title || cur.summary || cur.url)) {
+    const key = (o: GodOutputRec): string => `${o.title ?? ''}|${o.url ?? ''}|${o.at ?? ''}|${o.summary.slice(0, 80)}`;
+    if (!hist.some((o) => key(o) === key(cur))) {
+      hist.unshift({ ...cur, at: cur.at ?? new Date().toISOString() });
+      hist = hist.slice(0, 200);
+      try { writeFileSync(histPath, JSON.stringify(hist, null, 2)); } catch { /* read-only: still return it */ }
+    }
+  }
+  return hist;
+});
 
 /** Polling cadence — matches the hive router. */
 const WORKER_TICK_MS = 1500;
@@ -7470,6 +7983,13 @@ async function processSpawnRequest(filePath: string, from: string): Promise<void
 
   const objective = typeof raw.objective === 'string' ? raw.objective.trim() : '';
   if (!objective) { fail('missing "objective"'); return; }
+  // Michael never covers a missing role with a temp: that is a HIRE, which the person approves (or Settings
+  // auto-approves), and the hire is a lasting agent from the marketplace. Temps run only when the person asked
+  // for them, or when main wrote the request for an inbound message.
+  if (from === ORCHESTRATOR_ASKER && raw.origin !== 'slack' && raw.origin !== 'inbound' && raw.humanAskedTemp !== true) {
+    fail('temps are only for when the human asks for them. A missing role is a HIRE: write hire-requests/<id>.json (professionalId from the ROLE ROSTER, or newRole when none fits) as HIRING says. Do not use a temp for this');
+    return;
+  }
 
   // One id, one temp, across every queue (0.5.6): the id names the temp's
   // folder, its branch and its mailbox, so an id that is live or was filed
@@ -7976,10 +8496,16 @@ function startEphemeralWorkerWatcher(): void {
   if (workerWatchTimer || !hive.enabled()) return;
   const dir = spawnRequestsDir();
   if (dir) { try { mkdirSync(dir, { recursive: true }); } catch { /* noop */ } }
-  workerWatchTimer = setInterval(() => { void ephemeralWorkerTick(); }, WORKER_TICK_MS);
+  const hdir = hireRequestsDir();
+  if (hdir) { try { mkdirSync(hdir, { recursive: true }); } catch { /* noop */ } }
+  const sdir = hive.root(); if (sdir) { try { mkdirSync(join(sdir, 'server-requests'), { recursive: true }); mkdirSync(join(sdir, 'plan-requests'), { recursive: true }); } catch { /* noop */ } }
+  if (!serverTimer) { serverTimer = setInterval(() => { void refreshServers(); void handleServerRequests().catch((e) => console.error('[servers] requests:', e)); }, 5000); }
+  workerWatchTimer = setInterval(() => { void ephemeralWorkerTick(); try { pollHireRequests(); } catch (e) { console.error('[hire] poll:', e); } try { pollPlanRequests(); } catch (e) { console.error('[plan] poll:', e); } }, WORKER_TICK_MS);
 }
 
+let serverTimer: ReturnType<typeof setInterval> | null = null;
 function stopEphemeralWorkerWatcher(): void {
+  if (serverTimer) { clearInterval(serverTimer); serverTimer = null; }
   if (workerWatchTimer) { clearInterval(workerWatchTimer); workerWatchTimer = null; }
 }
 

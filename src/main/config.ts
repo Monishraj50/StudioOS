@@ -335,6 +335,17 @@ export interface HarnessConfig {
   /** How many temps one lasting agent may have running at once (0.5.6). 0 means
    *  agents cannot start temps. The orchestrator is bound by the floor limit only. */
   maxTempsPerAgent?: number;
+  /** How Michael's hires (hire-requests/) are approved: 'ask' shows the "Michael
+   *  wants to hire ..." popup (default), 'auto' hires straight away with the
+   *  default hire engine/model below. Hires are lasting agents either way. */
+  hiringMode?: 'ask' | 'auto';
+  /** Michael's task assignments: 'auto' (default, unset counts as auto) delivers them; 'ask' holds each
+   *  until the person approves it. */
+  taskApprovalMode?: 'ask' | 'auto';
+  /** Engine + model a hire starts with (popup pre-selection, and what 'auto' uses).
+   *  Unset follows defaultCommand / defaultModel. */
+  hireDefaultProvider?: string;
+  hireDefaultModel?: string;
   /** Minutes an ephemeral worker may produce NO output before the reaper kills it
    *  — idle-based, never wall-clock, so an actively-working worker is never reaped.
    *  Default 20. */

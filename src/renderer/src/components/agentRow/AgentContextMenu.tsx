@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { useStore } from '@/store/store';
 import { useAgent } from '@/store/useAgent';
 import { disposeTerminal } from '../terminalPool';
+import { fireAgent } from '../fireAgent';
 
 type AgentControlSnapshot = NonNullable<Awaited<ReturnType<typeof window.cth.controlSnapshot>>>;
 
@@ -123,6 +124,7 @@ function AgentMenu({ target, handlers, onClose }: { target: Target; handlers: Ag
         <Item data="note" label={agent.note ? t('agentMenu.editNote') : t('agentMenu.addNote')} onClick={() => run(() => handlers.onEditNote!(agent.id))} />
       )}
       {!agent.isGod && <Rule />}
+      {!agent.isGod && <Item data="fire" danger label={t('agentMenu.fire', { defaultValue: 'Fire' })} onClick={() => run(() => fireAgent(agent))} />}
       {!agent.isGod && <Item data="archive" danger label={t('agentMenu.archive')} onClick={() => run(archive)} />}
     </div>,
     document.body

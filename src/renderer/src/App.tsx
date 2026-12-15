@@ -21,6 +21,9 @@ import { holdForRecords, releaseIfDoor } from '@/components/bootSplash';
 import { BootSplashGate } from '@/components/BootSplashGate';
 import { HivePicker } from '@/components/HivePicker';
 import { NewFloorPicker } from '@/components/NewFloorPicker';
+import { HireRequestHost } from '@/components/HireRequestHost';
+import { TaskApprovalHost } from '@/components/TaskApprovalHost';
+import { PlanReviewHost } from '@/components/PlanReviewHost';
 import { QuitWarningModal } from '@/components/QuitWarningModal';
 import { CompletionToast } from '@/realtime/CompletionToast';
 import { UpdateToast } from '@/components/UpdateToast';
@@ -649,6 +652,11 @@ export function App() {
 
       {/* 0.5.3, B21: the New Floor picker; the ask comes from the app menu. */}
       {newFloorOpen && <NewFloorPicker config={config} onClose={() => setNewFloorOpen(false)} />}
+
+      {/* Michael's hire requests: approval popup (or auto-hire per Settings). */}
+      {config?.onboardingComplete && <HireRequestHost />}
+      {config?.onboardingComplete && <TaskApprovalHost />}
+      {config?.onboardingComplete && <PlanReviewHost />}
     </div>
   );
 }

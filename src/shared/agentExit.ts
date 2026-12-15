@@ -30,6 +30,10 @@ export interface AgentExit {
  *  the agent is just as gone, and just as restartable, but it did not crash. */
 export function exitVerdict(exitCode: number | undefined, signal: number | undefined, printMode = false): ExitVerdict {
   const abnormal = (typeof signal === 'number' && signal !== 0) || (typeof exitCode === 'number' && exitCode !== 0);
+  // SIGTERM (143) or SIGINT (130), as a code or a signal, is something asking the agent to quit, and it
+  // quit cleanly: that is a stop, not a crash. The app's own stops never reach here; this is one from outside.
+  const politeStop = exitCode === 143 || exitCode === 130 || signal === 15 || signal === 2;
+  if (abnormal && politeStop) return printMode ? 'finished' : 'stopped';
   if (abnormal) return 'crashed';
   return printMode ? 'finished' : 'stopped';
 }

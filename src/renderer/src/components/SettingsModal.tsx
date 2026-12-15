@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { agentModels, type HarnessConfig } from '@/store/config';
+import { agentModels, inferAgentProvider, type AgentProvider, type HarnessConfig } from '@/store/config';
+import { HireEnginePicker, type HireEngine } from './HireEnginePicker';
 import { useStore } from '@/store/store';
 import { UpdatesSection } from './UpdatesSection';
 import { WorktreesPanel } from './WorktreesPanel';
@@ -211,12 +212,27 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
     setOrchSpawnOn(next);
     stage({ orchestratorMaySpawn: next } as Partial<HarnessConfig>);
   };
-  // Lasting agents have their own switch (god's call 1): default OFF, so `=== true`.
-  const [orchLastingOn, setOrchLastingOn] = useState<boolean>(cfgX.orchestratorMayAddLasting === true);
-  const toggleOrchLasting = async () => {
-    const next = !orchLastingOn;
-    setOrchLastingOn(next);
-    stage({ orchestratorMayAddLasting: next } as Partial<HarnessConfig>);
+  // Hiring: 'auto' (the default, unset counts as auto) or 'ask' (a popup); plus the engine/model every hire starts with.
+  const [hiringAuto, setHiringAuto] = useState<boolean>(cfgX.hiringMode !== 'ask');
+  const toggleHiringMode = () => {
+    const next = !hiringAuto;
+    setHiringAuto(next);
+    stage({ hiringMode: next ? 'auto' : 'ask' } as Partial<HarnessConfig>);
+  };
+  // Task approvals are separate from hiring: 'auto' (default) or 'ask'.
+  const [taskAuto, setTaskAuto] = useState<boolean>(cfgX.taskApprovalMode !== 'ask');
+  const toggleTaskMode = () => {
+    const next = !taskAuto;
+    setTaskAuto(next);
+    stage({ taskApprovalMode: next ? 'auto' : 'ask' } as Partial<HarnessConfig>);
+  };
+  const [hireEngine, setHireEngine] = useState<HireEngine>({
+    provider: (cfgX.hireDefaultProvider as AgentProvider | undefined) ?? inferAgentProvider(cfgX.defaultCommand ?? 'claude'),
+    model: cfgX.hireDefaultModel ?? cfgX.defaultModel
+  });
+  const saveHireEngine = (v: HireEngine): void => {
+    setHireEngine(v);
+    stage({ hireDefaultProvider: v.provider, hireDefaultModel: v.model ?? '' } as Partial<HarnessConfig>);
   };
   const [defaultModelSel, setDefaultModelSel] = useState<string>(cfgX.defaultModel ?? 'claude-opus-5-5');
   const saveDefaultModel = (id: string): void => {
@@ -931,21 +947,45 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
 
                       <div style={{ height: 1, background: 'var(--cth-ink-300)', margin: '12px 0' }} />
 
-                      {/* Lasting agents: their own switch, off until the person turns it on. */}
+                      {/* Hiring: Michael's hires are lasting agents. 'ask' shows the approval popup. */}
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <span style={{ fontSize: 13, lineHeight: '20px', color: 'var(--cth-ink-900)' }}>
-                              {t('settings.autonomy.lasting', { god: godName })}
+                              {`Approve ${godName}'s hires`}
                             </span>
                             <span style={{ fontSize: 12, lineHeight: '16px', color: 'var(--cth-ink-500)' }}>
-                              {orchLastingOn ? t('settings.autonomy.lastingOn', { god: godName }) : t('settings.autonomy.lastingOff', { god: godName })}
+                              {hiringAuto
+                                ? `${godName} hires straight away, with no approval popup, using the default engine below. Hired agents stay until you delete them.`
+                                : `A popup asks you first, and you pick the model. Hired agents stay until you delete them.`}
                             </span>
                           </div>
-                          <PixelButton variant={orchLastingOn ? 'primary' : 'secondary'} size="sm" onClick={toggleOrchLasting}>
-                            {orchLastingOn ? t('settings.autonomy.lastingYes', { god: godName }) : t('settings.autonomy.lastingNo')}
+                          <PixelButton variant={hiringAuto ? 'secondary' : 'primary'} size="sm" onClick={toggleHiringMode}>
+                            {hiringAuto ? 'auto-approve' : 'ask me first'}
                           </PixelButton>
                         </div>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 8 }}>
+                          <span style={{ fontSize: 12, color: 'var(--cth-ink-500)' }}>Default engine and model for hires</span>
+                          <HireEnginePicker value={hireEngine} onChange={saveHireEngine} />
+                        </div>
+                      </div>
+
+                      <div style={{ height: 1, background: 'var(--cth-ink-300)' }} />
+
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                          <span style={{ fontSize: 13, lineHeight: '20px', color: 'var(--cth-ink-900)' }}>
+                            {`Approve ${godName}'s tasks`}
+                          </span>
+                          <span style={{ fontSize: 12, lineHeight: '16px', color: 'var(--cth-ink-500)' }}>
+                            {taskAuto
+                              ? `${godName} hands tasks to agents straight away, with no approval.`
+                              : `Each task ${godName} gives an agent waits for your approval, in a popup and in Ask Me.`}
+                          </span>
+                        </div>
+                        <PixelButton variant={taskAuto ? 'secondary' : 'primary'} size="sm" onClick={toggleTaskMode}>
+                          {taskAuto ? 'auto-approve' : 'ask me first'}
+                        </PixelButton>
                       </div>
 
                       <div style={{ height: 1, background: 'var(--cth-ink-300)' }} />

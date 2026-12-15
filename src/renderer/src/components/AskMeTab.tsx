@@ -3,6 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { PixelButton } from './PixelButton';
 import { PixelBadge } from './PixelBadge';
 import { useStore } from '@/store/store';
+import { hireQueue, usePendingHires } from '@/store/hireQueue';
+import { taskQueue, usePendingTasks } from '@/store/taskQueue';
+import { planQueue, usePendingPlans } from '@/store/planQueue';
+import { useNeedsYou } from '@/store/needsYou';
 import { type HiveTask, type HumanQA, openQuestion, waitsOnHuman } from './TasksKanban';
 import { compareByNewestAsk } from './askMeOrder';
 import { saveAnswer, saveDismissal, sendAnswerNotice, withDismissal } from './askMeActions';
@@ -29,7 +33,7 @@ import { useRtl } from '@/i18n/useDirection';
  *      work continues — no separate HumanQuestion.md side-channel anymore.
  */
 
-const POLL_MS = 5000;
+const POLL_MS = 2000;
 
 function parse(raw: unknown): HiveTask[] {
   const list = (raw && typeof raw === 'object' && Array.isArray((raw as { tasks?: unknown }).tasks))
@@ -111,6 +115,10 @@ export function AskMeTab() {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- asksKey stands for tasks
   }, [asksKey, notSent]);
   const cards = withClosedAsks(waiting, notSent);
+  const hires = usePendingHires();
+  const taskAsks = usePendingTasks();
+  const plans = usePendingPlans();
+  const waitingAgents = useNeedsYou();
 
   /**
    * An answer or a dismissal changes ONE humanQA entry, in main, on the card as
@@ -183,7 +191,43 @@ export function AskMeTab() {
     // memory viewer uses. Pixelify Sans (font-ui) is too chunky for prose like
     // questions and answers. Display/badge bits keep their explicit faces.
     <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: 'var(--cth-paper-200)', padding: 10, display: 'flex', flexDirection: 'column', gap: 10, fontFamily: 'var(--cth-font-mono)' }}>
-      {cards.length === 0 && (
+      {hires.map((h) => (
+        <div key={h.id} data-hire-request style={{ padding: 10, background: 'var(--cth-lemon-light, #fdf3cf)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)', display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div style={{ flex: 1, minWidth: 0, fontSize: 12, color: 'var(--cth-ink-900)' }}>
+            <strong>{h.kind === 'new-role' ? `Michael wants to create a new agent: ${h.roleName}` : `Michael wants to hire ${h.roleName}`}</strong>
+            <div style={{ color: 'var(--cth-ink-700)' }}>{h.reason}</div>
+          </div>
+          <PixelButton variant="primary" size="sm" onClick={() => hireQueue.show(h.id)}>Review</PixelButton>
+        </div>
+      ))}
+      {waitingAgents.map((n) => (
+        <div key={`needs-${n.agentId}`} data-needs-you style={{ padding: 10, background: 'var(--cth-coral-light, #fde2dc)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)', display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div style={{ flex: 1, minWidth: 0, fontSize: 12, color: 'var(--cth-ink-900)' }}>
+            <strong>{n.kind === 'permission' ? `${n.name} needs your permission` : `${n.name} is asking you a question`}</strong>
+            <div style={{ color: 'var(--cth-ink-700)' }}>{n.text}</div>
+          </div>
+          <PixelButton variant="primary" size="sm" onClick={() => { const st = useStore.getState(); st.select(n.agentId); st.requestCommandCenterTab('terminal'); }}>Open terminal</PixelButton>
+        </div>
+      ))}
+      {plans.map((p) => (
+        <div key={p.id} data-plan-review style={{ padding: 10, background: 'var(--cth-lemon-light, #fdf3cf)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)', display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div style={{ flex: 1, minWidth: 0, fontSize: 12, color: 'var(--cth-ink-900)' }}>
+            <strong>{p.questions.length ? `Michael's plan has ${p.questions.length} question${p.questions.length > 1 ? 's' : ''} for you` : `Michael's plan is ready for approval`}</strong>
+            <div style={{ color: 'var(--cth-ink-700)' }}>{p.title} · {p.tasks.length} task{p.tasks.length === 1 ? '' : 's'}</div>
+          </div>
+          <PixelButton variant="primary" size="sm" onClick={() => planQueue.show(p.id)}>Review</PixelButton>
+        </div>
+      ))}
+      {taskAsks.map((t) => (
+        <div key={t.id} data-task-approval style={{ padding: 10, background: 'var(--cth-lemon-light, #fdf3cf)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)', display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div style={{ flex: 1, minWidth: 0, fontSize: 12, color: 'var(--cth-ink-900)' }}>
+            <strong>{`Michael wants to give ${t.toName} a task`}</strong>
+            <div style={{ color: 'var(--cth-ink-700)' }}>{t.subject}</div>
+          </div>
+          <PixelButton variant="primary" size="sm" onClick={() => taskQueue.show(t.id)}>Review</PixelButton>
+        </div>
+      ))}
+      {cards.length === 0 && hires.length === 0 && taskAsks.length === 0 && plans.length === 0 && waitingAgents.length === 0 && (
         <div style={{ textAlign: 'center', padding: '24px 12px', color: 'var(--cth-ink-500)', fontSize: 12 }}>
           {translate('askMe.emptyTitle')}<br />
           <span style={{ fontSize: 11, color: 'var(--cth-ink-300)' }}>

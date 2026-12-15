@@ -38,6 +38,7 @@ import { acquireTerminal, resetTerminal, isTerminalAutomationSafe, terminalAutom
 import { TURN_END_READING_MS, compactAwaited, decideContextTrigger } from '../../../shared/contextTriggerDecide';
 import { canDeliverToAgent, canSendNowMidTurn, deliverWithAcknowledgement, promptSeenSince, STUCK_MAX_AUTO_PRESSES, checkPrecondition, FORCE_COMPACT_CARRY_ON, forceCompactDue, statusAfterDelivery, statusWhenBreakerClears, stuckHeadAction, stuckHeadsReleasedBy } from './queueDelivery';
 import { forgetExitedTerminals } from '../../../shared/openQuestion';
+import { needsYou } from '../store/needsYou';
 import { openQuestions } from '@/store/openQuestions';
 import { OFFICE_CAST, DEFAULT_CHARACTER } from '@/scene/office/castRoster';
 import { terminalWorkOrderPrompt } from '../../../shared/terminalWorkOrder';
@@ -462,6 +463,11 @@ export function useHive(config: HarnessConfig | null): void {
       }
       useStore.getState().syncDescriptionsFromRoles(roles);
       const { agents, archivedAgents } = useStore.getState();
+      // An agent the person archived or fired while it slept was archived on the floor only, so the hive still
+      // listed it and the orchestrator kept giving it work. Make the hive agree.
+      for (const a of archivedAgents) {
+        if (!a.isGod && reg.agents?.[a.id] && !reg.agents[a.id].archived) void window.cth.hiveSetArchived(a.id, true);
+      }
       for (const a of [...agents, ...archivedAgents]) {
         const next = preferredAgentRole(a.description, roles[a.id], !!a.isGod);
         if (isDurableRole(next) && next !== roles[a.id]) {
@@ -509,7 +515,36 @@ export function useHive(config: HarnessConfig | null): void {
         () => ({ answered: false, ids: [] as string[] })
       );
       if (godRunning(listing, GOD_PTY) === 'yes') { // already running — keep restored entry
-        if (!cancelled) useStore.getState().setGodStatus('ready');
+        if (cancelled) return;
+        // His pty is alive but the store may hold no row for him (a reopened
+        // floor, a cleared store): then the floor shows no Michael at all.
+        // Give him a row back without touching his session.
+        if (!useStore.getState().agents.some((a) => a.id === GOD_ID)) {
+          const reg0 = await window.cth.hiveRegistry().catch(() => null);
+          if (cancelled) return;
+          const provider0 = config.godProvider ?? 'claude';
+          useStore.getState().addAgent({
+            id: GOD_ID,
+            name: resolveGodName(reg0?.agents?.[GOD_ID]?.name),
+            character: 'michael',
+            accent: 'lemon',
+            description: 'Runs the office, sorts requests, and asks you only about critical calls.',
+            project: 'hive',
+            tmuxTarget: '',
+            cwd: config.harnessHome!,
+            status: 'idle',
+            action: '',
+            progress: 0,
+            currentStation: 'desk',
+            ptyId: GOD_PTY,
+            command: '',
+            provider: provider0,
+            model: config.godModel,
+            isGod: true,
+            recentTextTs: Date.now()
+          }, { keepSelection: useStore.getState().selectedId !== null });
+        }
+        useStore.getState().setGodStatus('ready');
         return;
       }
       // Dev switch (main: `--no-god`): a UI check must not spend money on an
@@ -653,6 +688,9 @@ export function useHive(config: HarnessConfig | null): void {
       if (e.event === 'PostCompact' || e.event === 'SessionStart') delete compactTypedAt.current[e.agentId];
       // Hook events are the authoritative status source for real agents (the
       // pty-stream parser only refines the on-floor action/station).
+      // Ask Me: an open question menu or a permission ask is listed there until the agent moves on.
+      if (question === 'open') needsYou.set({ agentId: e.agentId, name: self.name, kind: 'question', text: e.tool === 'AskUserQuestion' ? 'A question is waiting for your answer in its terminal.' : `It is waiting on you in its terminal (${e.tool ?? 'a menu'}).`, at: Date.now() });
+      else if (question === 'close' || ['PreToolUse', 'PostToolUse', 'UserPromptSubmit', 'Stop', 'SessionStart'].includes(e.event)) needsYou.clear(e.agentId);
       if (question === 'open') {
         // A menu is on screen and waiting for a person. Not `working`: the
         // quiescence fallback would turn the menu's silence into `idle`, and
@@ -726,6 +764,7 @@ export function useHive(config: HarnessConfig | null): void {
           || msg.includes('confirm')
           || msg.includes('needs your');
         if (needsHuman && !idleWaiting) {
+          needsYou.set({ agentId: e.agentId, name: self.name, kind: 'permission', text: e.message || 'It needs your permission in its terminal.', at: Date.now() });
           // Only the god agent escalates to the human; sub-agents are autonomous
           // and read as "waiting" (parked on god, not on you).
           updateAgent(e.agentId, { status: self.isGod ? 'blocked' : 'waiting' });
@@ -1480,7 +1519,14 @@ export function useHive(config: HarnessConfig | null): void {
       const character =
         castMember(rec.character?.trim().toLowerCase()) ??
         castMember((rec.name || rec.id).toLowerCase()) ??
-        DEFAULT_CHARACTER;
+        (() => {
+          // No look asked for: pick one at random, preferring a face nobody wears yet.
+          const worn = useStore.getState().agents.map((a) => a.character);
+          const pool = OFFICE_CAST.filter((m) => m.name !== 'michael');
+          const fresh = pool.filter((m) => !worn.includes(m.name));
+          const from = fresh.length ? fresh : pool;
+          return from[Math.floor(Math.random() * from.length)]?.name ?? DEFAULT_CHARACTER;
+        })();
       // Accent is otherwise hashed from the worker id, which is stable but not
       // choosable. An unrecognised accent keeps the hash.
       const askedAccent = SPAWN_ACCENTS.find((a) => a === rec.accent?.trim().toLowerCase());

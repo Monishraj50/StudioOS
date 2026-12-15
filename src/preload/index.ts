@@ -309,6 +309,10 @@ export interface HarnessConfig {
    *  src/main/config.ts; written by the orchestrator's Budget & breaker tab. */
   maxConcurrentWorkers?: number;
   maxTempsPerAgent?: number;
+  hiringMode?: 'ask' | 'auto';
+  taskApprovalMode?: 'ask' | 'auto';
+  hireDefaultProvider?: import('../shared/agentProvider').AgentProvider;
+  hireDefaultModel?: string;
   defaultCommand: string;
   defaultModel?: string;
   /** Which provider+model powers the GOD orchestrator ("Michael"). Default
@@ -1047,6 +1051,7 @@ const api = {
    *  Backs ⌘-click on a terminal path we have no viewer for. Reveals only — main
    *  never launches a file's default application, because the path came from
    *  agent output. */
+  pathsExist: (paths: string[]): Promise<boolean[]> => ipcRenderer.invoke('fs:pathsExist', paths),
   revealPath: (p: string): Promise<{ ok: boolean; error?: string }> =>
     ipcRenderer.invoke('fs:revealPath', p),
 
@@ -1482,6 +1487,35 @@ const api = {
   newFloor: (): Promise<{ ok: boolean }> => ipcRenderer.invoke('window:newFloor'),
   /** Main asks this window to show the New Floor picker (the File menu item,
    *  Cmd/Ctrl+Shift+N, or newFloor above). */
+  /** Michael's hire requests (see main/index.ts "hire requests"). */
+  hireListPending: (): Promise<unknown[]> => ipcRenderer.invoke('hire:listPending'),
+  hireResolve: (id: string, result: { approved: boolean; agentId?: string; agentName?: string; engine?: string; error?: string }): Promise<{ ok: boolean }> =>
+    ipcRenderer.invoke('hire:resolve', id, result),
+  onHirePending: (cb: (req: unknown) => void): (() => void) => {
+    const listener = (_e: unknown, req: unknown) => cb(req);
+    ipcRenderer.on('hire:pending', listener);
+    return () => ipcRenderer.removeListener('hire:pending', listener);
+  },
+  taskApprovalList: (): Promise<unknown[]> => ipcRenderer.invoke('taskApproval:list'),
+  taskApprovalResolve: (id: string, approved: boolean): Promise<{ ok: boolean }> => ipcRenderer.invoke('taskApproval:resolve', id, approved),
+  onTaskApprovalPending: (cb: (req: unknown) => void): (() => void) => {
+    const listener = (_e: unknown, req: unknown) => cb(req);
+    ipcRenderer.on('taskApproval:pending', listener);
+    return () => ipcRenderer.removeListener('taskApproval:pending', listener);
+  },
+  agentFired: (id: string): Promise<{ ok: boolean }> => ipcRenderer.invoke('agent:fired', id),
+  planList: (): Promise<unknown[]> => ipcRenderer.invoke('plan:list'),
+  planResolve: (id: string, result: { approved: boolean; answers: string[]; changes: string }): Promise<{ ok: boolean }> => ipcRenderer.invoke('plan:resolve', id, result),
+  onPlanPending: (cb: (plan: unknown) => void): (() => void) => {
+    const listener = (_e: unknown, p: unknown) => cb(p);
+    ipcRenderer.on('plan:pending', listener);
+    return () => ipcRenderer.removeListener('plan:pending', listener);
+  },
+  serversList: (): Promise<{ pid: number; port: number; url: string; cwd: string; process: string }[]> => ipcRenderer.invoke('servers:list'),
+  serversOpen: (port: number): Promise<{ ok: boolean }> => ipcRenderer.invoke('servers:open', port),
+  serversStop: (pid: number): Promise<{ ok: boolean }> => ipcRenderer.invoke('servers:stop', pid),
+  godOutputGet: (): Promise<{ url?: string; title?: string; summary: string; at?: string } | null> => ipcRenderer.invoke('godOutput:get'),
+  godOutputList: (): Promise<{ url?: string; title?: string; summary: string; at?: string }[]> => ipcRenderer.invoke('godOutput:list'),
   onFloorPickerOpen: (cb: () => void): (() => void) => {
     const listener = () => cb();
     ipcRenderer.on('floor:pickerOpen', listener);

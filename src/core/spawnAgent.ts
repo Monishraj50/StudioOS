@@ -14,6 +14,7 @@ import { join, resolve, sep, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { resolveCommand as resolveCliCommand } from '../main/shellEnv';
 import { releaseClaudeSession } from '../main/claudeSessionRelease';
+import { execFileSync } from 'node:child_process';
 import { effectiveMcp, enabledCustomMcp, sanitizeAgentMcp } from '../shared/agentMcp';
 import { skillsOffFor, skillsOffSupported } from '../shared/agentSkills';
 import { skillRootsFor, skillsOffNamesOnDisk } from '../main/skillsOff';
@@ -574,8 +575,32 @@ export function createSpawnAgent<O extends PtyOwner>(d: SpawnDeps<O>): (opts: Ag
           // agent process may still be exiting, or the session was sent to the
           // background; free it first (claudeSessionRelease.ts).
           const claudeDir = opts.env?.CLAUDE_CONFIG_DIR || process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
-          const released = await releaseClaudeSession(sid, claudeDir, resolveCliCommand(opts.command || 'claude'));
-          if (released.length > 0) console.warn(`[resume] ${opts.hive.id}: freed session ${sid}: ${released.join(', ')}`);
+          const selfId = opts.hive.id;
+          const mayStop = (pid: number): string | null => {
+            // The holder's ancestry: the old process of THIS agent (ours, under its own terminal) or an orphan
+            // a killed run left (parent 1) may be stopped. Anything else is someone else's session.
+            const chain: number[] = [pid];
+            for (let p = pid, i = 0; i < 30; i++) {
+              let pp = 0;
+              try { pp = Number(execFileSync('ps', ['-o', 'ppid=', '-p', String(p)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()) || 0; } catch { break; }
+              if (pp <= 0) break;
+              chain.push(pp);
+              if (pp === 1) break;
+              p = pp;
+            }
+            if (!chain.includes(process.pid)) return chain[1] === 1 ? null : 'a Claude session outside this app';
+            for (const t of ptyManager.list()) {
+              if (!chain.includes(t.pid)) continue;
+              const owner = ptyToAgent.get(t.id);
+              if (owner && owner !== selfId) return `it is the live session of ${owner}`;
+            }
+            return null;
+          };
+          const released = await releaseClaudeSession(sid, claudeDir, resolveCliCommand(opts.command || 'claude'), 3000, mayStop);
+          if (released.length > 0) {
+            console.warn(`[resume] ${selfId}: freed session ${sid}: ${released.join(', ')}`);
+            try { hive.appendLog({ kind: 'session-release', agentId: selfId, session: sid, did: released }); } catch { /* diagnostic only */ }
+          }
         } else {
           // A session was on record and none of it is on disk. We start FRESH rather
           // than launch a broken `--resume`, and that is never silent: it used to be

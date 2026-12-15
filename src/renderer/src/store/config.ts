@@ -166,6 +166,12 @@ export interface HarnessConfig {
    *  src/main/config.ts; edited on the orchestrator's Budget & breaker tab. */
   maxConcurrentWorkers?: number;
   maxTempsPerAgent?: number;
+  /** 'ask' (default): popup before Michael's hire; 'auto': hire straight away. */
+  hiringMode?: 'ask' | 'auto';
+  /** 'auto' (default): Michael's task assignments go straight out; 'ask': each waits for your approval. */
+  taskApprovalMode?: 'ask' | 'auto';
+  hireDefaultProvider?: AgentProvider;
+  hireDefaultModel?: string;
   circuitBreaker?: CircuitBreakerConfig;
   /** Enterprise Knowledge Graph (multimodal context for agents). Default OFF. */
   knowledgeGraph?: KnowledgeGraphConfig;

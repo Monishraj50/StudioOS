@@ -99,7 +99,10 @@ export async function releaseClaudeSession(
   sessionId: string,
   claudeDir: string,
   claudeExe: string,
-  waitMs = 3000
+  waitMs = 3000,
+  /** Says why a holder must NOT be stopped (null = it may). A session id recorded against the wrong
+   *  agent used to make this stop a DIFFERENT live agent, or a Claude session outside the app. */
+  mayStop?: (pid: number) => string | null
 ): Promise<string[]> {
   const done: string[] = [];
   for (const h of findSessionHolders(sessionId, claudeDir)) {
@@ -111,6 +114,8 @@ export async function releaseClaudeSession(
     const pid = h.pid;
     if (!pid || !alive(pid)) continue;
     if (!(await sameProcess(pid, h.procStart))) { done.push(`skip ${pid} (not verifiable)`); continue; }
+    const veto = mayStop ? mayStop(pid) : null;
+    if (veto) { done.push(`skip ${pid} (${veto})`); continue; }
     try { process.kill(pid, 'SIGTERM'); } catch { /* gone */ }
     const until = Date.now() + waitMs;
     while (alive(pid) && Date.now() < until) await sleep(100);

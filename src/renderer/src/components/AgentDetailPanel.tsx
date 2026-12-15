@@ -7,7 +7,7 @@ import { SpritePortrait } from './SpritePortrait';
 import { PtyTerminalView } from './PtyTerminalView';
 import { terminalInstanceKey } from './terminalRecovery';
 import { MessageQueueComposer } from './MessageQueueComposer';
-import { disposeTerminal } from './terminalPool';
+import { fireAgent } from './fireAgent';
 import { SidebarTabs } from './SidebarTabs';
 import { HistoryView } from './HistoryView';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -78,7 +78,6 @@ export function AgentDetailPanel({ agent }: AgentDetailPanelProps) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const archiveAgent = useStore(s => s.archiveAgent);
   const updateAgent = useStore(s => s.updateAgent);
   const renameAgent = useStore(s => s.renameAgent);
   const setFullscreen = useStore(s => s.setFullscreen);
@@ -120,12 +119,12 @@ export function AgentDetailPanel({ agent }: AgentDetailPanelProps) {
     }
   };
 
-  const onKill = async () => {
+  // Close all chats: queue a /clear, the same as typing it. The agent stays on the floor and stays active; only
+  // its conversation is wiped, once it is idle.
+  const onCloseChats = () => {
     if (!agent.ptyId) return;
-    if (!confirm(t('agentDetail.killConfirm', { name: agent.name }))) return;
-    await window.cth.killPty(agent.ptyId);
-    disposeTerminal(agent.ptyId);
-    archiveAgent(agent.id);
+    if (!confirm(`Close all chats with ${agent.name}? Its conversation is cleared. ${agent.name} stays on the team and active.`)) return;
+    useStore.getState().enqueueMessage(agent.id, '/clear', { person: true });
   };
 
   return (
@@ -220,8 +219,13 @@ export function AgentDetailPanel({ agent }: AgentDetailPanelProps) {
           </span>
         </PixelButton>
         {isReal && (
-          <PixelButton variant="destructive" size="sm" onClick={onKill}>
-            <Icon name="x" />
+          <PixelButton variant="secondary" size="sm" title="Close all chats: clears this agent's conversation, and it stays active" onClick={onCloseChats}>
+            <Icon name="clear" />{compactHeader ? '' : ' Clear'}
+          </PixelButton>
+        )}
+        {!agent.isGod && (
+          <PixelButton variant="destructive" size="sm" title="Fire: switches this agent off and takes it off the team" onClick={() => void fireAgent(agent)}>
+            <Icon name="power" />{compactHeader ? '' : ' Fire'}
           </PixelButton>
         )}
       </div>

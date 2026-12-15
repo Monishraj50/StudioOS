@@ -133,6 +133,7 @@
     "rename": "Rename",
     "addNote": "Add note",
     "editNote": "Edit note",
+    "fire": "Fire",
     "archive": "Archive"
   },
   "agentRow": {
@@ -757,6 +758,7 @@
       "floor": "monitor",
       "tasks": "tasks",
       "human": "ask me",
+      "outputs": "outputs",
       "triggers": "triggers",
       "history": "history",
       "memory": "memory",

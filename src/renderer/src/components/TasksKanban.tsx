@@ -96,7 +96,7 @@ const COLUMNS: { key: Status; labelKey: string; accent: string }[] = [
   { key: 'done',    labelKey: 'kanban.colDone',    accent: 'var(--cth-mint)' }
 ];
 
-const POLL_MS = 5000;
+const POLL_MS = 1000;
 
 /** Deterministic fallback id derived from a task's content (djb2 → base36).
  *  Used for tasks lacking a valid string id so re-parsing tasks.json on every
@@ -200,8 +200,16 @@ export function TasksKanban() {
   const openTaskDetail = useStore((s) => s.openTaskDetail);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const refresh = useCallback(async () => {
-    try { setTasks(parseTasks(await window.cth.hiveTasks())); } catch { /* keep last good */ }
+  // The board polls once a second but only re-reads when tasks.json's stamp moved,
+  // so cards appear and move as the agents write them. `force` skips the stamp.
+  const stamp = useRef('');
+  const refresh = useCallback(async (force = false) => {
+    try {
+      const r = await window.cth.hiveTasksSince(force === true ? '' : stamp.current);
+      if (r.tasks === undefined) return;
+      stamp.current = r.stamp;
+      setTasks(parseTasks(r.tasks));
+    } catch { /* keep last good */ }
   }, []);
 
   // Dismiss a card off the board (human-initiated). The kanban is otherwise the
@@ -212,7 +220,7 @@ export function TasksKanban() {
     setTasks((prev) => prev.filter((t) => t.id !== id)); // optimistic
     try {
       const result = await window.cth.hiveDeleteTask(id);
-      if (!result.ok) void refresh();
+      if (!result.ok) void refresh(true);
     } catch { /* keep last good; the next poll re-syncs from disk */ }
   }, [refresh]);
 

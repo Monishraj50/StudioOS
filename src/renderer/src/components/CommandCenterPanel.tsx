@@ -1,3 +1,4 @@
+import { MichaelBand } from './MichaelBand';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PixelPanel } from './PixelPanel';
@@ -8,6 +9,7 @@ import { PtyTerminalView } from './PtyTerminalView';
 import { MessageQueueComposer } from './MessageQueueComposer';
 import { TasksKanban } from './TasksKanban';
 import { AskMeTab } from './AskMeTab';
+import { OutputsTab } from './OutputsTab';
 import { TriggersTab } from './triggers/TriggersTab';
 import { TriggerHistoryTab } from './triggers/TriggerHistoryTab';
 import { WorkersTab } from './WorkersTab';
@@ -31,6 +33,17 @@ import { useRtl } from '@/i18n/useDirection';
 import { CommandField } from './CommandField';
 import { planAgentRestart } from '@shared/agentRestart';
 import { applyFloorDelivery } from './floorDelivery';
+import { usePendingPlans } from '@/store/planQueue';
+import { usePendingTasks } from '@/store/taskQueue';
+import { usePendingHires } from '@/store/hireQueue';
+import { useNeedsYou } from '@/store/needsYou';
+
+/** How many things wait on the person in Ask Me (plans, hires, task approvals, agents waiting in a terminal). */
+function AskMeBadge() {
+  const n = usePendingPlans().length + usePendingHires().length + usePendingTasks().length + useNeedsYou().length;
+  if (!n) return null;
+  return <span style={{ marginLeft: 2, minWidth: 16, padding: '0 4px', borderRadius: 8, background: 'var(--cth-coral, #e5674f)', color: '#fff', fontSize: 11, lineHeight: '16px', textAlign: 'center' }}>{n}</span>;
+}
 
 /** Michael's control surface. Shown instead of the plain terminal/files panel
  *  when the god agent is selected: terminal + queue, the floor roster (with
@@ -41,7 +54,7 @@ import { applyFloorDelivery } from './floorDelivery';
 // the old Schedules tab: schedules are now one of four trigger types, and the
 // whole surface lives in ./triggers (see src/shared/triggers.ts for the contract).
 type CCTab = 'terminal' | 'floor' | 'tasks' | 'human' | 'triggers' | 'trigger-history'
-  | 'memory' | 'graph' | 'activity' | 'skills' | 'workers';
+  | 'memory' | 'graph' | 'activity' | 'skills' | 'workers' | 'outputs';
 
 /** A GitHub issue as returned by `window.cth.githubIssues` (labels/assignees flattened). */
 interface GHIssue {
@@ -59,15 +72,16 @@ interface GHIssue {
  *  triggers) rejoin too. Activity/skills/workers stay behind
  *  PHASE1_SIMPLE_MODE until their own phase (9). */
 const PHASE1_VISIBLE_TABS: readonly CCTab[] = [
-  'terminal', 'floor', 'tasks', 'human', 'triggers', 'trigger-history', 'memory', 'graph'
+  'terminal', 'floor', 'tasks', 'human', 'outputs', 'triggers', 'trigger-history', 'memory', 'graph'
 ];
 
 /** Canonical tab order. Not every entry is always shown — see `visibleTabs`. */
 const TABS: { key: CCTab; labelKey: string; icon: Parameters<typeof Icon>[0]['name'] }[] = [
-  { key: 'terminal', labelKey: 'commandCenter.tabs.terminal', icon: 'terminal' },
   { key: 'floor', labelKey: 'commandCenter.tabs.floor', icon: 'mcp' },
+  { key: 'terminal', labelKey: 'commandCenter.tabs.terminal', icon: 'terminal' },
   { key: 'tasks', labelKey: 'commandCenter.tabs.tasks', icon: 'check' },
   { key: 'human', labelKey: 'commandCenter.tabs.human', icon: 'bell' },
+  { key: 'outputs', labelKey: 'commandCenter.tabs.outputs', icon: 'ledger' },
   { key: 'triggers', labelKey: 'commandCenter.tabs.triggers', icon: 'clock' },
   { key: 'trigger-history', labelKey: 'commandCenter.tabs.history', icon: 'ledger' },
   { key: 'memory', labelKey: 'commandCenter.tabs.memory', icon: 'sparkle' },
@@ -83,7 +97,7 @@ const TABS: { key: CCTab; labelKey: string; icon: Parameters<typeof Icon>[0]['na
  *  cols/rows and corrupt the display. */
 export function CommandCenterPanel({ agent, fullscreen = false }: { agent: Agent; fullscreen?: boolean }) {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<CCTab>('terminal');
+  const [tab, setTab] = useState<CCTab>('floor');
   // The trigger-history ledger has nothing to say until an outside party can
   // reach us, so its tab appears only once an org key or a webhook exists. This
   // is the first config-gated tab in the panel: TABS stays the canonical order
@@ -93,8 +107,8 @@ export function CommandCenterPanel({ agent, fullscreen = false }: { agent: Agent
   const showHistory = useStore(triggerHistoryVisible);
   // Never leave the panel parked on a tab that has just been hidden.
   useEffect(() => {
-    if (!showHistory && tab === 'trigger-history') setTab('terminal');
-    if (PHASE1_SIMPLE_MODE && !PHASE1_VISIBLE_TABS.includes(tab)) setTab('terminal');
+    if (!showHistory && tab === 'trigger-history') setTab('floor');
+    if (PHASE1_SIMPLE_MODE && !PHASE1_VISIBLE_TABS.includes(tab)) setTab('floor');
   }, [showHistory, tab]);
   const visibleTabs = TABS.filter((t) => {
     if (t.key === 'trigger-history' && !showHistory) return false;
@@ -258,6 +272,8 @@ export function CommandCenterPanel({ agent, fullscreen = false }: { agent: Agent
         </div>
       </div>
 
+      <MichaelBand onOpenQuestions={() => setTab('human')} />
+
       {/* Tab bar — ONE row, tabs at their natural width, scrolling only if the
           panel is genuinely too narrow for all of them.
 
@@ -316,7 +332,7 @@ export function CommandCenterPanel({ agent, fullscreen = false }: { agent: Agent
               fontFamily: 'var(--cth-font-ui)', fontSize: 13
             }}
           >
-            <Icon name={tabDef.icon} /> {t(tabDef.labelKey)}
+            <Icon name={tabDef.icon} /> {t(tabDef.labelKey)}{tabDef.key === 'human' && <AskMeBadge />}
           </button>
         ))}
       </div>
@@ -355,6 +371,7 @@ export function CommandCenterPanel({ agent, fullscreen = false }: { agent: Agent
         {tab === 'floor' && <FloorTab seed={dispatchSeed} />}
         {tab === 'tasks' && <TasksKanban />}
         {tab === 'human' && <AskMeTab />}
+        {tab === 'outputs' && <OutputsTab />}
         {tab === 'triggers' && <TriggersTab />}
         {tab === 'trigger-history' && <TriggerHistoryTab />}
         {tab === 'memory' && (

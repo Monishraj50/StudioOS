@@ -7,7 +7,7 @@ export type IconName =
   | 'gear' | 'plus' | 'x' | 'check' | 'arrow-right' | 'pause' | 'play'
   | 'bell' | 'folder' | 'terminal' | 'code' | 'web' | 'mcp' | 'sparkle'
   | 'expand' | 'minimize' | 'clock' | 'mic' | 'ledger' | 'info' | 'sidebar'
-  | 'image' | 'edit' | 'git';
+  | 'image' | 'edit' | 'git' | 'power' | 'clear';
 
 interface IconDef {
   ink: string;     // primary color path d
@@ -50,6 +50,16 @@ const paths: Record<IconName, IconDef> = {
   edit: {
     accentColor: 'var(--cth-lilac)',
     ink:   'M13 1h2v1h-2zM1 2h10v1h-10zM12 2h2v1h-2zM1 3h1v1h-1zM11 3h2v1h-2zM1 4h1v1h-1zM10 4h2v1h-2zM1 5h1v1h-1zM9 5h2v1h-2zM1 6h1v1h-1zM3 6h5v1h-5zM9 6h1v1h-1zM1 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM3 9h5v1h-5zM10 9h1v1h-1zM1 10h1v1h-1zM10 10h1v1h-1zM1 11h1v1h-1zM10 11h1v1h-1zM1 12h1v1h-1zM3 12h5v1h-5zM10 12h1v1h-1zM1 13h1v1h-1zM10 13h1v1h-1zM1 14h1v1h-1zM10 14h1v1h-1zM1 15h10v1h-10z'
+  },
+  // Eraser: a slanted block above a ground line. "Wipe this agent's chat".
+  clear: {
+    accentColor: 'var(--cth-lemon)',
+    ink:   'M11 2h4v1h-4zM10 3h4v1h-4zM9 4h4v1h-4zM8 5h4v1h-4zM7 6h4v1h-4zM6 7h4v1h-4zM5 8h4v1h-4zM4 9h4v1h-4zM2 12h12v1H2z'
+  },
+  // Power symbol: a ring open at the top with a bar through the gap. "Switch this agent off".
+  power: {
+    accentColor: 'var(--cth-coral)',
+    ink:   'M7 1h2v7H7zM3 3h3v2H3zM10 3h3v2h-3zM2 5h2v6H2zM12 5h2v6h-2zM3 11h2v2H3zM11 11h2v2h-2zM5 13h6v2H5z'
   },
   pause: {
     accentColor: 'var(--cth-lemon)',
