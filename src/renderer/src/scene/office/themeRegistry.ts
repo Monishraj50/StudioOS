@@ -21,6 +21,9 @@ import a5FloorsWallsUrl from '@/assets/tilesets/a5-office-floors-walls.png?url';
 import interiorsUrl from '@/assets/tilesets/interiors.png?url';
 // .tmj is Tiled JSON; imported as raw text and parsed by the loader.
 import officeMapRaw from '@/assets/maps/office.tmj?raw';
+// The café (scripts/build-cafe-theme.py): a beachfront café with its own plan and tileset.
+import cafeTilesetUrl from '@/assets/tilesets/cafe-tileset.png?url';
+import cafeMapRaw from '@/assets/maps/cafe.tmj?raw';
 import { OFFICE_FLOOR } from './framing';
 
 export interface Tile { x: number; y: number; }
@@ -76,6 +79,9 @@ export interface CoffeeConfig {
   sinkTile: Tile;
   sinkStand: Tile;
   maxCups: number;
+  /** The tile the brewing steam rises from (drawn 6-9 px right of its left edge, just above its top). Unset: the
+   *  office's counter machine, (26, 17). */
+  machineFx?: Tile;
 }
 
 /** Clickable prop anchors (tile coords). calendar → TRIGGERS, boards → TASKS,
@@ -84,6 +90,36 @@ export interface AnchorConfig {
   calendar: Tile;
   boards: Tile;
   clock: Tile;
+  /** The ASK ME board's tile (drawn 25 px right of it). Unset: the office's (14, 10). */
+  ask?: Tile;
+}
+
+/** Where a worker stands to pin a card on the task boards, take one, and file a done one. Unset: the office's. */
+export interface BoardStands {
+  pin: Tile;
+  take: Tile;
+  archive: Tile;
+}
+
+/** The café's live-decor layout (CafeDecor.ts), in map px unless named a tile. */
+export interface CafeLayout {
+  /** Left edge and top of the "STUDIO CAFÉ" neon; the OPEN sign hangs under it. */
+  neon: { x: number; y: number };
+  /** Light strands on the walls (under the people): [x0, x1, hook y, sag]. */
+  strands: Array<[number, number, number, number]>;
+  /** Light strands strung over the deck (over the people's heads): [x0, x1, hook y, sag]. */
+  overhead: Array<[number, number, number, number]>;
+  /** The ticket rail over the pass on the bar: one ticket per card in doing. */
+  rail: { x0: number; x1: number; y: number; max: number };
+  /** Where "ORDER UP!" rings out. */
+  pass: { x: number; y: number };
+  /** Laptops for the seats with no desk block (sofas, deckchairs, Michael's stool), on the table in front: the seat's spawn name,
+   *  the laptop's bottom-centre and where the seated agent's coffee is parked, in map px. */
+  loungeLaptops: Array<{ seat: string; x: number; y: number; cup: { x: number; y: number } }>;
+  /** Top-left tiles of the window blocks (their glass shows the time of day). */
+  windows: Tile[];
+  /** The shoreline (map px y) and the sea below it, for the surf, the sparkles and the gulls. */
+  sea: { y: number };
 }
 
 /** Theme palette. `background` is the canvas clear color; `noteColors` are the
@@ -103,6 +139,9 @@ export interface ThemeCast {
 
 /** Everything the scene reads about the office. */
 export interface ThemeConfig {
+  /** Which built-in theme this is ('office' | 'cafe'); unset for an installed package. The floor reads it only to
+   *  add a built-in theme's own live decor (the café's CafeDecor); seating and movement never depend on it. */
+  id?: string;
   /** Raw Tiled JSON text; parsed + tileset-patched by themeLoader. */
   mapRaw: string;
   /** Ordered atlases — order matches both the texture load order and the map's
@@ -120,12 +159,19 @@ export interface ThemeConfig {
   monitor: MonitorConfig;
   palette: PaletteConfig;
   cast: ThemeCast;
+  /** Which way an agent faces on a seat, by spawn name, where the floor's own guess (the first blocked neighbour,
+   *  up first) is wrong: a sofa with its back to a wall faces the room. Unset for the office. */
+  seatFacing?: Record<string, Facing>;
+  boardStands?: BoardStands;
+  /** The café's live decor; only the café sets it. */
+  cafe?: CafeLayout;
   /** The part of the map shown inside the shared edge (FloorEdge.tsx), in map px: the camera fits it and the canvas is its shape. */
   art: Readonly<{ x: number; y: number; w: number; h: number }>;
 }
 
 /** The office. */
 export const OFFICE_THEME: ThemeConfig = {
+  id: 'office',
   mapRaw: officeMapRaw,
   art: OFFICE_FLOOR,
   tilesets: [
@@ -200,6 +246,118 @@ export const OFFICE_THEME: ThemeConfig = {
   },
 };
 
+/** The café's own tileset, appended after the office's three (firstgid 1025 + 1424). Its first eight tiles are the
+ *  laptop blocks, in the fixed order build-cafe-theme.py writes them; the sheet is padded to a fixed size. */
+export const CAFE_FIRSTGID = 2449;
+
+const CAFE_LOUNGE_SEATS = [
+  'desk-s1', 'desk-s2', 'desk-s3', 'desk-s4', 'desk-s5', 'desk-s6',
+  'desk-b1', 'desk-b2', 'desk-b3', 'desk-b4', 'desk-b5', 'desk-b6', 'desk-b7', 'desk-b8',
+];
+
+/** The café: a beachfront café with its own plan (scripts/build-cafe-theme.py, which names every tile below). Indoors
+ *  the bar, a communal laptop table and two small ones; on the deck sofas facing the sea, two tables at the rail and
+ *  the coffee-break tables under umbrellas; on the beach deckchairs. Its live touches (neon, lights, laptops, the
+ *  order rail, the surf) are CafeDecor.ts. */
+export const CAFE_THEME: ThemeConfig = {
+  ...OFFICE_THEME,
+  id: 'cafe',
+  mapRaw: cafeMapRaw,
+  tilesets: [
+    ...OFFICE_THEME.tilesets,
+    { url: cafeTilesetUrl, firstgid: CAFE_FIRSTGID, image: 'cafe', imagewidth: 256, imageheight: 768, tilewidth: 16, tileheight: 16, columns: 16, tilecount: 768 },
+  ],
+  // Seat 0 is Michael's, behind the bar. The rest spread the team round the café: the communal table, a deckchair,
+  // a deck sofa, a table at the rail, indoors again, and so on.
+  primarySeatNames: [
+    'desk-ceo',
+    'desk-c1', 'desk-b1', 'desk-s1', 'desk-d1', 'desk-i1', 'desk-c3', 'desk-b5', 'desk-s3',
+    'desk-d2', 'desk-c5', 'desk-b3', 'desk-s5', 'desk-i2', 'desk-b7', 'desk-c2', 'desk-s2',
+    'desk-b2', 'desk-c4', 'desk-s4', 'desk-b6', 'desk-s6', 'desk-b4', 'desk-b8',
+  ],
+  cafeSeatNames: ['cafe-seat-1', 'cafe-seat-2', 'cafe-seat-3', 'cafe-seat-4', 'cafe-seat-5', 'cafe-seat-6', 'cafe-seat-7', 'cafe-seat-8'],
+  cafeStands: [
+    ['cafe-stand-coffee', 'coffee'],   // the register
+    ['cafe-stand-vending', 'vending'], // the pastry case
+  ],
+  coffee: {
+    trayTile: { x: 22, y: 6 },      // clean cups on the bar
+    trayStand: { x: 22, y: 7 },
+    machineStand: { x: 24, y: 7 },  // before the espresso machine
+    sinkTile: { x: 27, y: 6 },      // a bar sink
+    sinkStand: { x: 27, y: 7 },
+    maxCups: 4,
+    machineFx: { x: 24, y: 5 },
+  },
+  anchors: {
+    calendar: { x: 8, y: 1 },
+    boards: { x: 9, y: 2 },
+    clock: { x: 19, y: 1 },
+    ask: { x: 14, y: 2 },
+  },
+  boardStands: { pin: { x: 11, y: 3 }, take: { x: 12, y: 3 }, archive: { x: 15, y: 3 } },
+  errandSpots: [
+    // plants indoors, on the deck and a palm on the beach
+    { kind: 'water', stand: { x: 8, y: 4 }, facing: 'up', fx: { x: 8, y: 3 }, duration: 4.5 },
+    { kind: 'water', stand: { x: 18, y: 4 }, facing: 'up', fx: { x: 18, y: 3 }, duration: 4.5 },
+    { kind: 'water', stand: { x: 12, y: 8 }, facing: 'down', fx: { x: 12, y: 9 }, duration: 4.5 },
+    { kind: 'water', stand: { x: 14, y: 10 }, facing: 'left', fx: { x: 13, y: 10 }, duration: 4.5 },
+    { kind: 'water', stand: { x: 31, y: 13 }, facing: 'right', fx: { x: 32, y: 13 }, duration: 4.5 },
+    { kind: 'water', stand: { x: 20, y: 15 }, facing: 'down', fx: { x: 20, y: 16 }, duration: 4.5 },
+    // the boss's cigar by the sea, and his fridge and shelves behind the bar
+    { kind: 'smoke', stand: { x: 17, y: 18 }, facing: 'down', fx: { x: 17, y: 19 }, duration: 18, godOnly: true },
+    { kind: 'fridge', stand: { x: 31, y: 4 }, facing: 'up', fx: { x: 31, y: 3 }, duration: 3.2, godOnly: true },
+    { kind: 'shelf', stand: { x: 22, y: 4 }, facing: 'up', fx: { x: 22, y: 3 }, duration: 4, godOnly: true },
+    // the window, the bookshelf, the water station on the bar
+    { kind: 'window', stand: { x: 4, y: 3 }, facing: 'up', fx: { x: 4, y: 1 }, duration: 5 },
+    { kind: 'shelf', stand: { x: 6, y: 4 }, facing: 'up', fx: { x: 6, y: 3 }, duration: 4 },
+    { kind: 'dispenser', stand: { x: 21, y: 7 }, facing: 'up', fx: { x: 21, y: 6 }, duration: 3.5 },
+    // bins: the end of the bar, and by the deck steps
+    { kind: 'bin', stand: { x: 20, y: 9 }, facing: 'up', fx: { x: 20, y: 8 }, duration: 2.6 },
+    { kind: 'bin', stand: { x: 19, y: 12 }, facing: 'down', fx: { x: 19, y: 13 }, duration: 2.6 },
+  ],
+  // The sofas and deckchairs face the sea (the floor's own guess would face their backrests).
+  seatFacing: Object.fromEntries(CAFE_LOUNGE_SEATS.map((n) => [n, 'down' as Facing])),
+  cafe: {
+    neon: { x: 404, y: 18 },
+    strands: [[18, 140, 12, 3], [158, 298, 12, 3], [326, 526, 10, 2]],
+    overhead: [[16, 200, 156, 6], [208, 330, 156, 5], [338, 526, 156, 6]],
+    rail: { x0: 449, x1: 478, y: 78, max: 4 },
+    pass: { x: 463, y: 76 },
+    loungeLaptops: [
+      { seat: 'desk-ceo', x: 424, y: 104, cup: { x: 430, y: 105 } }, // Michael's, on the bar
+      { seat: 'desk-s1', x: 35, y: 197, cup: { x: 26, y: 198 } },
+      { seat: 'desk-s2', x: 45, y: 197, cup: { x: 50, y: 198 } },
+      { seat: 'desk-s3', x: 99, y: 197, cup: { x: 90, y: 198 } },
+      { seat: 'desk-s4', x: 109, y: 197, cup: { x: 114, y: 198 } },
+      { seat: 'desk-s5', x: 163, y: 197, cup: { x: 154, y: 198 } },
+      { seat: 'desk-s6', x: 173, y: 197, cup: { x: 178, y: 198 } },
+      { seat: 'desk-b1', x: 37, y: 278, cup: { x: 42, y: 279 } },
+      { seat: 'desk-b2', x: 69, y: 278, cup: { x: 74, y: 279 } },
+      { seat: 'desk-b3', x: 133, y: 278, cup: { x: 138, y: 279 } },
+      { seat: 'desk-b4', x: 165, y: 278, cup: { x: 170, y: 279 } },
+      { seat: 'desk-b5', x: 357, y: 278, cup: { x: 362, y: 279 } },
+      { seat: 'desk-b6', x: 389, y: 278, cup: { x: 394, y: 279 } },
+      { seat: 'desk-b7', x: 453, y: 278, cup: { x: 458, y: 279 } },
+      { seat: 'desk-b8', x: 485, y: 278, cup: { x: 490, y: 279 } },
+    ],
+    windows: [{ x: 4, y: 1 }],
+    sea: { y: 304 },
+  },
+  monitor: {
+    offTopLeftGid: CAFE_FIRSTGID,
+    onGids: [
+      [CAFE_FIRSTGID + 4, 0, 0], [CAFE_FIRSTGID + 5, 1, 0],
+      [CAFE_FIRSTGID + 6, 0, 1], [CAFE_FIRSTGID + 7, 1, 1],
+    ],
+  },
+  // The board's note colours stay the office's: they carry meaning (todo, doing, blocked, done), not decoration.
+  palette: { ...OFFICE_THEME.palette, background: 0x1d3b4a },
+};
+
+/** Built-in theme ids: always offered in Settings, never installed or deleted. */
+export const BUILTIN_THEME_IDS = ['office', 'cafe'] as const;
+
 /** Resolves the office's active theme (Phase 8): the built-in office for
  *  `'office'`/empty/anything that fails to load, or an installed package
  *  merged with the BUILT-IN cast — a package re-skins the environment only
@@ -208,6 +366,7 @@ export const OFFICE_THEME: ThemeConfig = {
  *  corrupt, falls back to the office rather than leaving the floor blank. */
 export async function resolveActiveTheme(themeId: string | undefined): Promise<ThemeConfig> {
   if (!themeId || themeId === 'office') return OFFICE_THEME;
+  if (themeId === 'cafe') return CAFE_THEME;
   try {
     const res = await window.cth.officeThemesLoad(themeId);
     if (!res.ok || !res.theme) return OFFICE_THEME;

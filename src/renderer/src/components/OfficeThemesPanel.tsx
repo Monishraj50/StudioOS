@@ -14,6 +14,8 @@ import { PixelButton } from './PixelButton';
 import { settingsKit } from './settings/classicChrome';
 
 const BUILTIN_ID = 'office';
+/** The built-in café (scene/office/themeRegistry.ts CAFE_THEME): bundled like the office, never installed. */
+const CAFE_ID = 'cafe';
 
 export function OfficeThemesPanel() {
   const { t } = useTranslation();
@@ -70,7 +72,21 @@ export function OfficeThemesPanel() {
           </div>
         </div>
 
-        {themes.map((th) => (
+        <div style={card(selected === CAFE_ID)}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <span style={{ fontFamily: 'var(--cth-font-ui)', fontSize: 13 }}>{t('officeThemes.builtinCafe', { defaultValue: 'Café (built-in)' })}</span>
+              <span style={{ fontSize: 11, lineHeight: '15px', color: 'var(--cth-ink-500)' }}>
+                {t('officeThemes.builtinCafeHint', { defaultValue: 'A beachfront café: laptops at the bar, on the deck and in deckchairs by the sea. The OPEN sign, the lights, the laptops and the order rail follow your agents live.' })}
+              </span>
+            </span>
+            {selected === CAFE_ID
+              ? <PixelBadgeDot />
+              : <PixelButton variant="secondary" size="sm" onClick={() => void select(CAFE_ID)}>{t('officeThemes.select')}</PixelButton>}
+          </div>
+        </div>
+
+        {themes.filter((th) => th.id !== BUILTIN_ID && th.id !== CAFE_ID).map((th) => (
           <div key={th.id} style={card(selected === th.id)}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ flex: 1, fontFamily: 'var(--cth-font-ui)', fontSize: 13 }}>{th.name}</span>

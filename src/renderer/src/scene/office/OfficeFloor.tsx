@@ -28,6 +28,7 @@ import { resolveDepartment, type Department } from '@shared/departments';
 import { currentSeason, subscribeSeason } from '@/design/season';
 import { planHalloween } from './seasonPlan';
 import { SeasonDecor } from './SeasonDecor';
+import { CafeDecor, type CafeState } from './CafeDecor';
 import { floorActionWord } from '@shared/floorActionWord';
 import type { TFunction } from 'i18next';
 import { floorPaused, applyFloorPause, drawOnceWhilePaused, drawSettledWhilePaused, FLOOR_MAX_FPS } from './floorPause';
@@ -374,6 +375,9 @@ export function OfficeFloor() {
       const mapRenderer = new TiledMapRenderer(resolveThemeMap(theme), tilesetTextures);
       world.addChild(mapRenderer.getContainer());
       const charLayer = mapRenderer.getCharacterContainer();
+      // The café theme's live decor (CafeDecor.ts): built further down, once the seats exist. Declared here because the
+      // task-board poll, defined before it, feeds its order rail.
+      let cafe: CafeDecor | null = null;
       const tileCount = mapRenderer.getContainer().children.reduce(
         (n, c) => n + ((c as Container).children?.length ?? 0), 0);
       console.log(`[OfficeFloor] map ${mapRenderer.width}x${mapRenderer.height}, ${tileCount} tile sprites rendered`);
@@ -479,7 +483,21 @@ export function OfficeFloor() {
       // the south, so the agent faces 'up' and we see their back — like a real
       // worker. Only a desk directly to the SOUTH (face 'down') puts furniture in
       // front of them, which is the one case the leg-crop tucks legs under.
+      // A theme can name a seat's facing where the guess below is wrong (the café's sofas face the room).
+      const seatFacingByTile = new Map<string, Facing>();
+      for (const [name, facing] of Object.entries(theme.seatFacing ?? {})) {
+        const p = mapRenderer.getSpawnPoint(name);
+        if (p) seatFacingByTile.set(`${p.x},${p.y}`, facing);
+      }
+      // The café's lounge seats park their coffee beside their laptop (CafeLayout.loungeLaptops). Empty for the office.
+      const loungeCupBySeat = new Map<string, { x: number; y: number }>();
+      for (const l of theme.cafe?.loungeLaptops ?? []) {
+        const p = mapRenderer.getSpawnPoint(l.seat);
+        if (p) loungeCupBySeat.set(`${p.x},${p.y}`, l.cup);
+      }
       const facingForSeat = (t: Tile): 'up' | 'down' | 'left' | 'right' => {
+        const named = seatFacingByTile.get(`${t.x},${t.y}`);
+        if (named) return named;
         if (!mapRenderer.isWalkable(t.x, t.y - 1)) return 'up';
         if (!mapRenderer.isWalkable(t.x, t.y + 1)) return 'down';
         if (!mapRenderer.isWalkable(t.x - 1, t.y)) return 'left';
@@ -580,8 +598,9 @@ export function OfficeFloor() {
 
       const machineG = new Graphics(); // steam over the counter machine while brewing
       machineG.eventMode = 'none';
-      machineG.position.set(26 * ts0, 17 * ts0);
-      machineG.zIndex = 19 * ts0;
+      const MACHINE_FX: Tile = theme.coffee.machineFx ?? { x: 26, y: 17 };
+      machineG.position.set(MACHINE_FX.x * ts0, MACHINE_FX.y * ts0);
+      machineG.zIndex = (MACHINE_FX.y + 2) * ts0;
       charLayer.addChild(machineG);
       let machineBusy = 0;
       const drawMachine = (t: number): void => {
@@ -757,7 +776,7 @@ export function OfficeFloor() {
         releaseBreak(rt);
         rt.character.hideThought();
         const agent = agentById(id);
-        if (agent?.isGod) { rt.character.sitAtDesk(true); return; }
+        if (agent?.isGod) { rt.character.startWandering(); return; } // no coffee run for the boss: back to his rounds
         const c = rt.character;
         if (!arrived) {
           // Never made it to the café (watchdog) — a held mug still goes home.
@@ -815,7 +834,7 @@ export function OfficeFloor() {
       };
 
       const breakEligible = (agent: Agent, rt: Runtime): boolean => {
-        if (agent.isGod || rt.brk || rt.err || rt.run || rt.cupCarryHome) return false;
+        if (rt.brk || rt.err || rt.run || rt.cupCarryHome) return false;
         if (agent.status !== 'idle' && agent.status !== 'success') return false;
         return !rt.character.isSitting();   // already parked at a desk → leave it
       };
@@ -981,14 +1000,16 @@ export function OfficeFloor() {
         if (free.length === 0) return;
         const idx = free[Math.floor(Math.random() * free.length)];
         const spot = ERRAND_SPOTS[idx];
-        // Pick the performer. The CEO office's spots belong to Michael alone —
-        // and unlike workers he runs his errands FROM his desk (he's seated
-        // while idle, so the sitting check doesn't apply to him).
+        // Pick the performer. The god's own spots (his cigar, his fridge…) belong to Michael alone, whenever he is
+        // idle and free; he may be resting in his chair between rounds, so the sitting check doesn't apply to him.
         let agent: Agent | undefined;
         let rt: Runtime | undefined;
         if (spot.godOnly) {
-          // The orchestrator stays at the reserved chair, including while idle.
-          return;
+          const god = useStore.getState().agents.find((a) => a.isGod);
+          const grt = god ? runtimes.get(god.id) : undefined;
+          if (!god || !grt || (god.status !== 'idle' && god.status !== 'success')) return;
+          if (grt.brk || grt.err || grt.run || grt.cupCarryHome) return;
+          [agent, rt] = [god, grt];
         } else {
           const candidates: Array<[Agent, Runtime]> = [];
           for (const a of useStore.getState().agents) {
@@ -1009,11 +1030,9 @@ export function OfficeFloor() {
           const lines = ERRAND_THOUGHTS[spot.kind];
           c.showThought(t(lines[Math.floor(Math.random() * lines.length)]));
           const finish = (): void => {
-            const wasGod = !!agent!.isGod;
             releaseErrand(rt!);
             c.hideThought();
-            if (wasGod) c.sitAtDesk(true);  // the boss returns to his throne
-            else c.startWandering();
+            c.startWandering();
           };
           if (spot.kind === 'water') c.startWatering(spot.duration, finish);
           else if (spot.kind === 'smoke') c.startSmoking(spot.duration, finish);
@@ -1224,8 +1243,9 @@ export function OfficeFloor() {
       const askG = new Graphics();
       askG.eventMode = 'static';
       askG.cursor = 'pointer';
-      askG.position.set(14 * tsB + 25, 10 * tsB);
-      askG.zIndex = 11 * tsB;
+      const ASK_TILE: Tile = theme.anchors.ask ?? { x: 14, y: 10 };
+      askG.position.set(ASK_TILE.x * tsB + 25, ASK_TILE.y * tsB);
+      askG.zIndex = (ASK_TILE.y + 1) * tsB;
       askG.on('pointertap', (ev) => {
         ev.stopPropagation();
         const st = useStore.getState();
@@ -1281,9 +1301,9 @@ export function OfficeFloor() {
         stand: Tile;
         thought: string;
       }
-      const PIN_STAND: Tile = { x: 8, y: 11 };      // under the blockers board
-      const TAKE_STAND: Tile = { x: 9, y: 11 };     // under the todo board
-      const ARCHIVE_STAND: Tile = { x: 12, y: 11 }; // beside the archive table
+      const PIN_STAND: Tile = theme.boardStands?.pin ?? { x: 8, y: 11 };          // under the blockers board
+      const TAKE_STAND: Tile = theme.boardStands?.take ?? { x: 9, y: 11 };        // under the todo board
+      const ARCHIVE_STAND: Tile = theme.boardStands?.archive ?? { x: 12, y: 11 }; // beside the archive table
       /** What the boards currently SHOW (lags the ledger while moves play). */
       let visualTasks = new Map<string, BoardTask>();
       const moveQueue: BoardMove[] = [];
@@ -1410,6 +1430,7 @@ export function OfficeFloor() {
             askCount = newAsk;
             drawAskBoard(askPulse);
           }
+          cafe?.setOrders(ledger.filter((t) => t.status === 'doing').map((t) => t.assignee ?? ''));
           if (firstPoll) {
             // cold start: no theatre, just show the truth
             firstPoll = false;
@@ -1424,6 +1445,7 @@ export function OfficeFloor() {
             const old = prev.get(t.id);
             const oldS = old?.status;
             if (oldS === t.status && old?.assignee === t.assignee) continue;
+            if (old && t.status === 'done' && oldS !== 'done') cafe?.orderUp();
             const after: BoardTask = { status: t.status, assignee: t.assignee };
             let mv: BoardMove | null = null;
             if (!old && (t.status === 'todo' || t.status === 'blocked')) {
@@ -1524,6 +1546,10 @@ export function OfficeFloor() {
           charLayer.addChild(rt.screen.container);
           const ts2 = mapRenderer.tileSize;
           character.setCupSpot({ x: top.x * ts2 + 18, y: top.y * ts2 + 23 });
+        } else {
+          // A café lounge seat (sofa, deckchair) has no desk block: its coffee goes on the table in front.
+          const lounge = loungeCupBySeat.get(`${seatTile.x},${seatTile.y}`);
+          if (lounge) character.setCupSpot(lounge);
         }
         runtimes.set(agent.id, rt);
         applyState(agent, rt, true);
@@ -1591,8 +1617,9 @@ export function OfficeFloor() {
         const c = rt.character;
         c.setBaseAlpha(agent.status === 'ghost' ? 0.5 : 1);
 
-        // The orchestrator keeps the reserved chair in every status.
-        if (agent.isGod) {
+        // The orchestrator goes back to the reserved chair whenever it has something on (working, waiting, blocked, …).
+        // Idle, it makes the rounds like everyone else: it wanders, takes coffee breaks and runs its own errands.
+        if (agent.isGod && agent.status !== 'idle' && agent.status !== 'success') {
           if (rt.brk) releaseBreak(rt);
           if (rt.err) releaseErrand(rt);
           if (rt.run) releaseRun(rt);
@@ -1670,7 +1697,7 @@ export function OfficeFloor() {
             break;
           case 'success':
             c.setStatusGlyph('success');
-            if (agent.isGod) { c.hideThought(); c.sitAtDesk(true); break; }
+            if (agent.isGod) { c.hideThought(); c.startWandering(); break; }
             c.startWandering();
             if (finishedWork) {
               c.cheer();
@@ -1698,8 +1725,8 @@ export function OfficeFloor() {
           case 'idle':
           default:
             c.setStatusGlyph('none');
-            // The god runs the floor from its desk; everyone else wanders when idle.
-            if (agent.isGod) { c.sitAtDesk(true); c.showThought(activity(agent, t('office.activity.runningFloor'))); }
+            // Idle, the god makes the rounds of the floor; everyone else wanders.
+            if (agent.isGod) { c.startWandering(); c.showThought(activity(agent, t('office.activity.runningFloor'))); }
             else if (finishedWork) {
               // Task done → a quick cheer on the spot, then back to roaming.
               c.startWandering();
@@ -1896,6 +1923,36 @@ export function OfficeFloor() {
         decor?.setOn(on);
       };
       dressForSeason();
+
+      // ─── The café (Settings, Office backgrounds: Café) ─────────────────────
+      // Only for the café theme: the office never builds it. It reads the floor (who is busy, where they sit, the
+      // cards in doing) and decides nothing about seats or movement.
+      if (theme.cafe) {
+        cafe = new CafeDecor({
+          root: mapRenderer.getContainer(),
+          charLayer,
+          layout: theme.cafe,
+          // the lounge laptops by seat tile (the layout names them by spawn point)
+          laptops: theme.cafe.loungeLaptops.flatMap((l) => {
+            const p = mapRenderer.getSpawnPoint(l.seat);
+            return p ? [{ seat: { x: p.x, y: p.y }, x: l.x, y: l.y }] : [];
+          }),
+          reducedMotion: typeof window.matchMedia === 'function'
+            && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        });
+      }
+      const cafeState = (): CafeState => {
+        const seats: CafeState['seats'] = [];
+        let busy = 0;
+        for (const rt of runtimes.values()) {
+          const st = rt.prevStatus;
+          const isBusy = st === 'working' || st === 'thinking' || st === 'compacting';
+          if (isBusy) busy++;
+          const seat = rt.seatIndex != null ? seatTiles[rt.seatIndex] : undefined;
+          if (seat) seats.push({ x: seat.x, y: seat.y, busy: isBusy });
+        }
+        return { seats, busy, total: runtimes.size };
+      };
       // The cast changes clothes with the season (costumes.ts). design/season
       // stamps the page before it tells anyone, so the painter already draws
       // the new look here, and cast.ts keys its frames on the costume: every
@@ -1913,6 +1970,7 @@ export function OfficeFloor() {
         const dt = ticker.deltaMS / 1000;
         camera.update(dt);
         decor?.update(dt);
+        cafe?.update(dt, cafeState());
         // Thought clouds counter-scale against the camera so their text never
         // renders below 1:1 screen size when the window/world shrinks.
         const zoom = world.scale.x;

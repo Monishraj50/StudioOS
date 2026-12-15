@@ -37,7 +37,7 @@ The Pixi.js-rendered virtual office floor: `OfficeFloor.tsx` is the single React
 - Clean coffee cups are clamped to `[0, MAX_CUPS]`; a coffee run only consumes a cup if one is available, else emits `office.mugs.empty` [OfficeFloor.tsx]
 - The café room is capped at 4 occupants before a new break is allowed to start [OfficeFloor.tsx:updateCafeteria]
 - A finishing-work cheer only fires if the busy stretch lasted at least `CHEER_MIN_BUSY_MS` (60000ms) [OfficeFloor.tsx]
-- The orchestrator (god agent) keeps its reserved chair in every status [OfficeFloor.tsx]
+- The orchestrator (god agent) returns to its reserved chair whenever it has something on (any status but idle/success); idle, it roams, takes coffee breaks and runs its own (`godOnly`) errands like the others [OfficeFloor.tsx]
 - A 'doing' task with no resolvable runtime still appears on the board (as a doing-colored note) rather than disappearing [OfficeFloor.tsx:drawTaskBoard]
 - A stale/torn-down mount is guarded via `mountIdRef` before any async continuation touches state [OfficeFloor.tsx]
 - Frame rate is capped at `FLOOR_MAX_FPS` regardless of display refresh rate [OfficeFloor.tsx, floorPause.ts]
