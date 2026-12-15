@@ -1151,6 +1151,16 @@ const api = {
   hiveBoard: (): Promise<string> => ipcRenderer.invoke('hive:board'),
 
   hiveTasks: (): Promise<unknown> => ipcRenderer.invoke('hive:tasks'),
+  /** Token plan B3/B4: a small task straight to an agent (its id) or a Haiku temp ('@temp'), without the orchestrator. */
+  quickFix: (args: { text: string; target: string; cwd?: string }): Promise<{ ok: boolean; error?: string; cardId?: string; via?: 'agent' | 'temp'; agentId?: string }> =>
+    ipcRenderer.invoke('hive:quickFix', args),
+  /** Token plan E1: spend today and this week, per agent, from the cost ledger. */
+  costReport: (): Promise<{
+    today: { totalUsd: number; turns: number; agents: { agentId: string; usd: number; turns: number; workTokens: number }[] };
+    week: { totalUsd: number; turns: number; agents: { agentId: string; usd: number; turns: number; workTokens: number }[] };
+    godShareToday: number | null; names: Record<string, string>; godShareAlert: number;
+    cards: { id: string; title: string; assignee: string; usd: number; workTokens: number; doneAt: number }[];
+  } | null> => ipcRenderer.invoke('hive:costReport'),
   /** The board only when it changed: the same stamp back, and no `tasks`, while it has not. */
   hiveTasksSince: (since: string): Promise<{ stamp: string; tasks?: unknown }> => ipcRenderer.invoke('hive:tasksSince', since),
   hiveTicketPrefix: (): Promise<string> => ipcRenderer.invoke('hive:ticketPrefix'),

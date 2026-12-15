@@ -32,11 +32,11 @@ async function floor(t) {
 
 const status = (hive) => Object.fromEntries(hive.tasks().tasks.map((c) => [c.title, c.status]));
 
-test('done closes that agent\'s todo/doing cards with the summary, and only its own', async (t) => {
+test('an unnamed done closes that agent\'s doing cards with the summary, not its unstarted todo cards', async (t) => {
   const { hive, outbox } = await floor(t);
   fs.writeFileSync(path.join(outbox, 'm-1.json'), JSON.stringify({ to: 'god', act: 'done', subject: 'finished', body: 'API is ready' }), 'utf8');
   hive.routeOnce();
-  assert.deepEqual(status(hive), { 'T-1': 'done', 'T-2': 'done', 'T-3': 'doing', 'T-4': 'blocked' });
+  assert.deepEqual(status(hive), { 'T-1': 'done', 'T-2': 'todo', 'T-3': 'doing', 'T-4': 'blocked' });
   const t1 = hive.tasks().tasks.find((c) => c.title === 'T-1');
   assert.equal(t1.result, 'API is ready');
   assert.ok(t1.doneAt);
@@ -47,6 +47,18 @@ test('a done that names one card closes just that card', async (t) => {
   fs.writeFileSync(path.join(outbox, 'm-1.json'), JSON.stringify({ to: 'god', act: 'done', subject: 'one', body: 'x', work: hive.tasks().tasks.find((c) => c.title === 'T-2').id }), 'utf8');
   hive.routeOnce();
   assert.deepEqual(status(hive), { 'T-1': 'doing', 'T-2': 'done', 'T-3': 'doing', 'T-4': 'blocked' });
+});
+
+test('an unnamed done with nothing doing closes only the oldest todo card', async (t) => {
+  const { hive, outbox } = await floor(t);
+  const old = new Date(Date.now() - 60_000).toISOString();
+  hive.writeTasks([
+    { id: 'T-5', title: 'T-5', status: 'todo', assignee: 'bela-1', dependsOn: [], priority: 1, createdAt: new Date().toISOString() },
+    { id: 'T-6', title: 'T-6', status: 'todo', assignee: 'bela-1', dependsOn: [], priority: 1, createdAt: old },
+  ]);
+  fs.writeFileSync(path.join(outbox, 'm-1.json'), JSON.stringify({ to: 'god', act: 'done', subject: 'finished', body: 'ok' }), 'utf8');
+  hive.routeOnce();
+  assert.deepEqual(status(hive), { 'T-5': 'todo', 'T-6': 'done' });
 });
 
 test('a message that is not done leaves the board alone', async (t) => {

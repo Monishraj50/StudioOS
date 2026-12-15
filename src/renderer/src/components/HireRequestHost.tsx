@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { namedAgentId } from '@shared/tempAgent';
 import { slugRoleId, type HireRequest } from '@shared/hireRequest';
+import { isLightRole, LIGHT_ROLE_MODEL } from '@shared/lightRoleModel';
 import { isBuiltinProfessional } from '@shared/professionals';
 import { useStore, type Agent } from '@/store/store';
 import { DEFAULT_CHARACTER, OFFICE_CAST } from '@/scene/office/castRoster';
@@ -38,7 +39,12 @@ async function hireLasting(req: HireRequest, engine: HireEngine, cfg: HarnessCon
   const name = req.name.trim() || req.roleName;
   const id = namedAgentId(name, Date.now().toString(36));
   const ptyId = `pty-${id}`;
-  const command = buildSpawnCommand(cfg, engine.model, engine.provider);
+  // Token plan C1: light roles (QA, docs, sound) start on Haiku, but only when the engine is still the hire
+  // default, so a model the person picked in the popup always wins.
+  const dflt = defaultEngine(cfg);
+  const model = isClaudeProvider(engine.provider) && engine.provider === dflt.provider && engine.model === dflt.model
+    && isLightRole(req.roleName, req.name) ? LIGHT_ROLE_MODEL : engine.model;
+  const command = buildSpawnCommand(cfg, model, engine.provider);
   const [exe, ...args] = tokenizeCommand(command);
   const res = await window.cth.spawnPty({
     id: ptyId, cwd, command: exe, provider: engine.provider, args, cols: 100, rows: 30, isolate: false,
@@ -58,7 +64,7 @@ async function hireLasting(req: HireRequest, engine: HireEngine, cfg: HarnessCon
     id, name, character: cast?.name ?? DEFAULT_CHARACTER, accent: 'coral', description: req.roleDescription,
     project: spawnedCwd.split('/').filter(Boolean).pop() ?? '', tmuxTarget: '', cwd: spawnedCwd, goal: req.roleGoal,
     status: 'idle', action: 'starting up', progress: 0, currentStation: 'desk', ptyId, command, provider: engine.provider,
-    model: engine.model, worktreePath: res.worktreePath, seedPrompt: res.seedPrompt, recentTextTs: Date.now()
+    model, worktreePath: res.worktreePath, seedPrompt: res.seedPrompt, recentTextTs: Date.now()
   };
   useStore.getState().addAgent(agent);
   try {
@@ -67,7 +73,7 @@ async function hireLasting(req: HireRequest, engine: HireEngine, cfg: HarnessCon
       await window.cth.applyProfessionalToAgent(id, professionalId, undefined);
     }
   } catch { /* skills are best effort, the agent is already hired */ }
-  return { agentId: id, agentName: name, engineLabel: `${providerPreset(engine.provider).label}${engine.model ? ` (${engine.model})` : ''}` };
+  return { agentId: id, agentName: name, engineLabel: `${providerPreset(engine.provider).label}${model ? ` (${model})` : ''}` };
 }
 
 /** A random look for a new hire: never Michael's, and one nobody on the floor wears yet while any is left. */
@@ -108,11 +114,26 @@ export function HireRequestHost({ godName = 'Michael' }: { godName?: string }) {
   const approve = useCallback(async (req: HireRequest, eng: HireEngine, c: HarnessConfig) => {
     setBusy(true); setError(undefined);
     try {
+      // Never a second agent for a role already on the team (awake or asleep, not fired).
+      const norm = (v: string): string => v.trim().toLowerCase().replace(/\s+/g, ' ');
+      const twin = useStore.getState().agents.find((a) => !a.archived && (norm(a.name) === norm(req.roleName) || norm(a.name) === norm(req.name)));
+      if (twin) {
+        await window.cth.hireResolve(req.id, { approved: false, error: `${twin.name} (id ${twin.id}) already has this role. Give the job to that agent; do not hire another.` });
+        done(req.id);
+        return;
+      }
       const r = await hireLasting(req, eng, c);
       await window.cth.hireResolve(req.id, { approved: true, agentId: r.agentId, agentName: r.agentName, engine: r.engineLabel });
       done(req.id);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
+      // In auto mode there is no popup to retry from, and the effect below would try again at once, one more
+      // agent each time. Report the failure to Michael instead and stop.
+      if (c.hiringMode !== 'ask') {
+        try { await window.cth.hireResolve(req.id, { approved: false, error: msg }); } catch { /* already resolved */ }
+        done(req.id);
+        return;
+      }
       setError(msg); setBusy(false);
     }
   }, [done]);

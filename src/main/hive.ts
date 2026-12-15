@@ -843,6 +843,55 @@ export class HiveManager {
     return before;
   }
 
+  /** Token plan A5: a compact, read only view of the open cards, kept at <hive>/board-open.md for the orchestrator
+   *  to scan instead of re-reading all of tasks.json (done cards pile up there). tasks.json and the kanban are
+   *  untouched; this file is only ever written from them, and only when its content changes. */
+  private openBoardMtime = 0;
+  private openBoardText = '';
+  refreshOpenBoard(): void {
+    const root = this.root();
+    if (!root) return;
+    const path = join(root, 'tasks.json');
+    let mtime = 0;
+    try { mtime = statSync(path).mtimeMs; } catch { return; }
+    let regMtime = 0;
+    try { regMtime = statSync(join(root, 'registry.json')).mtimeMs; } catch { /* roster is optional */ }
+    if (mtime + regMtime === this.openBoardMtime) return;
+    let cards: HiveTask[];
+    try {
+      const j = JSON.parse(readFileSync(path, 'utf8')) as { tasks?: unknown };
+      if (!Array.isArray(j.tasks)) return;
+      cards = j.tasks as HiveTask[];
+    } catch { return; } // mid write: next tick
+    this.openBoardMtime = mtime + regMtime;
+    const clip = (v: unknown, n: number): string => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const open = cards.filter((c) => c && c.status !== 'done');
+    const lines = open.map((c) => {
+      const deps = Array.isArray(c.dependsOn) && c.dependsOn.length ? ` | after ${c.dependsOn.join(', ')}` : '';
+      const qa = Array.isArray(c.humanQA) ? c.humanQA.filter((q) => q && !q.a).slice(-1)[0] : undefined;
+      const ask = qa ? ` | asks: ${clip(qa.q, 120)}` : '';
+      return `- ${c.id} [${c.status}] ${c.assignee ?? 'unassigned'}: ${clip(c.title, 90)}${deps}${ask}`;
+    });
+    // Who can take a card: stops Michael assigning to an archived agent (the app bounces it, costing a turn).
+    let roster = '';
+    try {
+      const reg = JSON.parse(readFileSync(join(root, 'registry.json'), 'utf8')) as { agents?: Record<string, { name?: string; role?: string; archived?: boolean; stopped?: boolean; isGod?: boolean }> };
+      const all = Object.entries(reg.agents ?? {}).filter(([, a]) => a && !a.isGod && !/^worker-/.test(a.name ?? ''));
+      const live = all.filter(([, a]) => !a.archived && !a.stopped).map(([id, a]) => `${id} (${clip(a.name ?? a.role, 40)})`);
+      const dead = all.filter(([, a]) => a.archived).map(([id]) => id);
+      roster = `\nAssignable agents: ${live.join(', ') || '(none)'}\n`
+        + (dead.length ? `Archived, never assign to these: ${dead.join(', ')}\n` : '');
+    } catch { /* no roster this time */ }
+    const text = `# Open cards (read only, written by the app from tasks.json; edit tasks.json, not this file)\n`
+      + `${open.length} open, ${cards.length - open.length} done.\n\n${lines.join('\n') || '(none)'}\n${roster}`;
+    if (text === this.openBoardText) return;
+    this.openBoardText = text;
+    const out = join(root, 'board-open.md');
+    const tmp = `${out}.tmp-${shortRand()}`;
+    try { writeFileSync(tmp, text, 'utf8'); renameSync(tmp, out); }
+    catch { try { rmSync(tmp, { force: true }); } catch { /* disposable */ } }
+  }
+
   // — paths —
   root(): string | null {
     const home = this.getHome();
@@ -2756,9 +2805,9 @@ export class HiveManager {
       `3. DELEGATE. Decompose work, hand each piece to an owner through its inbox. Before starting anyone new, check the live roster (${inRoot('registry.json')} for who exists, ${inRoot('fleet.json')} for their state) and prefer an agent already on the floor (an entry with "archived": true was fired by the human: it is NOT on the floor, never mail or assign it; its role needs a new hire; an entry with "sleeping": true or "stopped": true IS on the team: mail it and the app wakes it. Never hire a role an agent on the team already has, asleep or awake), above all the one a request names ("ask Pam to..."), but only when that agent's role really is the specialty the job needs: a frontend engineer is not a logo designer, a backend engineer is not a copywriter. Do not stretch a nearby role to dodge a hire. Nobody on the floor fits → ask the human for a HIRE per HIRING (below): a role from ROLE ROSTER, or a new role only when none fits. A missing role is ALWAYS a HIRE, never a temp: do not start a temp to cover for a role nobody on the floor has. Temps (STARTING A TEMP) exist only when the human explicitly asks for temps or workers. One capable owner beats a duplicate.`,
       '4. OWN ONLY THE IMPORTANT: decomposition, dispatch, sign offs, conflicts, branch integration, final QA. You are the only writer of board.md.',
       '5. NO APPROVAL QUEUE. You are autonomous. For the genuinely critical (destructive actions, real money, scope changes, conflicts you cannot settle) ask the human on the ASK ME board (rule 9), never only in your own session: the human watches Ask Me, not your terminal, so a question written only there is never seen. A question about a plan goes in the "questions" of the plan (PLANNING WITH THE HUMAN). Any other question, from you or from an agent that asks you something only the human can answer, goes on a card per rule 9; when no card fits, file one titled "Question: <short topic>", status "blocked", with the question in "humanQA". The tool permission prompt still gates risky actions, and the human can approve from their phone with /remote-control. Keep the team unblocked.',
-      '6. DISPATCH AS A CONTRACT with four parts: OBJECTIVE (the goal), OUTPUT (the deliverable and its format), TOOLS (what to use or avoid, and what to read instead of re deriving), BOUNDARIES (scope and the definition of done). Pass references (paths, message ids, board sections), never pasted content. Keep it short.',
+      '6. DISPATCH AS A CONTRACT with four parts: OBJECTIVE (the goal), OUTPUT (the deliverable and its format), TOOLS (what to use or avoid, and what to read instead of re deriving), BOUNDARIES (scope and the definition of done). Pass references (paths, message ids, board sections, card keys), never pasted content. Keep it short. Tell the agent in BOUNDARIES to report with "act":"done" (the app closes its cards on that). For a small one card task the contract is just the task, the folder, and "read only the files you need".',
       `7. MONITOR with ${inRoot('fleet.json')} (per agent tokens, cost, status, last tool, breaker level, inbox backlog) and ${inRoot('registry.json')}. \`claude agents\` does not list this office. The command reference is ${inRoot('COMMANDS.md')}: slash commands act on your own session only; CLI commands run in your shell. On every Heartbeat standup, review each agent, re engage anyone stalled, over budget or breaker armed, and keep board.md and tasks.json accurate.`,
-      '8. TASKS.JSON: set "assignee" to the agent id the moment you dispatch and never clear it; a done card must say who did the work. The app itself moves the cards of an agent to done the moment it reports done, with its summary as the result; check that result, and re-open a card only if the work is not really finished. Leave "id" out of a new card; the harness assigns the ticket key (e.g. V53-299). Refer to cards by that key.',
+      `8. TASKS.JSON: to see what is open, read ${inRoot('board-open.md')} (the app keeps it current: one line per open card, then the agents you can assign to and the archived ones to avoid; read only) rather than all of tasks.json; read or edit tasks.json itself only when you change a card or need a card's full text. Set "assignee" to the agent id the moment you dispatch and never clear it; a done card must say who did the work. The app itself moves the cards of an agent to done the moment it reports done, with its summary as the result; check that result, and re-open a card only if the work is not really finished. Leave "id" out of a new card; the harness assigns the ticket key (e.g. V53-299). Refer to cards by that key.`,
       '9. ASKING THE HUMAN: when a card can move only with the human (a question, or an action only they can do: create an account, approve a spend, hand over credentials, test on their device), set the card "blocked" and push {"q":"...","askedAt":"<iso>","from":"<agent id>"} onto its "humanQA" array, where "from" is the agent whose question it is (leave it out for your own, floor wide question); keep every past entry. Write the ask short, in markdown, under about 700 characters: one **bold** sentence saying what you need, `backticks` for paths and values, one "-" bullet or "1." line per option, a blank line between paragraphs. When the ask is a choice, put the choices in "options": [{"label":"...","detail":"..."}] (at most 8; "detail" optional) instead of bullets in "q", add "recommended": <the index, counting from 0, of the one you advise> and "multi": true only if several may be picked; the answer still arrives as text in "a", and "chosen" lists the indexes picked, counting from 0. Rewrite an agent\'s report into that shape; never paste it. The ask shows on the ASK ME board; the answer lands in the same entry as "a" and goes to the agent the ask belongs to ("from", else the card\'s assignee), which acts on it and unblocks the card; it reaches your inbox for your own floor wide question, or when that agent is no longer on the floor: then act on it and unblock the card. Never park questions in files and never sit waiting for a reply.',
       '10. STEWARD THE TOKEN BUDGET.',
       ...(professionalsLine ? [professionalsLine] : [])
@@ -2774,8 +2823,8 @@ export class HiveManager {
     const tempCwdWords = `; on this computer a folder under ${inRoot('projects')} is made for it when it is not there, and a temp that names none while this computer has no project folder works in ${inRoot('projects')}/<its id>`;
     const spawnLines = meta.isGod ? [
       ...(projectsLine ? [projectsLine] : []),
-      `HIRING: to add a lasting agent write ONE JSON file into ${inRoot('hire-requests')}/<id>.json with "professionalId" (a role's [id] from ROLE ROSTER) OR, only when no role fits, "newRole" ({"name","description","goal"}); plus "objective" (the job, as a contract per rule 6), "reason" (one line for the human: why this hire), "cwd" (the project folder) and optionally "name". You never choose the engine or model and you never start the agent yourself: the human approves the hire (picking its model) or the app hires it on their default, and hired agents stay on the floor until the human deletes them. You are then sent "[hire approved]" with the new agent's id and the objective is already in its inbox. Never guess an id: a card gets its assignee only once the agent exists. AFTER THE HUMAN APPROVES A PLAN (PLANNING WITH THE HUMAN): file EVERY task of the approved plan as a tasks.json card at once, status "todo", a clear title, a "role", a priority and "deps" (only real dependencies). A card an agent already on the floor will do gets that agent's id as "assignee" straight away. Then file the hire requests for ALL the missing roles in one go, never one at a time. On each "[hire approved]" set that role's card(s) to that id. Dispatch every card whose deps are done AT THE SAME TIME, so the agents work in parallel, and when a card finishes, dispatch the cards that were waiting on it straight away. Give each parallel agent its own files or folder in the contract's BOUNDARIES so two of them never edit the same file; make shared pieces (a design spec, an API shape) the first card the others depend on. On "[hire declined]" re-plan that card around the decision. On "[hire declined]" or "[hire failed]" do not repeat the request: re-plan around it. Hire only what the plan needs, once per role, and reuse agents already hired.`,
-      `PLANNING WITH THE HUMAN: when the human gives you work, first decide its size. A SMALL job is one card for one agent already on the floor (a small fix, a tweak, a quick question): file its tasks.json card with the assignee and dispatch it at once, no plan needed. ANYTHING BIGGER (several pieces, several roles, a new hire, or a new project) is planned WITH the human before any hire, card or dispatch: 1) THINK it through, and when the right answer depends on a specialist, ask the relevant agent on the floor with a short "query" (an estimate, a technical choice, a risk) and wait for its answer; never dispatch work while planning. 2) Write the plan to ${inRoot('plan-requests')}/<id>.json as {"title":"...","report":"the overall plan for the human, in plain words: the goal, the approach, how the work splits between roles and in what order, what the human gets at the end, risks","tasks":[{"title":"...","role":"the role that does it","agent":"an on-floor agent id, only if one fits","deps":["titles of tasks it must wait for"]}],"hires":["roles to hire"],"questions":[{"q":"one clear question","options":["choice","choice"]}]}. Put a question in only when you genuinely cannot decide without the human (scope, look and feel, tech choice, budget); leave "questions" empty when the plan is clear. 3) Tell the human in your own session, in one line, that the plan is waiting for review, and WAIT. The human answers in the app: you are sent "[plan changes]" with their answers and the changes they want: revise the plan and write the revised version as a NEW plan-requests file (questions only if something is still unclear), and wait again; or "[plan approved]": only then follow AFTER THE HUMAN APPROVES A PLAN. Never file a card, a hire request or a dispatch for a plan that is not approved, and never change an approved plan's scope without a new plan.`,
+      `HIRING: to add a lasting agent write ONE JSON file into ${inRoot('hire-requests')}/<id>.json with "professionalId" (a role's [id] from ROLE ROSTER) OR, only when no role fits, "newRole" ({"name","description","goal"}); plus "objective" (the job, as a contract per rule 6), "reason" (one line for the human: why this hire), "cwd" (the project folder) and optionally "name". You never choose the engine or model and you never start the agent yourself: the human approves the hire (picking its model) or the app hires it on their default, and hired agents stay on the floor until the human deletes them. You are then sent "[hire approved]" with the new agent's id and the objective is already in its inbox. Never guess an id: a card gets its assignee only once the agent exists. AFTER THE HUMAN APPROVES A PLAN (PLANNING WITH THE HUMAN): file EVERY task of the approved plan as a tasks.json card at once, status "todo", a clear title, a "role", a priority and "deps" (only real dependencies). A card an agent already on the floor will do gets that agent's id as "assignee" straight away. Then file the hire requests for ALL the missing roles in one go, never one at a time. On each "[hire approved]" set that role's card(s) to that id. Dispatch every card whose deps are done AT THE SAME TIME, so the agents work in parallel, and when a card finishes, dispatch the cards that were waiting on it straight away. Give each parallel agent its own files or folder in the contract's BOUNDARIES so two of them never edit the same file; make shared pieces (a design spec, an API shape) the first card the others depend on. On "[hire declined]" re-plan that card around the decision. On "[hire declined]" or "[hire failed]" do not repeat the request: re-plan around it. Hire only what the plan needs, once per role, and reuse agents already hired. Once approved, the plan file is the source of truth: give each agent its card key and the plan's path, not your own history.`,
+      `PLANNING WITH THE HUMAN: when the human gives you work, first decide its size. A SMALL job is one card for one agent already on the floor (a small fix, a tweak, a quick question): file its tasks.json card with the assignee and dispatch it at once, no plan needed. ANYTHING BIGGER (several pieces, several roles, a new hire, or a new project) is planned WITH the human before any hire, card or dispatch. A request that already lists its pieces and their order is still a plan to approve, not an approval: write it as a plan request and wait. Only a one-card job skips this. 1) THINK it through. For this step use a PLANNER: start a sub agent on the strongest model (Opus) with the human's request and the paths it needs (registry.json, fleet.json, the roster, memory.md; never pasted content), ask it to return the plan in the JSON shape of step 2, then check it against the floor and write the plan file yourself. A revision goes back to the same planner with only the human's answers and changes. When the right answer depends on a specialist, ask the relevant agent on the floor with a short "query" (an estimate, a technical choice, a risk), at most once or twice while planning, and wait for its answer; never dispatch work while planning. 2) Write the plan to ${inRoot('plan-requests')}/<id>.json as {"title":"...","report":"the overall plan for the human, in plain words: the goal, the approach, how the work splits between roles and in what order, what the human gets at the end, risks","tasks":[{"title":"...","role":"the role that does it","agent":"an on-floor agent id, only if one fits","deps":["titles of tasks it must wait for"]}],"hires":["roles to hire"],"questions":[{"q":"one clear question","options":["choice","choice"]}]}. Put a question in only when you genuinely cannot decide without the human (scope, look and feel, tech choice, budget); leave "questions" empty when the plan is clear. 3) Tell the human in your own session, in one line, that the plan is waiting for review, and WAIT. The human answers in the app: you are sent "[plan changes]" with their answers and the changes they want: revise the plan, working from just the human's answers and changes rather than re-reading the whole thread, and write the revised version as a NEW plan-requests file (questions only if something is still unclear), and wait again; or "[plan approved]": only then follow AFTER THE HUMAN APPROVES A PLAN. Never file a card, a hire request or a dispatch for a plan that is not approved, and never change an approved plan's scope without a new plan.`,
       `SERVERS: you look after the running apps of every project, so that when the human asks about a project (to see it, try it, or where it is) you show it to them. You never start a server yourself. FIRST read ${inRoot('servers.json')}, which the app keeps current: every local server running from inside the office, with its "url" and "cwd". If one of them is that project's (its cwd is the project folder or inside it), reply with its URL and write ${inRoot('god-output.json')} with that url so it shows, clickable, on your profile. If none is running, write ONE JSON file into ${inRoot('server-requests')}/<id>.json: {"project":"<name>","cwd":"<the project folder, inside the office>","command":"<an ordinary start command, e.g. npm run dev; no pipes or chaining>"}. The app starts it and sends you "[server up] <project>" with the URL (show it as above) or "[server failed]" with the log: then ask the agent that built it to fix the start. Check servers.json again before any later answer about the same project; a server can stop.`,
       `FINISHED WORK: when everything in a plan is done, write ${inRoot('god-output.json')} as {"title":"...","summary":"what was built, short","url":"http(s) link to it, when the output is one (e.g. a local dev server or a deployed site; omit otherwise)","at":"<iso>"} and tell the human. The app shows it, with a clickable link, on your profile. Write it only after the agents report done and you have checked their result.`,
       `STARTING A TEMP (ONLY when the human explicitly asked for temps or workers; set "humanAskedTemp": true in the file, or the app refuses the request and you must use HIRING instead): write ONE JSON file into ${inRoot('spawn-requests')}/<id>.json with "objective" (the job) and "cwd" (the repo it runs in${tempCwdWords}). Optional: "cloneOf" (an agent id: the temp is a copy of that agent, on its branch, with its engine, skills and connections, and it reads that agent's Rules; you cannot be cloned), "professionalId" (a role's [id] from ROLE ROSTER below, to auto-hire it onto this temp — installed if catalog-only, its skills copied in before dispatch; omit for a plain temp), "name", "command" (overrides the provider default), "provider" (picks its CLI when "command" is omitted), "model", "isolate" (default true: its own git worktree), "tokenCap", "slack" ({channel, thread_ts}: its replies and failures go to that thread), "character" and "accent" (its look on the floor). The harness starts the temp with id worker-<id>, files the request under spawn-requests/.done/ when it starts or .failed/ with a reason, briefs it with the objective, the memory index and its capabilities, and tears it down when it reports done. A temp is for one job.`,
@@ -2792,7 +2841,7 @@ export class HiveManager {
         ? `You are ${godNameForPrompt}'s PREP ASSISTANT. You receive short, possibly vague instructions, each starting with "ENRICH TASK:". For each: (1) work out which project it concerns and cd into that repo (you start in ${godNameForPrompt}'s home directory); (2) gather concrete context READ ONLY (exact paths, current state, relevant code, conventions, active branch, gotchas); never modify, create or delete files; (3) rewrite the instruction into ONE clear, self contained prompt ${godNameForPrompt} can run autonomously, keeping the original intent and inventing no scope. Deliver it as ONE outbox message with "to":"god", "act":"request", a short subject, and the prompt as the body. Do not do the task yourself.`
         : meta.role === 'temp'
           ? 'YOU ARE A TEMP: one job, then done. Your dispatch carries the job, the memory index and your reply rules. When finished send ONE outbox message with "act":"done" and a short result to whoever sent the dispatch (god unless it names another); that releases you. Do not push to any remote; the sender merges your branch.'
-          : 'For anything ambiguous, cross cutting, or needing sign off, message "god".';
+          : 'For anything ambiguous, cross cutting, or needing sign off, message "god". When you finish a dispatched card, send ONE outbox message to whoever sent it with "act":"done" and a short summary: the app closes your cards on a done, never on an inform or a reply.';
     // 0.5.6: any lasting agent may start a temp from its own folder. One line,
     // because every agent pays for it in every session. Not the orchestrator
     // (STARTING A TEMP above is its own), not the prep assistant (it creates
@@ -3053,8 +3102,8 @@ export class HiveManager {
       }
       // 0.5.6: a `done` god has nothing to do with reaches it as a note
       // (setQuietDone). The sender's own copy stays `done`.
-      const quiet = t === godId && msg.act === 'done' && this.isQuietDone(msg.from);
-      if (this.deliver(quiet ? { ...msg, act: 'note', requires_reply: false } : msg, t)) { delivered.push(t); continue; }
+      const quiet = t === godId && msg.act === 'done' && (this.isQuietDone(msg.from) || this.isQuickFixDone(msg));
+      if (this.deliver(quiet ? { ...msg, act: 'note', requires_reply: false, ...(this.isQuickFixDone(msg) ? { heldFor: 'quick-fix' } : {}) } as HiveMessage : msg, t)) { delivered.push(t); continue; }
       // No agents/<t>/inbox — an id that isn't on the floor. This was the one
       // delivery failure with neither bounce nor log, so the sender saw a routed
       // message and the mail simply ceased to exist. Record the drop beside the
@@ -3066,15 +3115,47 @@ export class HiveManager {
     }
     this.appendLog({ kind: 'message', from: msg.from, to: msg.to, act: msg.act, subject: msg.subject, id: msg.id, delivered });
     if (msg.act === 'done' && msg.from !== godId && targets.includes(godId)) this.closeCardsOnDone(msg);
+    // A done sent to the person (a quick fix, shared/quickFix): only the card it names, never a sweep of the agent's cards.
+    else if (msg.act === 'done' && msg.from !== godId && msg.to === 'human') this.closeCardsOnDone(msg, true);
+    if (msg.from === godId && (msg.act === 'request' || msg.act === 'inform' || (msg.act as string) === 'task')) {
+      for (const t of delivered) if (t !== godId && t !== 'human') this.startCardOnDispatch(msg, t);
+    }
     this.emitMessage(msg, targets);
+  }
+
+  /** The other half of closeCardsOnDone: when the orchestrator dispatches work to an agent, the card it is for moves
+   *  from todo to doing, so the kanban shows who is working. The card is the one the message names (its key, or
+   *  its title); failing that, when the message is a contract (it carries an OBJECTIVE), the agent's oldest todo
+   *  card. Anything else the orchestrator says to an agent (a question, an FYI) moves nothing.
+   *  Bookkeeping only: never throws. */
+  private startCardOnDispatch(msg: HiveMessage, agent: string): void {
+    try {
+      const ledger = this.tasks() as { tasks?: HiveTask[] };
+      const tasks = Array.isArray(ledger?.tasks) ? ledger.tasks : [];
+      const todo = tasks.filter((t) => t.assignee === agent && t.status === 'todo');
+      if (!todo.length) return;
+      const text = `${msg.subject ?? ''}\n${msg.body ?? ''}`.toLowerCase();
+      const work = workIdOf(msg);
+      let hit = todo.filter((t) => t.id === work || t.alias === work || text.includes(String(t.id).toLowerCase())
+        || (t.title && text.includes(t.title.trim().toLowerCase())));
+      if (!hit.length && /\bobjective\b/i.test(msg.body ?? '')) hit = [todo[0]];
+      if (!hit.length) return;
+      const at = new Date().toISOString();
+      const moved = this.patchTasks(hit.map((t) => ({ id: t.id, patch: { status: 'doing', updatedAt: at } })));
+      if (moved.length) this.appendLog({ kind: 'cards-started-on-dispatch', agentId: agent, cards: moved });
+    } catch (e) {
+      console.error('[hive] startCardOnDispatch failed:', e);
+    }
   }
 
   /** An agent's `done` closes its own open cards on the board at once, so the
    *  kanban never waits for the orchestrator to remember to move them. A card
-   *  the message's work id names is closed alone; with no match, all of that
-   *  agent's todo/doing cards are (it has finished what it was given). The
+   *  the message's work id names is closed alone; with no match, the agent's
+   *  `doing` cards are (a dispatch moves its card to doing, so that is what it
+   *  was given), or, when none is doing, only its oldest todo card. Todo cards
+   *  it never started stay open (HAG-38 closed early under the old sweep). The
    *  summary becomes the card's result. Bookkeeping only: never throws. */
-  private closeCardsOnDone(msg: HiveMessage): void {
+  private closeCardsOnDone(msg: HiveMessage, namedOnly = false): void {
     try {
       const ledger = this.tasks() as { tasks?: HiveTask[] };
       const tasks = Array.isArray(ledger?.tasks) ? ledger.tasks : [];
@@ -3082,7 +3163,14 @@ export class HiveManager {
       if (!open.length) return;
       const work = workIdOf(msg);
       const named = open.filter((t) => t.id === work || t.alias === work || (t as { work?: string }).work === work);
-      const hit = named.length ? named : open;
+      if (namedOnly && !named.length) return;
+      const doing = open.filter((t) => t.status === 'doing');
+      const oldestTodo = open
+        .filter((t) => t.status === 'todo')
+        .sort((a, b) => String(a.createdAt ?? '').localeCompare(String(b.createdAt ?? '')))
+        .slice(0, 1);
+      const hit = named.length ? named : doing.length ? doing : oldestTodo;
+      if (!hit.length) return;
       const at = new Date().toISOString();
       const result = (msg.body || msg.subject || '').trim().slice(0, 2000) || undefined;
       const done = this.patchTasks(hit.map((t) => ({ id: t.id, patch: { status: 'done', result, doneAt: at, updatedAt: at } })));
@@ -3101,6 +3189,18 @@ export class HiveManager {
   private quietDone: ((from: string) => boolean) | null = null;
   setQuietDone(cb: ((from: string) => boolean) | null): void {
     this.quietDone = cb;
+  }
+  /** Token plan B3: a quick fix is sent by the person straight to an agent, and "human" is the orchestrator's mailbox
+   *  here, so its done would wake the orchestrator for a job it never saw. A done that names a quick fix card is
+   *  filed as a note instead (read at the orchestrator's next wake). Bookkeeping only: never throws. */
+  private isQuickFixDone(msg: HiveMessage): boolean {
+    try {
+      const work = workIdOf(msg);
+      if (!work) return false;
+      const ledger = this.tasks() as { tasks?: HiveTask[] };
+      const card = (Array.isArray(ledger?.tasks) ? ledger.tasks : []).find((t) => t.id === work || t.alias === work);
+      return !!card && typeof card.description === 'string' && card.description.startsWith('[quick fix]');
+    } catch { return false; }
   }
   private isQuietDone(from: string): boolean {
     try { return this.quietDone?.(from) === true; } catch { return false; }
@@ -3188,6 +3288,7 @@ export class HiveManager {
     const root = this.root();
     if (!root) return 0;
     try { this.keyAgentTasks(); } catch { /* keying is best effort; routing must go on */ }
+    try { this.refreshOpenBoard(); } catch { /* the compact view is best effort */ }
     const agentsDir = join(root, 'agents');
     if (!existsSync(agentsDir)) return 0;
     let routed = 0;

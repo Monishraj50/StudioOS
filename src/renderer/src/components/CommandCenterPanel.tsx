@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { PixelPanel } from './PixelPanel';
 import { PixelBadge } from './PixelBadge';
 import { PixelButton } from './PixelButton';
+import { QuickFixSection, SpendSection } from './QuickFixAndSpend';
 import { SpritePortrait } from './SpritePortrait';
 import { PtyTerminalView } from './PtyTerminalView';
 import { MessageQueueComposer } from './MessageQueueComposer';
@@ -751,6 +752,10 @@ function FloorTab({ seed }: { seed: { text: string; seq: number } }) {
           {dispatchMsg && <span style={{ fontSize: 12, color: 'var(--cth-ink-500)' }}>{dispatchMsg}</span>}
         </div>
       </Section>
+
+      <QuickFixSection agents={agents.filter((a) => !a.isGod).map((a) => ({ id: a.id, name: a.name }))} />
+
+      <SpendSection godName={godName} />
 
       <Section title={t('commandCenter.agents')}>
         {agents.map((a) => {

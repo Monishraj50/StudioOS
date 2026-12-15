@@ -37,6 +37,8 @@ export interface TokenLimit {
 export interface TokenLimits {
   office?: TokenLimit;
   agents?: Record<string, TokenLimit>;
+  /** Token plan C4: the limit of every managed agent that has none of its own, so a new hire is covered. */
+  agentDefault?: TokenLimit;
 }
 
 /** The largest cap the settings take: a trillion is beyond any month. */
@@ -85,7 +87,7 @@ export function overLimits(opts: {
   const out = new Map<string, string>();
   const fmt = (n: number): string => Math.round(n).toLocaleString('en-US');
   for (const id of opts.managed) {
-    const own = normalizeTokenLimit(opts.limits?.agents?.[id]);
+    const own = normalizeTokenLimit(opts.limits?.agents?.[id]) ?? normalizeTokenLimit(opts.limits?.agentDefault);
     if (!own) continue;
     const used = opts.used(id, own.period);
     if (used > own.cap) out.set(id, `token limit: ${fmt(used)} tokens ${PHRASE[own.period]}, over this agent's limit of ${fmt(own.cap)}`);

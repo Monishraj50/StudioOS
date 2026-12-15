@@ -111,7 +111,9 @@ function fileOf(inboxPath: string | null | undefined, id: string): string {
  *  god files as a note (HiveManager.setQuietDone). They tell, they ask
  *  nothing, and they would wake god once per temp. A clone that finished tells
  *  its source by inform, so that one wakes. */
-function heldNote(msg: { act?: unknown; from?: unknown }): boolean {
+function heldNote(msg: { act?: unknown; from?: unknown; heldFor?: unknown }): boolean {
+  // A quick fix's done (token plan B3) is held too: the person sent that job, the orchestrator never saw it.
+  if (msg.act === 'note' && msg.heldFor === 'quick-fix') return true;
   return msg.act === 'note' && typeof msg.from === 'string' && (msg.from === 'temps' || isTempAgentId(msg.from));
 }
 

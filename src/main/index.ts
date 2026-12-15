@@ -77,6 +77,8 @@ import { downloadSlackFiles } from '../core/slackFiles';
 import { appendSlackHistory, listSlackHistory } from './slackHistory';
 import { handleInboundSlack, onTempFinished, type SlackInbound } from './slackInbound';
 import { inboundRequestId, inboundWorkerId, queueInboundTemp } from './inboundTemp';
+import { quickFix, isQuickFixCard, QUICK_FIX_TOKEN_LIMIT } from './quickFix';
+import { costReport, cardCosts, parseLedger, GOD_SHARE_ALERT, localMidnight, localMonday } from '../shared/costReport';
 import { SlackPollerSet, fetchMessage, fetchRecent, fetchThread, slackAuthTest, slackListChannels } from './slackPoller';
 import { SLACK_REFS_MAX, buildSlackBrief, slackMessageLinks, slackRefsBlock, slackRowsBlock, type SlackBriefArgs, type SlackReader, type SlackRef, type SlackRow } from '../shared/slackBrief';
 import { SlackSocketClient, slackConnectionsOpenTest } from './slackSocket';
@@ -925,8 +927,14 @@ function handoffPathFor(agentId: string): string {
 /** What the switch rule is told about a wake for this mail (oldest first). */
 function switchFactsFor(agentId: string, mail: readonly HiveMessage[]): WakeFacts {
   const provider = inferAgentProvider(undefined, hive.registry().agents[agentId]?.provider);
+  const rule = readConfig().contextTrigger?.switchClear ?? DEFAULT_SWITCH_CLEAR;
+  // Never the orchestrator (token plan follow-up): every card it tracks is its own work id, so the rule cleared it on
+  // almost every wake (16 times in two hours), and each fresh session re-loaded its ~64K base context and re-read its
+  // notes. Its context is kept small by compaction and by the clear at project end instead.
+  const reg = hive.registry();
+  const isGod = agentId === (reg.godId ?? 'god') || !!reg.agents[agentId]?.isGod;
   return {
-    rule: readConfig().contextTrigger?.switchClear ?? DEFAULT_SWITCH_CLEAR,
+    rule: isGod ? { ...rule, enabled: false } : rule,
     wakeWork: oldestWakingWork(mail),
     canClear: switchClearCommand(provider) !== null
   };
@@ -1029,12 +1037,44 @@ function askedHandoffFor(agentId: string): string | null {
   });
   return ok ? askedHandoffRequestText(switchClear.state(agentId)?.onWork, handoffPathFor(agentId)) : null;
 }
+/** Token plan A2b: when a project is finished (the orchestrator writes god-output.json), his context is cleared at
+ *  his next idle moment, through the same hand off + clear road as an asked clear. What he knew lives on in
+ *  last-session.md, memory.md, the board and the plan files. The first beat only records the file's time, so
+ *  starting the app never clears him. */
+let godOutputSeenMs: number | null = null;
+/** One project end clears once: a second god-output.json write soon after (he often rewrites it) is not another end. */
+let lastFinishedClearAt = 0;
+const FINISHED_CLEAR_GAP_MS = 10 * 60_000;
+function runFinishedProjectClear(): void {
+  try {
+    const root = hive.root();
+    if (!root) return;
+    let mtime = 0;
+    try { mtime = statSync(join(root, 'god-output.json')).mtimeMs; } catch { mtime = 0; }
+    if (godOutputSeenMs === null) { godOutputSeenMs = mtime; return; }
+    if (mtime <= godOutputSeenMs) return;
+    if (Date.now() - mtime < 5_000) return; // still being written; the next beat decides
+    godOutputSeenMs = mtime;
+    const reg = hive.registry();
+    const godId = reg.godId;
+    if (!godId) return;
+    const live = new Set(ptyToAgent.values());
+    const a = reg.agents[godId];
+    const provider = inferAgentProvider(undefined, a?.provider);
+    if (!live.has(godId) || askedClear.due(godId) || switchClearCommand(provider) === null) return;
+    if (Date.now() - lastFinishedClearAt < FINISHED_CLEAR_GAP_MS) return;
+    lastFinishedClearAt = Date.now();
+    askedClear.ask(godId);
+    hive.appendLog({ kind: 'clear-requested', agentId: godId, reason: 'project finished (god-output.json written)' });
+  } catch { /* a clear on project end never affects anything else */ }
+}
 /** One pass over the requests, then a word to the windows for each ask still
  *  waiting (a window that was reloading misses a send; each keeps one per agent). */
 function runClearRequests(): void {
   if (!hive.enabled()) return;
   const dir = clearRequestsDir();
   if (!dir) return;
+  runFinishedProjectClear();
   let names: string[] = [];
   try { names = readdirSync(dir).filter((n) => n.endsWith('.json')); } catch { names = []; }
   if (names.length) {
@@ -2637,6 +2677,48 @@ function stopUncounted(agentId: string, name: string): void {
   breakerToast(`${name} stopped`, message);
 }
 
+/** Token plan B5 and E2. Two alerts, each once: a quick fix that has outgrown its lane (past QUICK_FIX_TOKEN_LIMIT
+ *  work tokens since its card was made), and the orchestrator above GOD_SHARE_ALERT of the day's spend. The first
+ *  goes to the orchestrator (it may re-plan the work) and to the person; the second to the person only, because
+ *  waking the orchestrator about its own cost would add to it. "Two or more files" has no signal in the app, so the
+ *  size rule here is tokens alone. */
+const quickFixAlerted = new Set<string>();
+let spendAlertDay = 0;
+let spendCheckedAt = 0;
+function runSpendAlerts(now: number): void {
+  const root = hive.root();
+  if (!root) return;
+  const cards = ((hive.tasks() as { tasks?: HiveTask[] })?.tasks ?? []).filter((c) => c && c.status === 'doing' && isQuickFixCard(c));
+  for (const c of cards) {
+    if (quickFixAlerted.has(c.id) || !c.assignee) continue;
+    const since = Date.parse(c.createdAt);
+    if (!Number.isFinite(since)) continue;
+    const used = tokenUsage.usedSince(c.assignee, since);
+    if (used <= QUICK_FIX_TOKEN_LIMIT) continue;
+    quickFixAlerted.add(c.id);
+    const name = hive.registry().agents[c.assignee]?.name ?? c.assignee;
+    informGod(
+      `[quick fix grew] ${c.id}`,
+      `The quick fix ${c.id} ("${c.title}", ${name}) has used about ${Math.round(used / 1000)}K work tokens, past the ${QUICK_FIX_TOKEN_LIMIT / 1000}K a small fix should take. It was sent straight to the agent, not planned. Decide: let it finish, or take it into a plan with the human.`
+    );
+    breakerToast('Quick fix is growing', `${c.title}: about ${Math.round(used / 1000)}K tokens.`);
+    try { hive.appendLog({ kind: 'quick-fix-grew', cardId: c.id, agentId: c.assignee, tokens: used }); } catch { /* log only */ }
+  }
+  // The share needs the ledger: read it at most every ten minutes.
+  if (now - spendCheckedAt < 600_000) return;
+  spendCheckedAt = now;
+  const day = localMidnight(now);
+  if (spendAlertDay === day) return;
+  let rows;
+  try { rows = parseLedger(readFileSync(join(root, 'cost-ledger.jsonl'), 'utf8')); } catch { return; }
+  const r = costReport(rows, now, hive.registry().godId ?? 'god');
+  if (r.godShareToday === null || r.godShareToday <= GOD_SHARE_ALERT) return;
+  spendAlertDay = day;
+  const pct = Math.round(r.godShareToday * 100);
+  breakerToast('Orchestrator spend is high', `${pct}% of today's spend (target ${Math.round(GOD_SHARE_ALERT * 100)}% or less).`);
+  try { hive.appendLog({ kind: 'spend-alert', share: r.godShareToday, totalUsd: r.today.totalUsd }); } catch { /* log only */ }
+}
+
 function runBreakerBeat(progressWindowMs: number): void {
   if (!hive.enabled()) return;
   const reg = hive.registry();
@@ -2724,6 +2806,7 @@ function runBreakerBeat(progressWindowMs: number): void {
     });
     for (const i of inputs) { const why = over.get(i.agentId); if (why) i.limitReason = why; }
   }
+  try { runSpendAlerts(now); } catch (e) { console.error('[spend alerts]', e); }
   tokenUsage.flush(now);
   for (const d of breaker.tick(inputs, now)) {
     try { liveWebContents()?.send('control:breakerState', d.state); } catch { /* window gone */ }
@@ -5867,6 +5950,27 @@ ipcMain.handle('hive:send', (_evt, partial: Partial<HiveMessage>, from: unknown)
   if (sender === 'human') analytics.trackMessageSent('hive');
   return { ok: true, message: msg };
 });
+// Token plan B3/B4: a small task straight to an agent or a Haiku temp, without waking the orchestrator.
+ipcMain.handle('hive:quickFix', (_evt, args: unknown) => {
+  const a = args && typeof args === 'object' ? args as { text?: unknown; target?: unknown; cwd?: unknown } : {};
+  try {
+    return quickFix(a, { hive: hive as unknown as Parameters<typeof quickFix>[1]['hive'], spawnRequestsDir, defaultCwd: () => inboundTempCwd() });
+  } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+});
+// Token plan E1: spend today and this week from the ledger, with the orchestrator's share.
+ipcMain.handle('hive:costReport', () => {
+  const root = hive.root();
+  if (!root) return null;
+  try {
+    const rows = parseLedger(readFileSync(join(root, 'cost-ledger.jsonl'), 'utf8'));
+    const reg = hive.registry();
+    const names: Record<string, string> = {};
+    for (const [id, ag] of Object.entries(reg.agents)) names[id] = ag.name ?? id;
+    const cards = ((hive.tasks() as { tasks?: unknown[] })?.tasks ?? []) as Parameters<typeof cardCosts>[1];
+    const now = Date.now();
+    return { ...costReport(rows, now, reg.godId ?? 'god'), cards: cardCosts(rows, cards, localMonday(now)), names, godShareAlert: GOD_SHARE_ALERT };
+  } catch { return null; }
+});
 ipcMain.handle('hive:addTask', (_evt, task: unknown) => {
   if (!task || typeof task !== 'object' || Array.isArray(task) || typeof (task as { id?: unknown }).id !== 'string') {
     return { ok: false, error: 'invalid task' };
@@ -7511,7 +7615,10 @@ ipcMain.handle('agent:fired', (_evt, id: unknown) => {
   informGod(
     `[agent fired] ${name}`,
     `The human fired "${name}" (${id}). It is off the team: never message it or assign it work again.` +
-      (open.length ? ` It still held these cards: ${open.join('; ')}. Re-plan them: give each to another agent, or request a hire.` : ' It held no open cards.')
+      (open.length ? ` It still held these cards: ${open.join('; ')}. Re-plan them: give each to another agent, or request a hire.` : ' It held no open cards.'),
+    // Token plan A3: an FYI. As a note it waits in his inbox and rides his next wake (or wakes him after
+    // NOTE_HOLD_MS), instead of costing a turn of its own.
+    undefined, 'note'
   );
   return { ok: true };
 });
