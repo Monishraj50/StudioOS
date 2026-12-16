@@ -11,6 +11,7 @@ import { MessageQueueComposer } from './MessageQueueComposer';
 import { TasksKanban } from './TasksKanban';
 import { AskMeTab } from './AskMeTab';
 import { OutputsTab } from './OutputsTab';
+import { ProjectsTab } from './ProjectsTab';
 import { TriggersTab } from './triggers/TriggersTab';
 import { TriggerHistoryTab } from './triggers/TriggerHistoryTab';
 import { WorkersTab } from './WorkersTab';
@@ -55,7 +56,7 @@ function AskMeBadge() {
 // the old Schedules tab: schedules are now one of four trigger types, and the
 // whole surface lives in ./triggers (see src/shared/triggers.ts for the contract).
 type CCTab = 'terminal' | 'floor' | 'tasks' | 'human' | 'triggers' | 'trigger-history'
-  | 'memory' | 'graph' | 'activity' | 'skills' | 'workers' | 'outputs';
+  | 'memory' | 'graph' | 'activity' | 'skills' | 'workers' | 'outputs' | 'projects';
 
 /** A GitHub issue as returned by `window.cth.githubIssues` (labels/assignees flattened). */
 interface GHIssue {
@@ -73,7 +74,7 @@ interface GHIssue {
  *  triggers) rejoin too. Activity/skills/workers stay behind
  *  PHASE1_SIMPLE_MODE until their own phase (9). */
 const PHASE1_VISIBLE_TABS: readonly CCTab[] = [
-  'terminal', 'floor', 'tasks', 'human', 'outputs', 'triggers', 'trigger-history', 'memory', 'graph'
+  'terminal', 'floor', 'tasks', 'projects', 'human', 'outputs', 'triggers', 'trigger-history', 'memory', 'graph'
 ];
 
 /** Canonical tab order. Not every entry is always shown — see `visibleTabs`. */
@@ -81,6 +82,7 @@ const TABS: { key: CCTab; labelKey: string; icon: Parameters<typeof Icon>[0]['na
   { key: 'floor', labelKey: 'commandCenter.tabs.floor', icon: 'mcp' },
   { key: 'terminal', labelKey: 'commandCenter.tabs.terminal', icon: 'terminal' },
   { key: 'tasks', labelKey: 'commandCenter.tabs.tasks', icon: 'check' },
+  { key: 'projects', labelKey: 'commandCenter.tabs.projects', icon: 'ledger' },
   { key: 'human', labelKey: 'commandCenter.tabs.human', icon: 'bell' },
   { key: 'outputs', labelKey: 'commandCenter.tabs.outputs', icon: 'ledger' },
   { key: 'triggers', labelKey: 'commandCenter.tabs.triggers', icon: 'clock' },
@@ -333,7 +335,7 @@ export function CommandCenterPanel({ agent, fullscreen = false }: { agent: Agent
               fontFamily: 'var(--cth-font-ui)', fontSize: 13
             }}
           >
-            <Icon name={tabDef.icon} /> {t(tabDef.labelKey)}{tabDef.key === 'human' && <AskMeBadge />}
+            <Icon name={tabDef.icon} /> {t(tabDef.labelKey, { defaultValue: tabDef.key })}{tabDef.key === 'human' && <AskMeBadge />}
           </button>
         ))}
       </div>
@@ -371,6 +373,7 @@ export function CommandCenterPanel({ agent, fullscreen = false }: { agent: Agent
         )}
         {tab === 'floor' && <FloorTab seed={dispatchSeed} />}
         {tab === 'tasks' && <TasksKanban />}
+        {tab === 'projects' && <ProjectsTab />}
         {tab === 'human' && <AskMeTab />}
         {tab === 'outputs' && <OutputsTab />}
         {tab === 'triggers' && <TriggersTab />}

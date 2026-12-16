@@ -249,6 +249,9 @@ export class SlackSocketClient {
   /** Power resume, or the person pressing retry: drop the backoff and open a
    *  new socket now. The old one, if any, is closed; a laptop that slept has
    *  a dead socket that will never say so on its own. */
+  /** A thread the bot started (a phone approval): its catch-up sweep reads the replies too. */
+  watchThread(channel: string, thread: string): void { this.poller?.watchThread(channel, thread); }
+
   reconnectNow(): void {
     if (!this.running) return;
     this.clearReconnect();

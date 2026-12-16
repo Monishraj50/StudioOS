@@ -170,6 +170,7 @@ export interface HarnessConfig {
   hiringMode?: 'ask' | 'auto';
   /** 'auto' (default): Michael's task assignments go straight out; 'ask': each waits for your approval. */
   taskApprovalMode?: 'ask' | 'auto';
+  phoneApprovalSlackUser?: string;
   hireDefaultProvider?: AgentProvider;
   hireDefaultModel?: string;
   circuitBreaker?: CircuitBreakerConfig;

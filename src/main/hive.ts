@@ -33,6 +33,7 @@ import { join, dirname, basename, isAbsolute, relative, resolve, sep } from 'nod
 import { homedir } from 'node:os';
 import { grokThemeEnv } from '../shared/grokTheme';
 import { redactSecrets } from '../shared/redactSecrets';
+import { searchSources, taskLines, type SearchHit, type SearchSource } from '../shared/hiveTextSearch';
 import { integrationsBriefLine, type IntegrationListEntry } from '../shared/integrationList';
 import { tailLines } from './tailLines';
 import { spawnSync, spawn, type ChildProcess } from 'node:child_process';
@@ -1645,6 +1646,10 @@ export class HiveManager {
        *  decided by the caller (hookTransport.ts chooseHookTransport). Undefined
        *  means nobody decided, so the command hooks are written as before. */
       hookTransport?: HookTransport;
+      /** A proxy-tier agent's sidecar upstream for THIS start only (the Token
+       *  Router's per-agent address, shared/tokenRouting.ts). Wins over the
+       *  engine's base-URL env var; never written to process.env. */
+      proxyUpstream?: string;
     } = {}
   ): Promise<SpawnInjection> {
     const root = this.root();
@@ -1877,7 +1882,7 @@ export class HiveManager {
             // the user's configured value as the sidecar's UPSTREAM, then point the
             // CLI at the loopback proxy instead. Fall back to the cloud default if
             // the user hasn't set one.
-            const upstream = process.env[desc.baseUrlEnv]
+            const upstream = opts.proxyUpstream || process.env[desc.baseUrlEnv]
               || (desc.api === 'anthropic' ? 'https://api.anthropic.com' : 'https://api.openai.com/v1');
             // A loopback bind on port 0 fails only transiently (a busy moment, a
             // slow sidecar start past the 4s ceiling), so try a few times before
@@ -3662,6 +3667,23 @@ export class HiveManager {
     if (!hit || next.length === tasks.length) return false;
     this.writeTasks(next);
     return true;
+  }
+  /** Text search over every agent's memory.md (archived agents too), the board and the task titles. Secrets are
+   *  redacted from what comes back, as for the voice read-layer. Never throws. */
+  textSearch(query: string): { ok: boolean; results: SearchHit[] } {
+    const root = this.root();
+    if (!root || typeof query !== 'string' || !query.trim()) return { ok: false, results: [] };
+    const sources: SearchSource[] = [];
+    const add = (source: string, read: () => string): void => {
+      try { const text = read(); if (text) sources.push({ source, text }); } catch { /* one unreadable file never stops the search */ }
+    };
+    try {
+      for (const id of readdirSync(join(root, 'agents'))) add(`${id}/memory.md`, () => readFileSync(join(root, 'agents', id, 'memory.md'), 'utf8'));
+    } catch { /* no agents folder yet */ }
+    add('board.md', () => this.board());
+    add('tasks', () => taskLines(this.tasks()));
+    const results = searchSources(sources, query).map((r) => ({ source: r.source, excerpt: redactSecrets(r.excerpt) }));
+    return { ok: true, results };
   }
   memory(id: string): string {
     const p = join(this.agentDir(id), 'memory.md');

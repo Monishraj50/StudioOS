@@ -8,7 +8,7 @@ import { commandWithModel } from '../shared/liveModel';
 import { officePaths } from '../core/paths';
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, net, powerMonitor, powerSaveBlocker, screen, shell, Notification } from 'electron';
 import { spawn, execFileSync, execFile } from 'node:child_process';
-import { rmSync, existsSync, readFileSync, readdirSync, statSync, cpSync, writeFileSync, unlinkSync, mkdirSync, renameSync, lstatSync, readlinkSync, symlinkSync, realpathSync } from 'node:fs';
+import { rmSync, existsSync, readFileSync, readdirSync, statSync, cpSync, writeFileSync, unlinkSync, mkdirSync, renameSync, lstatSync, readlinkSync, symlinkSync, realpathSync, appendFileSync } from 'node:fs';
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import { join, resolve, sep, basename, dirname, isAbsolute } from 'node:path';
 import { homedir } from 'node:os';
@@ -25,7 +25,7 @@ import { CodexDaemons } from './codexDaemons';
 import { resolveCommand as resolveCliCommand, isSafeCommandName, shellPathGeneration, shellPathReady } from './shellEnv';
 import { initUpdateNotice } from './updater';
 import { RealtimeFloorWatcher } from './realtimeFloorWatcher';
-import { readConfig, writeConfig, setAgentMcp, setAgentSkillOff, setAgentCodexMemory, saveAvatar, deleteAvatar, resetConfig, onConfigWritten, configFileStamp, ensureHarnessHome, ensureClaudePermissionsAccepted, configIntegrityIssues, configDamagedPath, setGraphicsMode, allowCodexLayerFolders, withdrawCodexLayerFolder, modelForRole, HEARTBEAT_MISSION, COMPACT_MAINTENANCE_MISSION, type HarnessConfig, type ScheduledMission, pruneRecentHivesOnDisk, setAgentDepartment, upsertCustomDepartment, removeCustomDepartment, upsertCustomProfessional, removeCustomProfessional } from './config';
+import { readConfig, writeConfig, setAgentMcp, setAgentSkillOff, setAgentCodexMemory, saveAvatar, deleteAvatar, resetConfig, onConfigWritten, configFileStamp, ensureHarnessHome, ensureClaudePermissionsAccepted, configIntegrityIssues, configDamagedPath, setGraphicsMode, allowCodexLayerFolders, withdrawCodexLayerFolder, modelForRole, HEARTBEAT_MISSION, COMPACT_MAINTENANCE_MISSION, type HarnessConfig, type ScheduledMission, pruneRecentHivesOnDisk, setAgentTokenCap, setAgentDepartment, upsertCustomDepartment, removeCustomDepartment, upsertCustomProfessional, removeCustomProfessional } from './config';
 import { parseHireRequest, type HireRequest } from '../shared/hireRequest';
 import { parsePlanRequest, type PlanRequest } from '../shared/planRequest';
 import { scanServers, startServer, isSafeServerCommand, type RunningServer } from './serverManager';
@@ -72,13 +72,18 @@ import { HandoffJob } from './handoffJob';
 import { PersistStore } from './db';
 import { readAgentUsage, readContextTokens, resolveSessionCwd } from './transcript';
 import { listIssues, listCIRuns } from './github';
-import { SlackWebhookServer, SlackReplyServer, postSlackReply, setSlackPostSink, type SlackInboundMessage } from './slack';
+import { SlackWebhookServer, SlackReplyServer, postSlackReply, postSlackDm, setSlackPostSink, type SlackInboundMessage } from './slack';
+import { PhoneApprovals, type PhoneItem } from './phoneApprovals';
+import { askMessage, openAsks, planKey, planMessage, type PhoneAsk } from '../shared/phoneApprovals';
+import { isSlackUserId } from '../shared/slackBrief';
+import { answerRecipient, type AnswerRoster } from '../shared/askMeBadge';
 import { downloadSlackFiles } from '../core/slackFiles';
 import { appendSlackHistory, listSlackHistory } from './slackHistory';
 import { handleInboundSlack, onTempFinished, type SlackInbound } from './slackInbound';
 import { inboundRequestId, inboundWorkerId, queueInboundTemp } from './inboundTemp';
 import { quickFix, isQuickFixCard, QUICK_FIX_TOKEN_LIMIT } from './quickFix';
 import { costReport, cardCosts, parseLedger, GOD_SHARE_ALERT, localMidnight, localMonday } from '../shared/costReport';
+import { buildProjects, type ProjectCardIn, type ProjectOutputIn } from '../shared/projects';
 import { SlackPollerSet, fetchMessage, fetchRecent, fetchThread, slackAuthTest, slackListChannels } from './slackPoller';
 import { SLACK_REFS_MAX, buildSlackBrief, slackMessageLinks, slackRefsBlock, slackRowsBlock, type SlackBriefArgs, type SlackReader, type SlackRef, type SlackRow } from '../shared/slackBrief';
 import { SlackSocketClient, slackConnectionsOpenTest } from './slackSocket';
@@ -124,6 +129,8 @@ import type { SpawnFailReason } from './analytics';
 import { IntegrationBroker } from './integrationBroker';
 import { TokenGateway } from './tokenGateway';
 import { buildAliasTable } from './tokenGatewayAliases';
+import { summarizeCalls, callsToCsv, providerProblem, cleanProvider, providerTargets, comboProblem, COMBO_PREFIX, ROUTE_STRATEGIES, type GatewayCallRecord, type CustomProvider, type ComboConfig } from '../shared/tokenGatewayCore';
+import { routingSupport, claudeRouteConflict } from '../shared/tokenRouting';
 import { generateRepoMap } from './repoMapGenerator';
 import { installTheme, listThemes, loadTheme, deleteTheme } from './officeThemes';
 import { readDepartmentPack } from './departmentPacks';
@@ -1429,17 +1436,155 @@ const brokerGrants = new BrokerGrants(integrationBroker, () => integrations.enab
  *  app restart) and torn down explicitly, never a long-lived singleton. */
 let tokenGateway: TokenGateway | null = null;
 
-async function startTokenGateway(): Promise<{ ok: boolean; url?: string; error?: string }> {
+/** A start in progress, shared with any caller that arrives meanwhile (the
+ *  launch auto-start and several routed agents restoring at once), so only one
+ *  gateway is ever built and bound. */
+let tokenGatewayStarting: Promise<{ ok: boolean; url?: string; error?: string }> | null = null;
+
+function startTokenGateway(): Promise<{ ok: boolean; url?: string; error?: string }> {
+  if (tokenGateway?.running()) return Promise.resolve({ ok: true, url: tokenGateway.url() });
+  tokenGatewayStarting ??= startTokenGatewayOnce().finally(() => { tokenGatewayStarting = null; });
+  return tokenGatewayStarting;
+}
+
+async function startTokenGatewayOnce(): Promise<{ ok: boolean; url?: string; error?: string }> {
   if (tokenGateway?.running()) return { ok: true, url: tokenGateway.url() };
   const cfg = readConfig().tokenGateway ?? {};
   const gw = new TokenGateway({
     aliases: buildAliasTable(cfg),
-    log: (line) => console.log('[token-gateway]', line)
+    log: (line) => console.log('[token-gateway]', line),
+    getKeys: tokenGatewayKeys,
+    prices: () => readConfig().tokenGateway?.prices ?? {},
+    customTargets: () => tokenGatewayProviders().flatMap(providerTargets),
+    combos: () => readConfig().tokenGateway?.combos ?? {},
+    logCall: (rec) => {
+      const file = gatewayCallsPath();
+      if (file) appendFileSync(file, JSON.stringify(rec) + '\n');
+    },
+    loadUsage: () => {
+      const f = join(app.getPath('userData'), 'token-gateway-usage.json');
+      return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : undefined;
+    },
+    saveUsage: (u) => writeFileSync(join(app.getPath('userData'), 'token-gateway-usage.json'), JSON.stringify(u))
   });
-  const r = await gw.start(cfg.port ?? 0);
+  // A steady port: routed agents carry the router's address from their start,
+  // so the router comes back where it was unless that port is taken now.
+  // A stored port of 0 means "any" (the settings default), not a fixed choice.
+  const fixedPort = typeof cfg.port === 'number' && cfg.port > 0 ? cfg.port : undefined;
+  const preferred = fixedPort ?? cfg.lastPort ?? 0;
+  let r = await gw.start(preferred);
+  if (!r.ok && !fixedPort && preferred !== 0) r = await gw.start(0);
   if (!r.ok) return r;
   tokenGateway = gw;
+  if (!fixedPort && r.port && r.port !== cfg.lastPort) {
+    writeConfig({ tokenGateway: { ...(readConfig().tokenGateway ?? {}), lastPort: r.port } });
+  }
   return { ok: true, url: gw.url() };
+}
+
+/** The router's call log: one JSON line per call, no prompt text. */
+function gatewayCallsPath(): string | null {
+  const root = hive.root();
+  return root && existsSync(root) ? join(root, 'gateway-calls.jsonl') : null;
+}
+
+function readGatewayCalls(): GatewayCallRecord[] {
+  const file = gatewayCallsPath();
+  if (!file || !existsSync(file)) return [];
+  const out: GatewayCallRecord[] = [];
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    if (!line.trim()) continue;
+    try { out.push(JSON.parse(line) as GatewayCallRecord); } catch { /* a torn line */ }
+  }
+  return out;
+}
+
+/** A provider key pool for the router: the key kept in the encrypted store
+ *  (Settings → agent keys) first, then `NAME`, `NAME_2` … `NAME_9` from the
+ *  environment. Values never leave main. */
+/** Your own providers from config, only those that still check out. */
+function tokenGatewayProviders(): CustomProvider[] {
+  const list = readConfig().tokenGateway?.providers;
+  if (!Array.isArray(list)) return [];
+  return list.filter((p) => providerProblem(p) === null).map((p) => cleanProvider(p as CustomProvider));
+}
+
+function tokenGatewayKeys(envName: string): string[] {
+  const out: string[] = [];
+  const backend = Object.entries(BACKEND_KEY_ENV).find(([, env]) => env === envName)?.[0];
+  if (backend) {
+    try {
+      const v = integrations.getSecret(providerKeyRef(backend), { kind: 'env' });
+      if (v) out.push(v);
+    } catch { /* store unreadable — fall back to the environment */ }
+  }
+  else if (secretNameProblem(envName) === null) {
+    // Your own provider's key, saved under Settings → Keys & Secrets.
+    try {
+      const v = integrations.getSecret(customSecretRef(envName), { kind: 'env' });
+      if (v) out.push(v);
+    } catch { /* not saved there — the environment next */ }
+  }
+  for (const n of [envName, ...Array.from({ length: 8 }, (_, i) => `${envName}_${i + 2}`)]) {
+    const v = process.env[n];
+    if (v && !out.includes(v)) out.push(v);
+  }
+  return out;
+}
+
+/** For a spawn: the router for an agent switched to route through it, started
+ *  if it isn't running (core/spawnAgent.ts tokenRouterFor). Null when the agent
+ *  isn't routed. */
+async function tokenRouterFor(agentId: string): Promise<{ base: string; ids: string[]; choice?: string } | { error: string } | null> {
+  const route = readConfig().tokenGateway?.routes?.[agentId];
+  if (!route) return null;
+  const a = hive.registry().agents[agentId];
+  if (a && !routerSupportFor(a).ok) return null; // e.g. it became the orchestrator since
+  if (a && (a.provider ?? 'claude') === 'claude') {
+    const conflict = claudeRouteConflict(process.env, claudeSettingsEnv());
+    if (conflict) return { error: `${conflict} is already set for Claude Code, so its calls already go somewhere else. Remove it or switch routing off for this agent.` };
+  }
+  if (!tokenGateway?.running()) {
+    const r = await startTokenGateway();
+    if (!r.ok) return { error: r.error ?? 'the router would not start' };
+    writeConfig({ tokenGateway: { ...(readConfig().tokenGateway ?? {}), enabled: true } });
+  }
+  if (!tokenGateway) return { error: 'the router is not running' };
+  return { base: tokenGateway.url(), ids: tokenGateway.modelIds(), choice: route.model };
+}
+
+/** The `env` block of ~/.claude/settings.json, which Claude Code applies to itself. */
+function claudeSettingsEnv(): Record<string, string> | undefined {
+  try {
+    const raw = JSON.parse(readFileSync(join(app.getPath('home'), '.claude', 'settings.json'), 'utf8')) as { env?: unknown };
+    return raw.env && typeof raw.env === 'object' ? raw.env as Record<string, string> : undefined;
+  } catch { return undefined; }
+}
+
+/** routingSupport, plus one rule of the app's own: Claude Code turns Remote
+ *  Control off when its base URL isn't Anthropic's, and the orchestrator starts
+ *  /remote-control at boot, so a Claude orchestrator is never routed. */
+function routerSupportFor(a: { provider?: string; isGod?: boolean }): ReturnType<typeof routingSupport> {
+  const support = routingSupport(a.provider);
+  if (support.ok && support.mode === 'anthropic' && a.isGod) {
+    return { ok: false, reason: 'The orchestrator uses Remote Control, which Claude Code turns off behind a gateway.' };
+  }
+  return support;
+}
+
+/** Agents for the router panel: who can be routed, who is, and who is running. */
+function tokenRouterAgents(): { id: string; name: string; provider: string; routed: boolean; model?: string; running: boolean; canRoute: boolean; reason?: string }[] {
+  const routes = readConfig().tokenGateway?.routes ?? {};
+  const out = [];
+  for (const [id, a] of Object.entries(hive.registry().agents)) {
+    if (!a || a.archived) continue;
+    const support = routerSupportFor(a);
+    out.push({
+      id, name: a.name ?? id, provider: a.provider ?? 'claude', routed: !!routes[id], model: routes[id]?.model,
+      running: !!ptyForAgent(id), canRoute: support.ok, ...(support.ok ? {} : { reason: support.reason })
+    });
+  }
+  return out.sort((x, y) => Number(y.canRoute) - Number(x.canRoute) || x.name.localeCompare(y.name));
 }
 
 function stopTokenGateway(): void {
@@ -3276,6 +3421,9 @@ const SLACK_RECEIVED_TEXT = ':hourglass_flowing_sand: *Received.* The office is 
 
 /** The one door: attachments down, ledger row, then whoever handles it. */
 async function onSlackTransportMessage(m: SlackInboundMessage): Promise<void> {
+  // Approve from your phone: a reply in the thread of a plan or question the office sent the person decides it,
+  // and is not a job for anyone. Every other message goes on as before.
+  try { if (await phoneApprovals.handle(m)) return; } catch (e) { slackLog('phone-reply-failed', { error: e instanceof Error ? e.message : String(e) }); }
   const localFiles = await downloadSlackFiles(m._rawFiles ?? [], readConfig().slackBotToken, slackFilesDir());
   appendSlackHistory({ direction: 'inbound', channel: m.channel, thread_ts: m.thread_ts, text: m.text, ok: true });
   notifySlackHistoryUpdated();
@@ -4860,6 +5008,11 @@ function startAgent(opts: AgentSpawnOptions, owner: Electron.WebContents | null)
     worktreePaths, worktreeOrigins, worktreeBases, worktreeFinalizing, brokerGrants, BACKEND_KEY_ENV,
     providerKeyRef, syncKeepAwake, breakerToast, skillsResourceDir, skillOverridesDir, findCodexHomeForSession,
     spawnFailReason, claudeHookTransport, readConfig, ensureClaudePermissionsAccepted, modelForRole, integrations,
+    tokenRouterFor,
+    routingWarning: (agentId, message) => {
+      console.warn('[token-router]', message);
+      try { hive.emitDegraded(agentId, hive.registry().agents[agentId]?.name ?? agentId, 'token-router', message); } catch { /* best effort */ }
+    },
     // 0.5.8: the Codex folder hold, the switch of work clear and the skills started off are this app's.
     codexHold: {
       hold: holdForCodexFolders,
@@ -5060,8 +5213,12 @@ ipcMain.handle('pty:kill', (_evt, id: string, why?: unknown) => {
   // Kill the process, then run the shared lifecycle teardown (archive the agent,
   // remove its isolated worktree, drop the maps). teardownPty is idempotent, so
   // node-pty firing onExit once the child actually dies is a harmless no-op.
+  const killedAgent = ptyToAgent.get(id);
   const res = ptyManager.kill(id);
   teardownPty(id, reason);
+  // "Stop after this step" sets a halt that stops every later hook; its tip promises Restart and Continue picks the
+  // agent back up, so a person's Restart clears it. (The automatic revive after sleep keeps whatever was set.)
+  if (why === 'restart' && killedAgent) control.unhalt(killedAgent);
   // A Stop or Restart during install or sign in ends that setup too; a later
   // spawn under this id starts from the card again if the CLI is still missing.
   pendingInstallRelaunch.delete(id);
@@ -5538,6 +5695,9 @@ function updateLocalConfig(patch: Partial<HarnessConfig>): HarnessConfig {
 ipcMain.handle('config:setAgentMcp', (evt, agentId: unknown, mcpId: unknown, enabled: unknown) => {
   return setAgentMcp(agentId, mcpId, enabled);
 });
+ipcMain.handle('config:setAgentTokenCap', (_evt, agentId: unknown, tokenCap: unknown) => {
+  return setAgentTokenCap(agentId, tokenCap);
+});
 ipcMain.handle('config:setAgentDepartment', (_evt, agentId: unknown, departmentId: unknown) => {
   return setAgentDepartment(agentId, departmentId);
 });
@@ -5938,6 +6098,7 @@ ipcMain.handle('hive:tasksSince', (_evt, since: unknown) => hive.tasksSince(type
 ipcMain.handle('hive:ticketPrefix', () => hive.ticketMeta(hive.tasks()).prefix);
 ipcMain.handle('hive:tasksArchive', () => hive.tasksArchive());
 ipcMain.handle('hive:log', (_evt, n: unknown) => hive.logTail(typeof n === 'number' ? n : 200));
+ipcMain.handle('hive:textSearch', (_evt, q: unknown) => hive.textSearch(typeof q === 'string' ? q.slice(0, 300) : ''));
 ipcMain.handle('hive:memory', (_evt, id: unknown) => (typeof id === 'string' ? hive.memory(id) : ''));
 ipcMain.handle('hive:inbox', (_evt, id: unknown) => (typeof id === 'string' ? hive.inbox(id) : []));
 ipcMain.handle('hive:inboxPath', (_evt, id: unknown) => (typeof id === 'string' ? hive.inboxPath(id) : null));
@@ -5969,6 +6130,33 @@ ipcMain.handle('hive:costReport', () => {
     const cards = ((hive.tasks() as { tasks?: unknown[] })?.tasks ?? []) as Parameters<typeof cardCosts>[1];
     const now = Date.now();
     return { ...costReport(rows, now, reg.godId ?? 'god'), cards: cardCosts(rows, cards, localMonday(now)), names, godShareAlert: GOD_SHARE_ALERT };
+  } catch { return null; }
+});
+// Projects view (phase 1, read-only): the board's cards grouped into jobs, with status, result and cost.
+ipcMain.handle('hive:projects', () => {
+  const root = hive.root();
+  if (!root) return null;
+  try {
+    let rows: ReturnType<typeof parseLedger> = [];
+    try { rows = parseLedger(readFileSync(join(root, 'cost-ledger.jsonl'), 'utf8')); } catch { /* no spend yet */ }
+    const reg = hive.registry();
+    const names: Record<string, string> = {};
+    for (const [id, ag] of Object.entries(reg.agents)) names[id] = ag.name ?? id;
+    const list = (v: unknown): unknown[] => { const t = (v as { tasks?: unknown })?.tasks; return Array.isArray(t) ? t : []; };
+    let outputs: unknown[] = [];
+    try { const h = JSON.parse(readFileSync(join(root, 'god-output-history.json'), 'utf8')); if (Array.isArray(h)) outputs = h; } catch { /* none yet */ }
+    const cur = readGodOutput();
+    if (cur) outputs = [cur, ...outputs];
+    const report = buildProjects({
+      cards: list(hive.tasks()) as ProjectCardIn[],
+      archive: list(hive.tasksArchive()) as ProjectCardIn[],
+      rows,
+      outputs: outputs as ProjectOutputIn[],
+      servers: serversNow,
+      plans: listPlans().map((p) => ({ id: p.id, title: p.title, at: p.at })),
+      now: Date.now(),
+    });
+    return { ...report, names, root };
   } catch { return null; }
 });
 ipcMain.handle('hive:addTask', (_evt, task: unknown) => {
@@ -7008,10 +7196,106 @@ ipcMain.handle('tokenGateway:stop', () => {
   writeConfig({ tokenGateway: { ...(readConfig().tokenGateway ?? {}), enabled: false } });
   return { ok: true };
 });
+/** Spend from the router's call log: today (local midnight) and the last 7 days. */
+ipcMain.handle('tokenGateway:agents', () => tokenRouterAgents());
+/** Switch one agent's routing on (with an optional router model) or off. Takes
+ *  effect at its next start. */
+ipcMain.handle('tokenGateway:setRoute', (_evt, p: unknown) => {
+  const { id, on, model } = (p ?? {}) as { id?: unknown; on?: unknown; model?: unknown };
+  if (typeof id !== 'string' || !hive.registry().agents[id]) return { ok: false, error: 'unknown agent' };
+  const cur = readConfig().tokenGateway ?? {};
+  const routes = { ...(cur.routes ?? {}) };
+  if (on === true) {
+    const why = routerSupportFor(hive.registry().agents[id]);
+    if (!why.ok) return { ok: false, error: why.reason };
+    routes[id] = typeof model === 'string' && model && model.length < 200 ? { model } : {};
+  } else delete routes[id];
+  writeConfig({ tokenGateway: { ...cur, routes } });
+  return { ok: true };
+});
+ipcMain.handle('tokenGateway:spend', () => {
+  // The call log names routed agents by id; the panel shows their names.
+  const names = Object.fromEntries(Object.entries(hive.registry().agents).map(([id, a]) => [id, a?.name ?? id]));
+  const calls = readGatewayCalls().map((c) => (c.agent && names[c.agent] ? { ...c, agent: names[c.agent] } : c));
+  const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+  return {
+    today: summarizeCalls(calls, midnight.getTime()),
+    week: summarizeCalls(calls, Date.now() - 7 * 86_400_000),
+    prices: readConfig().tokenGateway?.prices ?? {}
+  };
+});
+/** Write the call log as CSV beside it and show it in Finder. */
+ipcMain.handle('tokenGateway:exportCsv', async () => {
+  const file = gatewayCallsPath();
+  if (!file) return { ok: false, error: 'no hive' };
+  const out = file.replace(/\.jsonl$/, '.csv');
+  writeFileSync(out, callsToCsv(readGatewayCalls()));
+  shell.showItemInFolder(out);
+  return { ok: true, path: out };
+});
+/** Set or clear your own price for one target id ($ per million tokens). */
+ipcMain.handle('tokenGateway:setPrice', (_evt, p: unknown) => {
+  const { id, inPerM, outPerM } = (p ?? {}) as { id?: unknown; inPerM?: unknown; outPerM?: unknown };
+  if (typeof id !== 'string' || !id || id.length > 200) return { ok: false };
+  const cur = readConfig().tokenGateway ?? {};
+  const prices = { ...(cur.prices ?? {}) };
+  const ok = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n < 10_000;
+  if (ok(inPerM) && ok(outPerM)) prices[id] = { inPerM, outPerM }; else delete prices[id];
+  writeConfig({ tokenGateway: { ...cur, prices } });
+  return { ok: true };
+});
+ipcMain.handle('tokenGateway:routing', () => {
+  const cur = readConfig().tokenGateway ?? {};
+  return {
+    providers: tokenGatewayProviders(),
+    combos: cur.combos ?? {},
+    targets: tokenGateway?.running() ? tokenGateway.modelIds().filter((id) => !id.startsWith('auto/') && !id.startsWith(COMBO_PREFIX)) : [],
+    strategies: ROUTE_STRATEGIES
+  };
+});
+ipcMain.handle('tokenGateway:setProvider', (_evt, p: unknown) => {
+  const problem = providerProblem(p);
+  if (problem) return { ok: false, error: problem };
+  const clean = cleanProvider(p as CustomProvider);
+  const cur = readConfig().tokenGateway ?? {};
+  const providers = (cur.providers ?? []).filter((x) => x?.id !== clean.id);
+  if (providers.length >= 30) return { ok: false, error: 'at most 30 providers' };
+  writeConfig({ tokenGateway: { ...cur, providers: [...providers, clean] } });
+  return { ok: true };
+});
+ipcMain.handle('tokenGateway:removeProvider', (_evt, id: unknown) => {
+  if (typeof id !== 'string') return { ok: false };
+  const cur = readConfig().tokenGateway ?? {};
+  writeConfig({ tokenGateway: { ...cur, providers: (cur.providers ?? []).filter((x) => x?.id !== id) } });
+  return { ok: true };
+});
+ipcMain.handle('tokenGateway:setCombo', (_evt, p: unknown) => {
+  const { name, combo } = (p ?? {}) as { name?: unknown; combo?: unknown };
+  const known = tokenGateway?.running() ? new Set(tokenGateway.modelIds()) : undefined;
+  const problem = comboProblem(name, combo, known);
+  if (problem) return { ok: false, error: problem };
+  const c = combo as ComboConfig;
+  const cur = readConfig().tokenGateway ?? {};
+  const combos = { ...(cur.combos ?? {}) };
+  if (!Object.prototype.hasOwnProperty.call(combos, name as string) && Object.keys(combos).length >= 30) return { ok: false, error: 'at most 30 combos' };
+  combos[name as string] = { targets: [...c.targets], strategy: c.strategy, ...(c.weights ? { weights: { ...c.weights } } : {}) };
+  writeConfig({ tokenGateway: { ...cur, combos } });
+  return { ok: true };
+});
+ipcMain.handle('tokenGateway:removeCombo', (_evt, name: unknown) => {
+  if (typeof name !== 'string') return { ok: false };
+  const cur = readConfig().tokenGateway ?? {};
+  const combos = { ...(cur.combos ?? {}) };
+  delete combos[name];
+  writeConfig({ tokenGateway: { ...cur, combos } });
+  return { ok: true };
+});
 ipcMain.handle('tokenGateway:status', () => ({
   running: !!tokenGateway?.running(),
   url: tokenGateway?.running() ? tokenGateway.url() : undefined,
-  usage: tokenGateway?.stats() ?? null
+  usage: tokenGateway?.stats() ?? null,
+  health: tokenGateway?.running() ? tokenGateway.healthRows() : [],
+  models: tokenGateway?.running() ? tokenGateway.modelIds() : []
 }));
 /** Phase 7's other "add": a condensed file-tree + export outline written to
  *  `<root>/REPO-MAP.md`, for an agent to skim instead of being handed every
@@ -7575,7 +7859,10 @@ function pollPlanRequests(): void {
   }
 }
 ipcMain.handle('plan:list', () => listPlans());
-ipcMain.handle('plan:resolve', (_evt, id: unknown, result: unknown) => {
+ipcMain.handle('plan:resolve', (_evt, id: unknown, result: unknown) => resolvePlan(id, result));
+/** Approve a plan, or send it back with answers and changes. The review popup and a reply from the phone both
+ *  come here; the window hears `plan:resolved` so a popup still up for it closes. */
+function resolvePlan(id: unknown, result: unknown): { ok: boolean } {
   const dir = planRequestsDir();
   const plan = typeof id === 'string' ? listPlans().find((p) => p.id === id) : undefined;
   if (!dir || !plan) return { ok: false };
@@ -7598,8 +7885,79 @@ ipcMain.handle('plan:resolve', (_evt, id: unknown, result: unknown) => {
       `The human reviewed your plan "${plan.title}" and did NOT approve it yet.${qa ? `\n\nAnswers to your questions:\n${qa}` : ''}${changes ? `\n\nChanges the human wants:\n${changes}` : ''}\n\nRevise the plan with these, and write the revised plan as a NEW plan-requests/<id>.json (questions only if something is still unclear). File no cards, no hires and no tasks until the human approves it.`
     );
   }
+  for (const w of BrowserWindow.getAllWindows()) {
+    if (!w.isDestroyed() && !w.webContents.isDestroyed()) w.webContents.send('plan:resolved', plan.id);
+  }
   return { ok: true };
+}
+
+// ─── Approve from your phone ────────────────────────────────────────────────
+// Off until Settings names the person's Slack user id (phoneApprovalSlackUser). Each plan waiting for review and
+// each open Ask Me question goes to them as a DM from the office's bot; a reply in its thread decides it
+// (main/phoneApprovals.ts). Nothing else about plans or questions changes.
+function phoneUser(): string | null {
+  const c = readConfig();
+  const u = (c.phoneApprovalSlackUser ?? '').trim();
+  return u && isSlackUserId(u) && c.slackBotToken ? u : null;
+}
+function godDisplayName(): string {
+  const reg = hive.registry();
+  return reg.agents[reg.godId ?? 'god']?.name ?? 'Michael';
+}
+/** Write the answer on that one Ask Me entry, then tell whoever asked, as the Ask Me tab does. */
+function answerAskFromPhone(ask: PhoneAsk, text: string, chosen?: number[]): { ok: boolean; error?: string } {
+  if (!hive.enabled()) return { ok: false, error: 'invalid' };
+  const change: HumanQAChange = { a: text, answeredAt: new Date().toISOString(), ...(chosen?.length ? { chosen } : {}) };
+  const [r] = hive.answerQuestions([{ taskId: ask.taskId, ref: ask.ref as HumanQARef, change }]);
+  if (!r?.ok) return { ok: false, error: r?.error ?? 'invalid' };
+  try {
+    const cards = ((hive.tasks() as { tasks?: unknown[] })?.tasks ?? []) as Array<{ id?: string; title?: string; assignee?: string; humanQA?: Array<{ q?: unknown; from?: string }> }>;
+    const card = cards.find((c) => c.id === ask.taskId) ?? { id: ask.taskId, title: ask.title };
+    const to = answerRecipient(card as Parameters<typeof answerRecipient>[0], hive.registry() as unknown as AnswerRoster);
+    const chose = chosen?.length ? `CHOSE: ${chosen.map((i) => `#${i} ${JSON.stringify(text)}`).join(', ')}` : null;
+    hive.send({
+      to, act: 'inform', subject: `HUMAN ANSWER on task "${ask.title}"`,
+      body: [
+        `The human answered the open question on task ${ask.taskId} ("${ask.title}"):`,
+        `Q: ${ask.q}`,
+        ...(chose ? [chose] : []),
+        `A: ${text}`,
+        'The answer is also recorded in the card\'s humanQA. Act on it, unblock the card, and continue the work.'
+      ].join('\n')
+    }, 'human');
+  } catch (e) { console.error(`[phone] the answer on ${ask.taskId} is saved, but the notice failed:`, e); }
+  return { ok: true };
+}
+const phoneApprovals = new PhoneApprovals({
+  user: phoneUser,
+  dm: async (user, text) => {
+    const r = await postSlackDm({ botToken: readConfig().slackBotToken ?? '', user, text });
+    appendSlackHistory({ direction: 'outbound', channel: r.channel ?? user, thread_ts: r.ts ?? '', text, ok: r.ok, error: r.error });
+    // The reply comes in this message's thread: polling reads only threads it watches.
+    if (r.ok && r.channel && r.ts) { slackPoller?.watchThread(r.channel, r.ts); slackSocket?.watchThread(r.channel, r.ts); }
+    return r;
+  },
+  reply: (channel, threadTs, text) => postSlackReply({ botToken: readConfig().slackBotToken ?? '', channel, thread_ts: threadTs, text }),
+  statePath: () => (hive.root() ? join(app.getPath('userData'), 'phone-approvals.json') : null),
+  resolvePlan: (id, r) => resolvePlan(id, r),
+  answerAsk: answerAskFromPhone,
+  log: (event, detail) => slackLog(event, detail),
+  godName: godDisplayName,
 });
+let phoneSyncRunning = false;
+async function syncPhoneApprovals(): Promise<void> {
+  if (phoneSyncRunning || !phoneUser() || !hive.root()) return;
+  phoneSyncRunning = true;
+  try {
+    const god = godDisplayName();
+    const items: PhoneItem[] = listPlans().map((p) => ({ kind: 'plan' as const, key: planKey(p.id), id: p.id, title: p.title, questions: p.questions.length, text: planMessage(p, god) }));
+    const cards = ((hive.tasks() as { tasks?: unknown[] })?.tasks ?? []);
+    for (const ask of openAsks(cards)) items.push({ kind: 'ask', key: ask.key, ask, text: askMessage(ask) });
+    await phoneApprovals.sync(items);
+  } catch (e) { console.error('[phone] sync:', e); }
+  finally { phoneSyncRunning = false; }
+}
+setInterval(() => { void syncPhoneApprovals(); }, 15_000).unref?.();
 
 /** The person fired an agent (the renderer already closed it): tell Michael, with the cards it still held. */
 ipcMain.handle('agent:fired', (_evt, id: unknown) => {

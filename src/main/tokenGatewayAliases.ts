@@ -24,12 +24,13 @@ function toTarget(pick: OssProviderPick): GatewayTarget | undefined {
   const providerPrefix = pick.slug.slice(0, slash);
   const baseUrl = PROVIDER_BASE_URLS[providerPrefix];
   if (!baseUrl) return undefined;
-  return { label: pick.label, baseUrl, model: pick.slug.slice(slash + 1), apiKeyEnv: pick.keyEnv, tier: 'free' };
+  return { id: pick.slug, label: pick.label, baseUrl, model: pick.slug.slice(slash + 1), apiKeyEnv: pick.keyEnv, tier: 'free' };
 }
 
 function ollamaTarget(cfg: TokenGatewayConfig): GatewayTarget | undefined {
   if (!cfg.ollamaModel) return undefined;
   return {
+    id: `ollama/${cfg.ollamaModel}`,
     label: `Ollama · ${cfg.ollamaModel}`,
     baseUrl: cfg.ollamaBaseUrl ?? 'http://127.0.0.1:11434/v1',
     model: cfg.ollamaModel,

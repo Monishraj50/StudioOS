@@ -327,6 +327,15 @@ export class SlackPoller {
     this.saveState();
   }
 
+  /** Read the replies in this thread from now on (a thread the bot started, such as a phone approval), as if
+   *  the bot had been mentioned there. The cursor does not move. */
+  watchThread(thread: string): void {
+    if (!thread) return;
+    this.activated.add(thread);
+    core.noteThreadActivity(this.state, thread, thread, this.now(), { mentioned: true });
+    this.saveState();
+  }
+
   /** One pass: history after the cursor, then the hot threads. Safe to call
    *  while a timer is armed; overlapping calls are refused, not queued. */
   async sweepNow(): Promise<{ ok: boolean; delivered: number; error?: string }> {
@@ -638,6 +647,15 @@ export class SlackPollerSet {
 
   /** The socket way delivered this message itself. A conversation the set
    *  does not read yet still has the message marked as seen. */
+  /** Read the replies in a thread the bot started. A conversation not read yet takes it once it is found. */
+  watchThread(channel: string, thread: string): void {
+    const p = this.pollers.get(channel);
+    if (p) { p.watchThread(thread); return; }
+    this.activated.add(thread);
+    this.pendingWatch.push({ channel, thread });
+  }
+  private pendingWatch: Array<{ channel: string; thread: string }> = [];
+
   noteDelivered(m: { channel: string; ts: string; thread_ts: string; mentioned: boolean }): void {
     const p = this.pollers.get(m.channel);
     if (p) { p.noteDelivered(m); return; }
@@ -726,7 +744,11 @@ export class SlackPollerSet {
         identity: this.identity, activated: this.activated, seen: this.seen
       });
       const started = await p.start();
-      if (started.ok) this.pollers.set(c.id, p);
+      if (started.ok) {
+        this.pollers.set(c.id, p);
+        for (const w of this.pendingWatch.filter((x) => x.channel === c.id)) p.watchThread(w.thread);
+        this.pendingWatch = this.pendingWatch.filter((x) => x.channel !== c.id);
+      }
       else this.errors.set(c.id, started.error ?? 'unknown');
     }
     this.lastDiscoverAt = this.now();

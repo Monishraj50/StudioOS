@@ -1161,6 +1161,9 @@ const api = {
     godShareToday: number | null; names: Record<string, string>; godShareAlert: number;
     cards: { id: string; title: string; assignee: string; usd: number; workTokens: number; doneAt: number }[];
   } | null> => ipcRenderer.invoke('hive:costReport'),
+  /** Projects view: the board's cards grouped into jobs, with status, result and an estimated cost each. */
+  hiveProjects: (): Promise<(import('../shared/projects').ProjectsReport & { names: Record<string, string>; root: string }) | null> =>
+    ipcRenderer.invoke('hive:projects'),
   /** The board only when it changed: the same stamp back, and no `tasks`, while it has not. */
   hiveTasksSince: (since: string): Promise<{ stamp: string; tasks?: unknown }> => ipcRenderer.invoke('hive:tasksSince', since),
   hiveTicketPrefix: (): Promise<string> => ipcRenderer.invoke('hive:ticketPrefix'),
@@ -1521,6 +1524,12 @@ const api = {
     ipcRenderer.on('plan:pending', listener);
     return () => ipcRenderer.removeListener('plan:pending', listener);
   },
+  /** A plan was decided (in the popup, or from the phone): close its popup. */
+  onPlanResolved: (cb: (id: string) => void): (() => void) => {
+    const listener = (_e: unknown, id: unknown) => { if (typeof id === 'string') cb(id); };
+    ipcRenderer.on('plan:resolved', listener);
+    return () => ipcRenderer.removeListener('plan:resolved', listener);
+  },
   serversList: (): Promise<{ pid: number; port: number; url: string; cwd: string; process: string }[]> => ipcRenderer.invoke('servers:list'),
   serversOpen: (port: number): Promise<{ ok: boolean }> => ipcRenderer.invoke('servers:open', port),
   serversStop: (pid: number): Promise<{ ok: boolean }> => ipcRenderer.invoke('servers:stop', pid),
@@ -1781,7 +1790,43 @@ const api = {
   tokenGatewayStatus: (): Promise<{
     running: boolean; url?: string;
     usage: import('../shared/tokenGatewayCore').GatewayUsage | null;
+    health: import('../shared/tokenGatewayCore').TargetHealthRow[];
+    models: string[];
   }> => ipcRenderer.invoke('tokenGateway:status'),
+  /** Spend from the router's call log, today and this week, plus your prices. */
+  tokenGatewaySpend: (): Promise<{
+    today: import('../shared/tokenGatewayCore').SpendSummary;
+    week: import('../shared/tokenGatewayCore').SpendSummary;
+    prices: Record<string, import('../shared/tokenGatewayCore').ModelPrice>;
+  }> => ipcRenderer.invoke('tokenGateway:spend'),
+  /** Agents for the router panel: who can be routed, who is, who is running. */
+  tokenGatewayAgents: (): Promise<{ id: string; name: string; provider: string; routed: boolean; model?: string; running: boolean; canRoute: boolean; reason?: string }[]> =>
+    ipcRenderer.invoke('tokenGateway:agents'),
+  /** Switch one agent's "Route through Token Router" on or off (next start). */
+  tokenGatewaySetRoute: (p: { id: string; on: boolean; model?: string }): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('tokenGateway:setRoute', p),
+  /** Write the call log as CSV and show it in Finder. */
+  tokenGatewayExportCsv: (): Promise<{ ok: boolean; path?: string; error?: string }> =>
+    ipcRenderer.invoke('tokenGateway:exportCsv'),
+  /** Set your price for a target id ($/M tokens); omit both numbers to clear it. */
+  /** Your own providers and saved combos (plan phase 7), with the target ids a
+   *  combo can name and the strategies it can use. */
+  tokenGatewayRouting: (): Promise<{
+    providers: Array<{ id: string; name: string; baseUrl: string; apiKeyEnv?: string; models: string[]; tier: 'free' | 'local' | 'paid'; subscription?: boolean }>;
+    combos: Record<string, { targets: string[]; strategy: string; weights?: Record<string, number> }>;
+    targets: string[];
+    strategies: string[];
+  }> => ipcRenderer.invoke('tokenGateway:routing'),
+  tokenGatewaySetProvider: (p: { id: string; name: string; baseUrl: string; apiKeyEnv?: string; models: string[]; tier: 'free' | 'local' | 'paid'; subscription?: boolean }): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('tokenGateway:setProvider', p),
+  tokenGatewayRemoveProvider: (id: string): Promise<{ ok: boolean }> =>
+    ipcRenderer.invoke('tokenGateway:removeProvider', id),
+  tokenGatewaySetCombo: (p: { name: string; combo: { targets: string[]; strategy: string; weights?: Record<string, number> } }): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('tokenGateway:setCombo', p),
+  tokenGatewayRemoveCombo: (name: string): Promise<{ ok: boolean }> =>
+    ipcRenderer.invoke('tokenGateway:removeCombo', name),
+  tokenGatewaySetPrice: (p: { id: string; inPerM?: number; outPerM?: number }): Promise<{ ok: boolean }> =>
+    ipcRenderer.invoke('tokenGateway:setPrice', p),
   /** Generate `<root>/REPO-MAP.md` for the given folder. */
   generateRepoMap: (root: string): Promise<{ ok: boolean; path?: string; fileCount?: number; bytes?: number; error?: string }> =>
     ipcRenderer.invoke('repoMap:generate', root),

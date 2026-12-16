@@ -9,6 +9,7 @@
  * is any `PtyOwner`. Config and the secret store come from main through the
  * deps.
  */
+import { planRouting, claudeRouteConflict, type RoutingPlan } from '../shared/tokenRouting';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve, sep, dirname } from 'node:path';
 import { homedir } from 'node:os';
@@ -149,6 +150,12 @@ export interface SpawnDeps<O extends PtyOwner> {
   /** 0.5.6: the skill folders an agent was started with turned off, told at its start (the app keeps them
    *  for the capabilities sheet). */
   startedWithSkillsOff?: (agentId: string, folders: string[]) => void;
+  /** The Token Router for an agent routed through it (shared/tokenRouting.ts):
+   *  starts it if needed and answers its address and model ids, or an error.
+   *  Absent, or null for an agent that isn't routed: nothing changes. */
+  tokenRouterFor?: (agentId: string) => Promise<{ base: string; ids: string[]; choice?: string } | { error: string } | null>;
+  /** One visible line when a routed agent had to start unrouted. */
+  routingWarning?: (agentId: string, message: string) => void;
 }
 
 /** The spawn path bound to its host. Returns the 0.5.5 `spawnAgentCore`. */
@@ -403,6 +410,35 @@ export function createSpawnAgent<O extends PtyOwner>(d: SpawnDeps<O>): (opts: Ag
         return d.codexHold!.commit(opts.id, probe, held, owner, codexCard);
       }
     }
+    // "Route through Token Router" (shared/tokenRouting.ts): off by default and
+    // for every agent not switched on, so nothing below changes for them. The
+    // model the BYOK step scopes keys by is read before the rewrite.
+    const originalArgs = opts.args ?? [];
+    let routing: RoutingPlan | null = null;
+    if (opts.hive?.id && d.tokenRouterFor) {
+      try {
+        const router = await d.tokenRouterFor(opts.hive.id);
+        if (router && 'error' in router) {
+          d.routingWarning?.(opts.hive.id, `${opts.hive.name ?? opts.hive.id} started without the Token Router: ${router.error}`);
+        } else if (router) {
+          const plan = planRouting({
+            provider, args: originalArgs, modelFlag: providerPreset(provider).modelFlag,
+            agentId: opts.hive.id, routerBase: router.base, routerIds: router.ids, choice: router.choice
+          });
+          // The agent's own start settings may already send Claude elsewhere.
+          const conflict = 'skip' in plan || !plan.env ? undefined : claudeRouteConflict(opts.env);
+          if ('skip' in plan) d.routingWarning?.(opts.hive.id, `${opts.hive.name ?? opts.hive.id} is not routed: ${plan.skip}`);
+          else if (conflict) d.routingWarning?.(opts.hive.id, `${opts.hive.name ?? opts.hive.id} started without the Token Router: ${conflict} is already set for it.`);
+          else {
+            routing = plan;
+            opts.args = plan.args;
+            if (plan.env) opts.env = { ...(opts.env ?? {}), ...plan.env };
+          }
+        }
+      } catch (e) {
+        d.routingWarning?.(opts.hive.id, `${opts.hive.name ?? opts.hive.id} started without the Token Router: ${(e as Error).message}`);
+      }
+    }
     // Proxy-tier CLIs (qwen/crush) route their LLM traffic through a loopback sidecar
     // whose UPSTREAM is read from the preset's bridge.baseUrlEnv inside hive.ensureAgent.
     // For the local-LLM path, feed the user's configured base URL as that upstream so the
@@ -449,6 +485,7 @@ export function createSpawnAgent<O extends PtyOwner>(d: SpawnDeps<O>): (opts: Ag
             kgCliPath: knowledge.env().KG_CLI,
             theme: readConfig().terminalTheme ?? 'light',
             outputStyle: readConfig().claudeOutputStyle,
+            ...(routing?.proxyUpstream ? { proxyUpstream: routing.proxyUpstream } : {}),
             // W3 — MCP consent, resolved for THIS agent: its own rows in
             // config.agentMcp over the floor-wide mcpDefaults.
             mcpDefaults: effectiveMcp(readConfig().mcpDefaults, sanitizeAgentMcp(readConfig().agentMcp), opts.mcpAs ?? opts.hive.id),
@@ -749,8 +786,10 @@ export function createSpawnAgent<O extends PtyOwner>(d: SpawnDeps<O>): (opts: Ag
       //    spawned model's provider prefix when we can identify it; fall back to all
       //    stored keys when the model/prefix is unknown (default model, qwen slugs,
       //    custom). Reduces the blast radius vs handing every CLI all keys.
-      const modelIdx = (opts.args ?? []).indexOf('--model');
-      const modelSlug = modelIdx >= 0 ? (opts.args?.[modelIdx + 1] ?? '') : '';
+      // A routed agent's model was rewritten above: scope its keys by the model it was given.
+      const keyArgs = routing ? originalArgs : (opts.args ?? []);
+      const modelIdx = keyArgs.indexOf('--model');
+      const modelSlug = modelIdx >= 0 ? (keyArgs[modelIdx + 1] ?? '') : '';
       const prefix = modelSlug.includes('/') ? modelSlug.split('/')[0].toLowerCase() : '';
       const PREFIX_BACKEND: Record<string, string> = {
         anthropic: 'anthropic', openai: 'openai', google: 'google', gemini: 'google', groq: 'groq', openrouter: 'openrouter'
@@ -783,6 +822,9 @@ export function createSpawnAgent<O extends PtyOwner>(d: SpawnDeps<O>): (opts: Ag
           oc.provider = {
             local: { npm: '@ai-sdk/openai-compatible', name: 'Local (self-hosted)', options: { baseURL: baseUrl }, models: { [localModel]: { name: localModel } } }
           };
+        }
+        if (routing?.opencodeProvider) {
+          oc.provider = { ...((oc.provider as Record<string, unknown> | undefined) ?? {}), ...routing.opencodeProvider };
         }
         extra.OPENCODE_CONFIG_CONTENT = JSON.stringify(oc);
       }

@@ -94,6 +94,8 @@ export const HIVE_IGNORE_LINES: string[] = [
   // state like hooks.sock, and a committed copy would claim a pid forever.
   '.floor-lock',
   'cost-ledger.jsonl',
+  'gateway-calls.jsonl',
+  'gateway-calls.csv',
   'log.jsonl',
   '.DS_Store',
   'crashes/',

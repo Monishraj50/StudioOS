@@ -197,6 +197,21 @@ export interface TokenGatewayConfig {
   /** The Ollama tag to request at that last resort (shared/ossModels.ts
    *  OSS_LOCAL_PICKS tags are valid here). Unset = no Ollama fallback target. */
   ollamaModel?: string;
+  /** Your own price per target id or model, $ per million tokens in/out. A
+   *  provider that reports its own cost (OpenRouter) wins over this. */
+  prices?: Record<string, { inPerM: number; outPerM: number }>;
+  /** The port the router last listened on, reused at the next start so routed
+   *  agents keep a working address. */
+  lastPort?: number;
+  /** Agents switched to "Route through Token Router", by agent id, each with the
+   *  router model it asks for (unset = its own model when the router serves it,
+   *  else auto/coding). Takes effect at the agent's next start. */
+  routes?: Record<string, { model?: string }>;
+  /** Your own OpenAI-compatible providers (plan phase 7). Their targets are
+   *  `<id>/<model>`; the key is a custom secret or env var named by apiKeyEnv. */
+  providers?: Array<{ id: string; name: string; baseUrl: string; apiKeyEnv?: string; models: string[]; tier: 'free' | 'local' | 'paid'; subscription?: boolean }>;
+  /** Saved combos, asked for as `combo/<name>` (plan phase 7). */
+  combos?: Record<string, { targets: string[]; strategy: 'priority' | 'round-robin' | 'least-used' | 'cost-optimized' | 'weighted' | 'p2c'; weights?: Record<string, number> }>;
 }
 
 export interface HarnessConfig {
@@ -342,6 +357,9 @@ export interface HarnessConfig {
   /** Michael's task assignments: 'auto' (default, unset counts as auto) delivers them; 'ask' holds each
    *  until the person approves it. */
   taskApprovalMode?: 'ask' | 'auto';
+  /** Approve from your phone: this Slack user id (U… or W…) gets a direct message from the office's bot for each
+   *  plan waiting for review and each Ask Me question, and decides it by replying in that thread. Unset: off. */
+  phoneApprovalSlackUser?: string;
   /** Engine + model a hire starts with (popup pre-selection, and what 'auto' uses).
    *  Unset follows defaultCommand / defaultModel. */
   hireDefaultProvider?: string;

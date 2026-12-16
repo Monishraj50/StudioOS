@@ -226,6 +226,7 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
     setTaskAuto(next);
     stage({ taskApprovalMode: next ? 'auto' : 'ask' } as Partial<HarnessConfig>);
   };
+  const [phoneUser, setPhoneUser] = useState<string>(cfgX.phoneApprovalSlackUser ?? '');
   const [hireEngine, setHireEngine] = useState<HireEngine>({
     provider: (cfgX.hireDefaultProvider as AgentProvider | undefined) ?? inferAgentProvider(cfgX.defaultCommand ?? 'claude'),
     model: cfgX.hireDefaultModel ?? cfgX.defaultModel
@@ -986,6 +987,30 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
                         <PixelButton variant={taskAuto ? 'secondary' : 'primary'} size="sm" onClick={toggleTaskMode}>
                           {taskAuto ? 'auto-approve' : 'ask me first'}
                         </PixelButton>
+                      </div>
+
+                      <div style={{ height: 1, background: 'var(--cth-ink-300)' }} />
+
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                          <span style={{ fontSize: 13, lineHeight: '20px', color: 'var(--cth-ink-900)' }}>
+                            Approve from your phone (Slack)
+                          </span>
+                          <span style={{ fontSize: 12, lineHeight: '16px', color: 'var(--cth-ink-500)' }}>
+                            {phoneUser.trim()
+                              ? (/^[UW][A-Z0-9]{2,}$/.test(phoneUser.trim())
+                                ? `The office's Slack bot sends this person ${godName}'s plans and Ask Me questions; a reply in the thread decides them. Slack must be connected.`
+                                : 'That is not a Slack user id: it starts with U or W (in Slack: your profile, ⋮, Copy member ID).')
+                              : `Off. Enter your Slack member ID to get ${godName}'s plans and Ask Me questions as direct messages, and answer them from your phone.`}
+                          </span>
+                        </div>
+                        <input
+                          value={phoneUser}
+                          onChange={(e) => { const v = e.target.value; setPhoneUser(v); stage({ phoneApprovalSlackUser: v.trim() } as Partial<HarnessConfig>); }}
+                          placeholder="U0123ABCD"
+                          spellCheck={false}
+                          style={{ width: 130, padding: '4px 6px', fontSize: 12, fontFamily: 'monospace', border: '1px solid var(--cth-ink-300)', background: 'var(--cth-cream-100, #fffdf6)', color: 'var(--cth-ink-900)' }}
+                        />
                       </div>
 
                       <div style={{ height: 1, background: 'var(--cth-ink-300)' }} />

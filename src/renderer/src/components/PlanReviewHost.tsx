@@ -19,7 +19,10 @@ export function PlanReviewHost({ godName = 'Michael' }: { godName?: string }) {
   useEffect(() => {
     const intake = (p: PlanRequest): void => { if (!seen.current.has(p.id)) { seen.current.add(p.id); planQueue.add(p); } };
     void window.cth.planList().then((l) => (l as PlanRequest[]).forEach(intake));
-    return window.cth.onPlanPending((p) => intake(p as PlanRequest));
+    const offPending = window.cth.onPlanPending((p) => intake(p as PlanRequest));
+    // Decided elsewhere (a reply from the phone): the popup closes.
+    const offResolved = window.cth.onPlanResolved((id) => planQueue.remove(id));
+    return () => { offPending(); offResolved(); };
   }, []);
   useEffect(() => { setAnswers([]); setChanges(''); }, [plan?.id]);
 

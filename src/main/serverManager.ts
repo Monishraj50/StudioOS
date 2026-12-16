@@ -13,6 +13,10 @@ const inside = (child: string, root: string): boolean => {
   return c === r || c.startsWith(r + sep);
 };
 
+/** An agent's own CLI listens on a local port too (Claude Code's sandbox proxy). Its process is named after its
+ *  version ("2.1.348") and it answers every request with HTTP 407, so it is never a project's server. */
+export const isAgentCliListener = (processName: string): boolean => /^\d+\.\d+\.\d+/.test(processName.trim());
+
 /** Every TCP listener whose working folder is inside one of `roots` (the office and the project folders). Uses
  *  lsof, so it finds a server however it was started: by an agent, by Michael's request, or by hand. Not
  *  available on Windows: it then finds none. */
@@ -39,7 +43,7 @@ export async function scanServers(roots: readonly string[]): Promise<RunningServ
     if (line[0] === 'p') pid = Number(line.slice(1));
     else if (line[0] === 'n' && roots.some((r) => inside(line.slice(1), r))) {
       const info = byPid.get(pid);
-      if (info) for (const port of info.ports) out.push({ pid, port, url: `http://localhost:${port}`, cwd: line.slice(1), process: info.name });
+      if (info && !isAgentCliListener(info.name)) for (const port of info.ports) out.push({ pid, port, url: `http://localhost:${port}`, cwd: line.slice(1), process: info.name });
     }
   }
   return out.sort((a, b) => a.port - b.port);
