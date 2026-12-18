@@ -3,15 +3,15 @@
  *
  * Every Codex agent writes one JSONL file per conversation ("rollout"). hive.ts
  * (`exposeCodexDataDir`) moves each agent's `sessions` and `archived_sessions`
- * folders to `~/.codex/<kind>/munder-difflin/<hiveId>/<agentId>` and leaves a
+ * folders to `~/.codex/<kind>/studioos/<hiveId>/<agentId>` and leaves a
  * link in the agent's CODEX_HOME. Nothing ever removed them, and one person had
  * 2.8 GB of them. This deletes an agent's FINISHED rollouts once they have not
  * changed for CODEX_SESSION_KEEP_MS.
  *
  * Deleting is the dangerous direction, so every rule below keeps a file when in
  * doubt:
- *   - only `~/.codex/sessions/munder-difflin/<this hive>/` and
- *     `~/.codex/archived_sessions/munder-difflin/<this hive>/` are walked, and
+ *   - only `~/.codex/sessions/studioos/<this hive>/` and
+ *     `~/.codex/archived_sessions/studioos/<this hive>/` are walked, and
  *     every folder from `<kind>` down must be a real folder, not a link;
  *   - only a regular file named `rollout-*.jsonl` is ever a candidate; a link
  *     is never followed and never deleted;
@@ -51,7 +51,7 @@ const MAX_DEPTH = 6;
 /** Only a folder named like a date part (`2026`, `09`, `01`) is ever removed. */
 const DATE_PART = /^\d{2,4}$/;
 
-/** The hive's folder name under `~/.codex/<kind>/munder-difflin/`. The same
+/** The hive's folder name under `~/.codex/<kind>/studioos/`. The same
  *  formula as hive.ts `exposeCodexDataDir` (the test pins the two together). */
 export function codexHiveId(hiveRoot: string): string {
   return createHash('sha1').update(hiveRoot).digest('hex').slice(0, 12);
@@ -240,10 +240,10 @@ async function listRollouts(dir: string, depth: number, present: Present, aborte
   }
 }
 
-/** `~/.codex/<kind>/munder-difflin/<hiveId>`, when it and every folder above
+/** `~/.codex/<kind>/studioos/<hiveId>`, when it and every folder above
  *  it up to `<kind>` is a real folder. Null when missing or refused. */
 async function hiveBase(home: string, kind: string, hiveId: string, refused: string[]): Promise<string | null> {
-  const chain = [join(home, kind), join(home, kind, 'munder-difflin'), join(home, kind, 'munder-difflin', hiveId)];
+  const chain = [join(home, kind), join(home, kind, 'studioos'), join(home, kind, 'studioos', hiveId)];
   for (const p of chain) {
     try {
       const s = await lstat(p);

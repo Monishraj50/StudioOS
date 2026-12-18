@@ -78,14 +78,14 @@
   (function stars() {
     var box = $('#ghStars'); if (!box) return;
     function short(n) { return n < 1000 ? String(n) : n < 100000 ? (Math.floor(n / 100) / 10).toFixed(1).replace(/\.0$/, '') + 'k' : Math.floor(n / 1000) + 'k'; }
-    function show(n) { if (typeof n !== 'number' || !(n >= 0)) return; box.querySelector('b').textContent = short(n); box.hidden = false; box.parentNode.setAttribute('aria-label', 'Munder Difflin on GitHub, ' + n.toLocaleString('en') + ' stars');
+    function show(n) { if (typeof n !== 'number' || !(n >= 0)) return; box.querySelector('b').textContent = short(n); box.hidden = false; box.parentNode.setAttribute('aria-label', 'StudioOS on GitHub, ' + n.toLocaleString('en') + ' stars');
       document.querySelectorAll('[data-stars]').forEach(function (b) { b.textContent = short(n); });
       document.querySelectorAll('[data-stars-label]').forEach(function (l) { l.textContent = 'stars on GitHub'; }); }
     var KEY = 'md-gh-stars', c = null;
     try { c = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) { }
     if (c && Date.now() - c.t < 30 * 60 * 1000) return show(c.n);
     if (!window.fetch) return;
-    fetch('https://api.github.com/repos/chaitanyagiri/munder-difflin', { headers: { Accept: 'application/vnd.github+json' } })
+    fetch('https://api.github.com/repos/studioos-app/studioos', { headers: { Accept: 'application/vnd.github+json' } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { if (!j || typeof j.stargazers_count !== 'number') return; show(j.stargazers_count); try { sessionStorage.setItem(KEY, JSON.stringify({ n: j.stargazers_count, t: Date.now() })); } catch (e) { } })
       .catch(function () { });
@@ -106,7 +106,7 @@
   $$('[data-dl-label]').forEach(function (s) { s.textContent = s.closest('.nav') ? (OS === 'phone' ? 'Get it' : 'Download') : DL[OS]; });
   var sheet = $('#sendSheet');
   function openSend() {
-    var data = { title: 'Munder Difflin', text: 'Download Munder Difflin on my computer', url: 'https://harnessmd.com/download' };
+    var data = { title: 'StudioOS', text: 'Download StudioOS on my computer', url: 'https://studioos.example/download' };
     if (navigator.share) { navigator.share(data).catch(function (e) { if (!e || e.name !== 'AbortError') sheet.classList.add('on'); }); }
     else sheet.classList.add('on');
   }
@@ -119,7 +119,7 @@
   sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.classList.remove('on'); });
   $('#copyLink').addEventListener('click', function () {
     var b = this; var done = function () { b.textContent = 'Copied. Paste it on your computer.'; setTimeout(function () { b.textContent = 'Copy the link'; }, 2400); };
-    if (navigator.clipboard) navigator.clipboard.writeText('https://harnessmd.com/download').then(done, done); else done();
+    if (navigator.clipboard) navigator.clipboard.writeText('https://studioos.example/download').then(done, done); else done();
   });
 
   /* ---------- magnetic buttons ---------- */

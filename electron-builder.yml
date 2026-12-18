@@ -3,7 +3,7 @@
 # protocol scheme and internal identifiers are left untouched to keep the
 # fork mergeable with upstream). productName and every user-facing string
 # below are the StudioOS rebrand (Phase 9: "a double-clickable StudioOS.app").
-appId: in.munderdiffl.app
+appId: com.studioos.app
 productName: StudioOS
 copyright: Copyright © 2026 Chaitanya Giri
 
@@ -13,14 +13,14 @@ copyright: Copyright © 2026 Chaitanya Giri
 # it too. Root-level hook.
 afterSign: build/notarize.cjs
 
-# Register the munderdifflin:// URL scheme (shareable-hires deep link) in the
+# Register the studioos:// URL scheme (shareable-hires deep link) in the
 # packaged app: CFBundleURLTypes on macOS, registry entries via NSIS on Windows.
 # The scheme itself (an identifier) stays unchanged per the Phase 1 decision
 # above; only its display name follows the rebrand.
 protocols:
   - name: StudioOS
     schemes:
-      - munderdifflin
+      - studioos
 
 # electron-vite emits the app into out/; package exactly that plus what the
 # runtime needs. node-pty is native, so keep it out of the asar.

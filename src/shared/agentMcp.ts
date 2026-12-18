@@ -111,10 +111,10 @@ export const MCP_CWD_PLACEHOLDER = '<cwd>';
 export const MCP_PATH_PLACEHOLDER = '<path>';
 
 /** The key a custom server is written under. Every catalog server is
- *  `munder-<id>`, so a key that starts `munder_` can never be one of them,
+ *  `studioos-<id>`, so a key that starts `studioos_` can never be one of them,
  *  whatever the server or a later catalog entry is called. */
 export function customMcpKey(name: string): string {
-  return `munder_custom_${name}`;
+  return `studioos_custom_${name}`;
 }
 
 /** One word of a command line. Engines start a server with no shell, but on

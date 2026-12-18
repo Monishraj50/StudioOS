@@ -281,7 +281,7 @@ export function App() {
   const [newFloorOpen, setNewFloorOpen] = useState(false);
   useEffect(() => window.cth.onFloorPickerOpen(() => setNewFloorOpen(true)), []);
 
-  // Shareable hires: a validated manifest arriving via the munderdifflin://
+  // Shareable hires: a validated manifest arriving via the studioos://
   // deep link (or file import) pre-fills the Add-Agent surface. Never spawns by
   // itself.
   const enqueuePendingHires = useStore(s => s.enqueuePendingHires);

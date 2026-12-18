@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cloud Munder Difflin, pixel</title>
+<title>Cloud StudioOS, pixel</title>
 <style>
 @font-face{font-family:MDJB;src:url(../shared/fonts/jetbrains-mono-latin-var.woff2) format('woff2');font-weight:100 800;font-display:block}
 @font-face{font-family:MDIN;src:url(../shared/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900;font-display:block}
@@ -8,11 +8,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#CFE4F5}
 #root{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
 #v{display:block;image-rendering:pixelated}
 </style></head><body>
-<div id="root" role="img" aria-label="Daytime. In a cut away house you sit at your desk, seen from behind, square in front of an open laptop. Its screen shows Local Munder Difflin, a tiny office crowded with little agents. Three of them step out of the screen one by one onto the desk, walk along the table to its right end, hop down to the floor, go out of the door and get into a see through glass lift beside the house. The lift rides up a glass shaft to a cloud, where Cloud Munder Difflin stands: a roomy office with three floors, server racks with blinking lights and a plaque that reads 2 vCPU, 4 GB, 100 GB. The agents step out, sit at empty desks and get to work, with dots and checks popping up. Then an amber alert on the laptop says Battery empty, the screen goes dark and you close the lid. You stand up, roll the chair aside, take out your phone and text Cloud Munder Difflin: Finish the report. A small packet flies from the phone up to the cloud, an agent there works on it, and the answer comes back down: Report ready, with a teal check. The cloud office keeps working while the laptop is off."><canvas id="v"></canvas></div>
+<div id="root" role="img" aria-label="Daytime. In a cut away house you sit at your desk, seen from behind, square in front of an open laptop. Its screen shows Local StudioOS, a tiny office crowded with little agents. Three of them step out of the screen one by one onto the desk, walk along the table to its right end, hop down to the floor, go out of the door and get into a see through glass lift beside the house. The lift rides up a glass shaft to a cloud, where Cloud StudioOS stands: a roomy office with three floors, server racks with blinking lights and a plaque that reads 2 vCPU, 4 GB, 100 GB. The agents step out, sit at empty desks and get to work, with dots and checks popping up. Then an amber alert on the laptop says Battery empty, the screen goes dark and you close the lid. You stand up, roll the chair aside, take out your phone and text Cloud StudioOS: Finish the report. A small packet flies from the phone up to the cloud, an agent there works on it, and the answer comes back down: Report ready, with a teal check. The cloud office keeps working while the laptop is off."><canvas id="v"></canvas></div>
 <script src="../shared/avatars.js"></script><script src="../shared/office.js"></script>
 <script>
 /*ENGINE:BEGIN*/
-/* Pixel engine for the Munder Difflin landing scenes (pixel style, round 4).
+/* Pixel engine for the StudioOS landing scenes (pixel style, round 4).
    The art is painted on a small canvas, scaled up by a whole number with no smoothing, then fitted to the screen.
    Text and logos are drawn crisp on top. Everything on screen is a pure function of the loop time t. */
 var PX = (function () {
@@ -258,7 +258,7 @@ var PX = (function () {
   /* ---------- layout ----------
      One fixed camera. Lower left: your house, cut away, the desk and the laptop (the local office).
      Middle: a glass lift in a glass shaft from the street up to the cloud.
-     Upper right: Cloud Munder Difflin on its cloud, three floors. */
+     Upper right: Cloud StudioOS on its cloud, three floors. */
   var FLOOR = 172, WX0 = 136, WX1 = 146, SEATX = 84, SEATY = 163, DESKY = 168, STANDX = 84, AW = 16, AH = 26;
   var WIN = [108, 128], DOOR = [142, 180];
   var LX = 84, LT = 109, DT = 136, FEET = 139, SCR = { x: 70, y: 111, w: 28, h: 16 }, DINS = [0, 0, 1, 1, 2, 2, 3];
@@ -791,7 +791,7 @@ var PX = (function () {
     // header: who you are talking to
     R(x + 1, y + 1, w - 2, 15, '#EAF6F4'); R(x + 1, y + 16, w - 2, 1, '#CFE6E2'); R(x + 2, y + 1, w - 4, 1, '#FFFFFF');
     img(ICON.cloud, x + 6, y + 5);
-    X.text(x + 21, y + 9, 'Cloud Munder Difflin', { size: 7.5, weight: 700, color: '#141413', align: 'left', font: 'in', alpha: ca });
+    X.text(x + 21, y + 9, 'Cloud StudioOS', { size: 7.5, weight: 700, color: '#141413', align: 'left', font: 'in', alpha: ca });
     var live = .5 + .5 * Math.sin(t * 4); R(x + w - 9, y + 7, 3, 3, X.mix('#3FB8B0', '#7FE0D4', live));
     // the message you send
     var sw = Math.ceil(X.tw(SENT, FS, 600, 'in')) + 11, sa = seg(t, TM.send, TM.send + .2);
@@ -875,11 +875,11 @@ var PX = (function () {
     var g = X.g;
     // the local office, on the laptop
     var al = seg(t, TM.alert, TM.alert + .12);
-    if (al < 1) X.plate(LX, 101, 'Local Munder Difflin', { size: 7, h: 11, alpha: 1 - al });
+    if (al < 1) X.plate(LX, 101, 'Local StudioOS', { size: 7, h: 11, alpha: 1 - al });
     var lo = seg(t, TM.lid[1] + .2, TM.lid[1] + .5);
-    if (lo > 0) { var gp = X.plate(LX, 101, 'Local Munder Difflin', { size: 7, h: 11, alpha: lo, fill: '#B9B5AE', line: '#5E5A62', color: X.mix('#1A1916', '#B9B5AE', .5) }); g.globalAlpha = lo; R(gp.x + 2, gp.y + 1, gp.w - 4, 1, '#C8C4BD'); g.globalAlpha = 1; }
+    if (lo > 0) { var gp = X.plate(LX, 101, 'Local StudioOS', { size: 7, h: 11, alpha: lo, fill: '#B9B5AE', line: '#5E5A62', color: X.mix('#1A1916', '#B9B5AE', .5) }); g.globalAlpha = lo; R(gp.x + 2, gp.y + 1, gp.w - 4, 1, '#C8C4BD'); g.globalAlpha = 1; }
     // the cloud office: sign on the roof, plaque on the base
-    var sp = X.plate(251, 9, 'Cloud Munder Difflin', { size: 7.5, h: 13, icon: 14, weight: 700, fill: '#FFC94F' });
+    var sp = X.plate(251, 9, 'Cloud StudioOS', { size: 7.5, h: 13, icon: 14, weight: 700, fill: '#FFC94F' });
     img(ICON.cloud, sp.x + 5, sp.y + 3);
     X.plate(251, FB1 + 4, '2 vCPU · 4 GB · 100 GB', { size: 7, h: 10, fill: '#F7EEDB' });
     // the battery dies

@@ -28,7 +28,7 @@ export const SLACK_BOT_EVENTS: readonly string[] = ['message.channels', 'message
 
 /** The bot's handle in Slack: what `/invite @...` takes. Slack allows a to z,
  *  0 to 9, and - _ . in it. */
-export const SLACK_BOT_HANDLE = 'munder-difflin';
+export const SLACK_BOT_HANDLE = 'studioos';
 
 export interface SlackManifest {
   display_information: { name: string; description: string };
@@ -48,8 +48,8 @@ export interface SlackManifest {
 export function slackAppManifest(): SlackManifest {
   return {
     display_information: {
-      name: 'Munder Difflin',
-      description: 'Your Munder Difflin office in Slack. Mention it in a channel or message it directly.'
+      name: 'StudioOS',
+      description: 'Your StudioOS office in Slack. Mention it in a channel or message it directly.'
     },
     features: {
       app_home: { home_tab_enabled: false, messages_tab_enabled: true, messages_tab_read_only_enabled: false },

@@ -11,7 +11,7 @@
  *  - Codex: the rollout for the registry sessionId under the agent's own CODEX_HOME, else
  *    the hook's transcript_path inside that home, else, for an agent with no sessionId,
  *    the home's newest rollout. The
- *    home's `sessions` folder is a link into ~/.codex/sessions/munder-difflin
+ *    home's `sessions` folder is a link into ~/.codex/sessions/studioos
  *    (hive.ts exposeCodexDataDir), so a path inside the link's target counts as inside.
  *  - Antigravity: the hook's transcript_path (only inside the brain folder), else
  *    `<gemini home>/antigravity-cli/brain/<conversation>/.system_generated/logs/transcript.jsonl`.

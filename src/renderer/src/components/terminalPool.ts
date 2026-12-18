@@ -1400,7 +1400,7 @@ function registerMarkdownLinkProvider(term: Terminal, ptyId: string): void {
             }
           });
         }
-        // A path with a space (`/…/Munder Difflin.app`): the plain tokens above saw only its words. Each reading is
+        // A path with a space (`/…/My App.app`): the plain tokens above saw only its words. Each reading is
         // asked of the disk, longest first, and only one that exists whole is linked; it then takes the place of the
         // word tokens inside it.
         const spaced = spacedPathSpans(text);

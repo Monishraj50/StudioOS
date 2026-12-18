@@ -5,11 +5,11 @@ with five narrated videos, click-to-play with sound. Files live in THIS folder:
 
 | Tab | Video | Poster | Source recording |
 |-----|-------|--------|------------------|
-| Introduction | `intro.mp4` | `intro-poster.jpg` | `../MunderDifflin001.mp4` |
-| Setup & installation | `setup.mp4` | `setup-poster.jpg` | `../MunderDifflin002.mp4` |
-| Adding new agents | `agents.mp4` | `agents-poster.jpg` | `../MunderDifflin003.mp4` |
-| Talking to the orchestrator | `orchestrator.mp4` | `orchestrator-poster.jpg` | `../MunderDifflin004.mp4` |
-| Other features & configs | `features.mp4` | `features-poster.jpg` | `../MunderDifflin005.mp4` |
+| Introduction | `intro.mp4` | `intro-poster.jpg` | `../StudioOSDemo001.mp4` |
+| Setup & installation | `setup.mp4` | `setup-poster.jpg` | `../StudioOSDemo002.mp4` |
+| Adding new agents | `agents.mp4` | `agents-poster.jpg` | `../StudioOSDemo003.mp4` |
+| Talking to the orchestrator | `orchestrator.mp4` | `orchestrator-poster.jpg` | `../StudioOSDemo004.mp4` |
+| Other features & configs | `features.mp4` | `features-poster.jpg` | `../StudioOSDemo005.mp4` |
 
 ## Updating a video
 
@@ -32,7 +32,7 @@ Then update the duration badge (`<span class="dur">`) for that panel in
 Notes:
 - Target 16:10-ish, ≤1440px wide. CRF 26 keeps screen-recording text crisp at ~1/6
   the size of a raw recording (the five originals were 88 MB; these are ~17 MB total).
-- Do NOT commit the raw `MunderDifflin00*.mp4` originals — they're gitignored so the
+- Do NOT commit the raw `StudioOSDemo00*.mp4` originals — they're gitignored so the
   repo and the deployed GitHub Pages site stay small.
 - Loading strategy (in index.html): every `<video>` is `preload="none"` with a poster;
   the active tab lazily attaches `src` and fetches metadata only. Bytes stream on play.

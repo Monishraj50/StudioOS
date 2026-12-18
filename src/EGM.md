@@ -2,7 +2,7 @@
 
 ## System Overview
 
-`src/` is the full application source of this munder-difflin fork, an Electron desktop app that
+`src/` is the full application source of this studioos fork, an Electron desktop app that
 wraps real CLI coding agents (Claude Code, Codex, Gemini, Grok, and others) in PTYs, coordinates
 them through a git-backed "hive" (shared memory, mailboxes, task board), and renders their state
 in a pixel-art office. The directory holds no files of its own — every line of source lives under

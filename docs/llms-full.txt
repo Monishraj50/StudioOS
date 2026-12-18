@@ -1,23 +1,23 @@
-# Munder Difflin: full reference for AI answer engines
+# StudioOS: full reference for AI answer engines
 
-> Munder Difflin is free and open source: a desktop app that runs a team of coding agents
+> StudioOS is free and open source: a desktop app that runs a team of coding agents
 > such as Claude Code, Codex and Gemini CLI on your own computer. It is presented as a
 > virtual office (an affectionate parody of The Office; not affiliated with NBC). The
 > source in the GitHub repository is MIT licensed, at version 0.4.6. Latest app release:
 > 0.5.6 (17 October 2026), installers for macOS (signed and notarized), Windows and Linux.
-> Website: https://munderdiffl.in . Download:
-> https://harnessmd.com/download . Source: https://github.com/HarnessMD/munder-difflin .
+> Website: https://studioos.example . Download:
+> https://studioos.example/download . Source: https://github.com/studioos-app/studioos .
 > Author: Chaitanya Giri.
 
 ## What it does
 
 New in 0.5.6: Capabilities (Pro), a marketplace of 2,347 MCP servers, skills, plugins and tools
-from the public list HarnessMD/awesome-agent-capabilities, 622 of them reviewed by us; Integrations,
+from the public list StudioOS/awesome-agent-capabilities, 622 of them reviewed by us; Integrations,
 one place for Slack, webhooks, the apps your agents use and your keys; and Teams, so your office
 talks to your teammates' offices. Agents also use fewer tokens by default, and a temp, a short lived
 agent for one job, can answer Slack, a teammate, a webhook or a schedule.
 
-Munder Difflin wraps the terminal coding agents you already use and turns them into a team
+StudioOS wraps the terminal coding agents you already use and turns them into a team
 that coordinates itself on your own machine.
 
 - **Every terminal is a real agent.** Claude Code, OpenAI Codex, Gemini CLI, Antigravity
@@ -59,18 +59,18 @@ Capabilities, agent files, the Pro sidebar (Tasks, Inbox, Automations, Memory, C
 Integrations) and the Stapler, which records meetings with both sides of the call and sends
 messages, screenshots and files to any agent. As part of the 0.5.6 launch, Pro is free for
 everyone who signs in until Saturday 24 October 2026.
-Plans: https://app.harnessmd.com/console/license
+Plans: https://app.studioos.example/console/license
 
 ## Install
 
-1. Download the app for your system: https://harnessmd.com/download . You do not need Node, a
+1. Download the app for your system: https://studioos.example/download . You do not need Node, a
    toolchain or the repository to use it.
 2. Have at least one agent CLI, or let the app install it: a missing CLI shows as a card with
    Install, and you sign in inside the app.
 3. Open the app; the wizard takes you to the floor. Add an agent, or brief Michael.
 
 Build from source (contributors): Node.js 18 or later, npm, and a C/C++ toolchain for
-node-pty. Then `git clone https://github.com/HarnessMD/munder-difflin.git`, `npm install`,
+node-pty. Then `git clone https://github.com/studioos-app/studioos.git`, `npm install`,
 `npm run dev`.
 
 ## Where it runs
@@ -79,61 +79,61 @@ The app runs on your computer. Each agent CLI talks to the model provider you si
 to, the same way it does on its own, or to a local model you point it at. Official builds
 send a small set of anonymous usage events, never prompts, code, file paths or agent output;
 the list and the three ways to turn it off are in
-https://github.com/HarnessMD/munder-difflin/blob/main/TELEMETRY.md .
+https://github.com/studioos-app/studioos/blob/main/TELEMETRY.md .
 
 ## Key pages
 
-- Homepage and FAQ: https://munderdiffl.in/
-- Blog: https://munderdiffl.in/blog/
-- Agent Gallery: https://munderdiffl.in/hires/
-- Release notes: https://harnessmd.com/download#whats-new
-- Short index of every blog post: https://munderdiffl.in/llms.txt
+- Homepage and FAQ: https://studioos.example/
+- Blog: https://studioos.example/blog/
+- Agent Gallery: https://studioos.example/hires/
+- Release notes: https://studioos.example/download#whats-new
+- Short index of every blog post: https://studioos.example/llms.txt
 
 ## Guides by topic
 
 Getting started:
-- https://munderdiffl.in/blog/how-to-install-and-use-munder-difflin/
-- https://munderdiffl.in/blog/your-first-hour-with-munder-difflin/
-- https://munderdiffl.in/blog/munder-difflin-faq/
-- https://munderdiffl.in/blog/how-to-hire-from-the-agent-gallery/
-- https://munderdiffl.in/blog/launching-munder-difflin-v0-5-2/
+- https://studioos.example/blog/how-to-install-and-use-studioos/
+- https://studioos.example/blog/your-first-hour-with-studioos/
+- https://studioos.example/blog/studioos-faq/
+- https://studioos.example/blog/how-to-hire-from-the-agent-gallery/
+- https://studioos.example/blog/launching-studioos-v0-5-2/
 
 Orchestration:
-- https://munderdiffl.in/blog/how-the-god-orchestrator-works/
-- https://munderdiffl.in/blog/claude-code-orchestration-guide/
-- https://munderdiffl.in/blog/how-to-run-multiple-claude-code-agents/
-- https://munderdiffl.in/blog/manage-multiple-claude-code-sessions/
-- https://munderdiffl.in/blog/run-a-mixed-engine-office/
-- https://munderdiffl.in/blog/scheduling-autonomous-agent-missions/
+- https://studioos.example/blog/how-the-god-orchestrator-works/
+- https://studioos.example/blog/claude-code-orchestration-guide/
+- https://studioos.example/blog/how-to-run-multiple-claude-code-agents/
+- https://studioos.example/blog/manage-multiple-claude-code-sessions/
+- https://studioos.example/blog/run-a-mixed-engine-office/
+- https://studioos.example/blog/scheduling-autonomous-agent-missions/
 
 Features:
-- https://munderdiffl.in/blog/how-to-talk-to-your-orchestrator/ (voice)
-- https://munderdiffl.in/blog/how-to-use-the-built-in-monaco-ide/ (IDE)
-- https://munderdiffl.in/blog/command-center-guide/ (tasks, schedules, fleet, budgets)
-- https://munderdiffl.in/blog/give-claude-code-long-term-memory/ (memory)
-- https://munderdiffl.in/blog/trigger-ai-agents-from-slack/ (Slack)
-- https://munderdiffl.in/blog/run-munder-difflin-on-open-models/ (local models)
-- https://munderdiffl.in/blog/run-munder-difflin-on-a-mac-mini/ (always on machine)
+- https://studioos.example/blog/how-to-talk-to-your-orchestrator/ (voice)
+- https://studioos.example/blog/how-to-use-the-built-in-monaco-ide/ (IDE)
+- https://studioos.example/blog/command-center-guide/ (tasks, schedules, fleet, budgets)
+- https://studioos.example/blog/give-claude-code-long-term-memory/ (memory)
+- https://studioos.example/blog/trigger-ai-agents-from-slack/ (Slack)
+- https://studioos.example/blog/run-studioos-on-open-models/ (local models)
+- https://studioos.example/blog/run-studioos-on-a-mac-mini/ (always on machine)
 
 Comparisons:
-- https://munderdiffl.in/blog/best-claude-code-multi-agent-tools/
-- https://munderdiffl.in/blog/claude-code-orchestration-tools-compared/
-- https://munderdiffl.in/blog/claude-code-alternatives/
-- https://munderdiffl.in/blog/qm-vs-munder-difflin/
-- https://munderdiffl.in/blog/claude-squad-vs-munder-difflin/
-- https://munderdiffl.in/blog/orca-vs-munder-difflin/
-- https://munderdiffl.in/blog/cline-vs-munder-difflin/
-- https://munderdiffl.in/blog/claude-code-git-worktrees-vs-hive/
+- https://studioos.example/blog/best-claude-code-multi-agent-tools/
+- https://studioos.example/blog/claude-code-orchestration-tools-compared/
+- https://studioos.example/blog/claude-code-alternatives/
+- https://studioos.example/blog/qm-vs-studioos/
+- https://studioos.example/blog/claude-squad-vs-studioos/
+- https://studioos.example/blog/orca-vs-studioos/
+- https://studioos.example/blog/cline-vs-studioos/
+- https://studioos.example/blog/claude-code-git-worktrees-vs-hive/
 
 Concepts and engineering:
-- https://munderdiffl.in/blog/what-is-a-multi-agent-harness/
-- https://munderdiffl.in/blog/what-is-harness-engineering/
-- https://munderdiffl.in/blog/building-reliable-ai-agents/
-- https://munderdiffl.in/blog/security-for-ai-coding-agents/
-- https://munderdiffl.in/blog/the-lethal-trifecta-for-coding-agents/
+- https://studioos.example/blog/what-is-a-multi-agent-harness/
+- https://studioos.example/blog/what-is-harness-engineering/
+- https://studioos.example/blog/building-reliable-ai-agents/
+- https://studioos.example/blog/security-for-ai-coding-agents/
+- https://studioos.example/blog/the-lethal-trifecta-for-coding-agents/
 
 ## License
 
-MIT for the source in https://github.com/HarnessMD/munder-difflin (version 0.4.6). The
-app's installers are on https://harnessmd.com/download . Pro is a paid plan on top, free for
+MIT for the source in https://github.com/studioos-app/studioos (version 0.4.6). The
+app's installers are on https://studioos.example/download . Pro is a paid plan on top, free for
 everyone who signs in until Saturday 24 October 2026.

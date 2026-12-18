@@ -205,7 +205,7 @@ export class SlackWebhookServer {
       await this.listen(this.requestedPort);
     } catch (e) {
       // 0.5.3, bug 11 (GaryP, 10 Sep 2026): "failed to bind port 3847:
-      // EADDRINUSE" after an upgrade, because an older Munder process still
+      // EADDRINUSE" after an upgrade, because an older StudioOS process still
       // held the port, and Slack stayed off until he found and killed it.
       // Nothing outside this process knows the local port: Slack talks to the
       // tunnel's public address, and the tunnel is opened below to whatever

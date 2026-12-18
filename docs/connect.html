@@ -4,9 +4,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Office Connect · Munder Difflin</title>
-<meta name="description" content="Office Connect lets Claude, ChatGPT, Cursor and other AI tools search what your Munder Difflin office knows and hand work to its agents. Setup, choices, data and how to disconnect." />
-<link rel="canonical" href="https://munderdiffl.in/connect" />
+<title>Office Connect · StudioOS</title>
+<meta name="description" content="Office Connect lets Claude, ChatGPT, Cursor and other AI tools search what your StudioOS office knows and hand work to its agents. Setup, choices, data and how to disconnect." />
+<link rel="canonical" href="https://studioos.example/connect" />
 <link rel="icon" type="image/svg+xml" href="./logo.svg" />
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
 <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
@@ -135,7 +135,7 @@
 <div class="top">
   <div class="top-in">
     <img src="./logo.png" alt="" width="30" height="30" />
-    <span class="name">MUNDER DIFFLIN</span>
+    <span class="name">STUDIOOS</span>
     <a class="back" href="/">← Back to site</a>
   </div>
 </div>
@@ -144,16 +144,16 @@
   <div class="eyebrow">Office Connect</div>
   <h1>Reach your office from Claude, ChatGPT and other AI tools</h1>
   <p class="dates">Help page · Updated 1 December 2026</p>
-  <p>Office Connect lets an AI tool you choose search what your Munder Difflin office knows and, if you allow it, hand work to your agents. It works with Claude, ChatGPT, Cursor, VS Code, Claude Code, Codex, Gemini CLI and any other AI tool that can add a remote MCP server. MCP, the Model Context Protocol, is how AI tools connect to other services.</p>
+  <p>Office Connect lets an AI tool you choose search what your StudioOS office knows and, if you allow it, hand work to your agents. It works with Claude, ChatGPT, Cursor, VS Code, Claude Code, Codex, Gemini CLI and any other AI tool that can add a remote MCP server. MCP, the Model Context Protocol, is how AI tools connect to other services.</p>
   <dl class="facts">
     <dt>Address</dt>
-    <dd><code>https://mcp.harnessmd.com/mcp</code></dd>
+    <dd><code>https://mcp.studioos.example/mcp</code></dd>
     <dt>What you need</dt>
-    <dd>The Munder Difflin app, version 0.6.0 or later, signed in to an account with Pro. Max adds hand offs to your Cloud Office.</dd>
+    <dd>The StudioOS app, version 0.6.0 or later, signed in to an account with Pro. Max adds hand offs to your Cloud Office.</dd>
     <dt>Sign in</dt>
-    <dd>Once in each AI tool, with your Munder Difflin account. No key or token is ever pasted.</dd>
+    <dd>Once in each AI tool, with your StudioOS account. No key or token is ever pasted.</dd>
     <dt>Made by</dt>
-    <dd>HarnessMD Inc.</dd>
+    <dd>StudioOS Inc.</dd>
   </dl>
 
   <h2 id="what"><span class="num">01</span>What it does</h2>
@@ -166,16 +166,16 @@
 
   <h2 id="setup"><span class="num">02</span>Set it up</h2>
   <h3>From the app, in one click</h3>
-  <p>In Munder Difflin, open Integrations, then the AI tools tab. Under Set up, the app looks for Cursor, VS Code, Claude Code, Codex and Gemini CLI on your computer and adds Munder Difflin to each one you pick. For any other coding agent, copy the prompt it shows and paste it into the agent, which adds Munder Difflin itself. Then start the tool: it asks you to sign in the first time it uses Munder Difflin.</p>
+  <p>In StudioOS, open Integrations, then the AI tools tab. Under Set up, the app looks for Cursor, VS Code, Claude Code, Codex and Gemini CLI on your computer and adds StudioOS to each one you pick. For any other coding agent, copy the prompt it shows and paste it into the agent, which adds StudioOS itself. Then start the tool: it asks you to sign in the first time it uses StudioOS.</p>
   <h3>By hand</h3>
   <p>The app shows the address in Settings, Connect AI tools. It is:</p>
-  <div class="addr"><code>https://mcp.harnessmd.com/mcp</code></div>
+  <div class="addr"><code>https://mcp.studioos.example/mcp</code></div>
   <ul>
     <li><strong>Claude:</strong> in Claude's settings, open Connectors and add a custom connector. Paste the address, then Connect.</li>
     <li><strong>ChatGPT:</strong> in ChatGPT's settings, open Connectors and create one. Paste the address as the server address.</li>
     <li><strong>Any other AI tool:</strong> add a remote MCP server over HTTP with the address.</li>
   </ul>
-  <p>Then sign in with your Munder Difflin account. Once Munder Difflin is listed in the Claude and ChatGPT directories, you will be able to add it from there without pasting the address.</p>
+  <p>Then sign in with your StudioOS account. Once StudioOS is listed in the Claude and ChatGPT directories, you will be able to add it from there without pasting the address.</p>
 
   <h2 id="choices"><span class="num">03</span>What AI tools may do</h2>
   <p>You choose in the app, in Settings, Connect AI tools, under "AI tools may". The same choice is in Integrations, AI tools.</p>
@@ -188,28 +188,28 @@
 
   <h2 id="data"><span class="num">04</span>What data passes where</h2>
   <ul>
-    <li><strong>Searches.</strong> Our server at mcp.harnessmd.com passes a search and its results between the AI tool and your computer, or the cloud copy at Supermemory when your computer is off. It reads them in passing, because the AI tool needs them as plain text, and it does not store them.</li>
+    <li><strong>Searches.</strong> Our server at mcp.studioos.example passes a search and its results between the AI tool and your computer, or the cloud copy at Supermemory when your computer is off. It reads them in passing, because the AI tool needs them as plain text, and it does not store them.</li>
     <li><strong>Hand offs.</strong> A task is sealed to your computer's key, or your Cloud Office's, while it waits on our server, and deleted once it is delivered. If your computer is off, a hand off waits up to 7 days, then it is given up.</li>
     <li><strong>Results.</strong> Our server keeps a hand off's progress and result so the AI tool can collect them, until 7 days after the hand off ends, so at most 14 days from when it was sent. Then they are deleted.</li>
     <li><strong>On your computer.</strong> The app lists the requests AI tools sent and what went back, in Integrations, AI tools, Requests, and deletes each one 7 days after it ends.</li>
     <li><strong>In the AI tool.</strong> What it searches and the results it receives go to that tool's provider, under its own terms and privacy policy.</li>
   </ul>
-  <p>The full details are in our <a href="https://harnessmd.com/privacy">privacy policy</a>.</p>
+  <p>The full details are in our <a href="https://studioos.example/privacy">privacy policy</a>.</p>
 
   <h2 id="disconnect"><span class="num">05</span>Disconnect</h2>
   <ul>
     <li><strong>Every AI tool at once:</strong> in Settings, Connect AI tools, set "AI tools may" to Nothing.</li>
-    <li><strong>One AI tool:</strong> remove the Munder Difflin connector or MCP server in that tool's settings.</li>
+    <li><strong>One AI tool:</strong> remove the StudioOS connector or MCP server in that tool's settings.</li>
     <li><strong>The cloud copy:</strong> delete it in the app's Settings, and searches stop reaching your office while your computer is off.</li>
   </ul>
 
   <h2 id="help"><span class="num">06</span>Help</h2>
-  <p>Questions or problems: write to <a href="mailto:support@harnessmd.com">support@harnessmd.com</a>, or see the <a href="/support">support page</a>.</p>
+  <p>Questions or problems: write to <a href="mailto:support@studioos.example">support@studioos.example</a>, or see the <a href="/support">support page</a>.</p>
 </main>
 
 <footer>
   <div class="foot-in">
-    <span>© 2026 Munder Difflin, made by HarnessMD Inc. Free and open source.</span>
+    <span>© 2026 StudioOS, made by StudioOS Inc. Free and open source.</span>
     <div class="links">
       <a href="/">Home</a>
       <a href="/pricing.html">Pricing</a>
@@ -217,8 +217,8 @@
       <a href="/support">Support</a>
       <a href="/connect">Office Connect</a>
       <a href="/terms.html">Terms</a>
-      <a href="https://harnessmd.com/privacy">Privacy</a>
-      <a href="https://github.com/HarnessMD/munder-difflin" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://studioos.example/privacy">Privacy</a>
+      <a href="https://github.com/studioos-app/studioos" target="_blank" rel="noopener">GitHub</a>
     </div>
   </div>
 </footer>

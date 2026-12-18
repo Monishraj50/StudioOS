@@ -1,10 +1,10 @@
 <!-- RELEASE RUNNER: releases are source only from 0.6.0. Pushing a v* tag creates the GitHub Release from this file with no files attached; GitHub adds the source archive. Nothing is built, signed or notarized. This comment is not rendered in the published notes. -->
-# Munder Difflin v0.6.0
+# StudioOS v0.6.0
 
 **A local hive of Claude Code, Antigravity, Codex, Gemini, Cursor, Grok & Copilot agents that run themselves.**
 Messaging, routing, and remembering, coordinated by your clone, Michael, who you talk to. Local-first and open source.
 
-### → [**munderdiffl.in**](https://munderdiffl.in/) · see it in action, then build it from source below
+### → [**studioos.example**](https://studioos.example/) · see it in action, then build it from source below
 
 ---
 
@@ -42,7 +42,7 @@ anything.
 
 <!-- drop -->
 <div class="drop">
-  <p class="eyebrow">Munder Difflin 0.6.0</p>
+  <p class="eyebrow">StudioOS 0.6.0</p>
   <h1>The engine catches up.</h1>
   <p class="lede">Agents that sleep and wake, keys that reach a running agent, MCP servers per
   agent and a token cap per agent. Releases are source only from now on.</p>
@@ -170,7 +170,7 @@ the app.
 
 ## Still new in 0.4.3 — *Michael is the logo*
 
-**The mark is a face now.** Munder Difflin has always been an office you watch people work in,
+**The mark is a face now.** StudioOS has always been an office you watch people work in,
 and the icon was a pair of script initials on a gradient. It's Michael — your clone — drawn in
 the app's own pixel art, on the brand yellow, looking straight back at you.
 
@@ -179,7 +179,7 @@ the app's own pixel art, on the brand yellow, looking straight back at you.
   redrawing of another.
 - **The SVG is the source of truth.** The mark is authored as pure vector — every pixel of the
   sprite is a rect, with no fonts, no gradients and no filters — and every raster in `build/`
-  and `docs/` is generated from it by [`tools/make-logo.cjs`](https://github.com/chaitanyagiri/munder-difflin/blob/main/tools/make-logo.cjs).
+  and `docs/` is generated from it by [`tools/make-logo.cjs`](https://github.com/studioos-app/studioos/blob/main/tools/make-logo.cjs).
   The old icon depended on the Lobster webfont being installed to render correctly.
 - **Icons are native at every size.** A real multi-resolution `.icns` (16→1024, with the macOS
   drop shadow) and a `.ico` carrying six sizes, plus a 32px favicon and a 180px apple-touch-icon,
@@ -196,11 +196,11 @@ the app's own pixel art, on the brand yellow, looking straight back at you.
 
 ## Still new in 0.4.2 — *Anonymous usage stats, done in the open*
 
-Munder Difflin now sends a **small set of anonymous usage events** (app opened, agent spawned,
+StudioOS now sends a **small set of anonymous usage events** (app opened, agent spawned,
 feature used) so we can tell whether features are actually used. It is built the way an
 open-source project should build it:
 
-- **[TELEMETRY.md](https://github.com/chaitanyagiri/munder-difflin/blob/main/TELEMETRY.md) is the
+- **[TELEMETRY.md](https://github.com/studioos-app/studioos/blob/main/TELEMETRY.md) is the
   complete contract.** Every event and property is listed there, and the code enforces that list
   as a hard allowlist — anything not in the table cannot be sent. No prompts, no transcripts, no
   file paths, no repo names, no identifiers. Events are PostHog *anonymous events* (no person
@@ -214,7 +214,7 @@ open-source project should build it:
 
 ## Still new in 0.4.1 — *The app says what the site says*
 
-**Michael is your clone.** The website has been describing Munder Difflin as a clone of you that
+**Michael is your clone.** The website has been describing StudioOS as a clone of you that
 works around the clock — the app still called it a "GOD agent." Now they match.
 
 - **Your clone, not the GOD agent.** Michael is described as your clone throughout onboarding,
@@ -242,7 +242,7 @@ works around the clock — the app still called it a "GOD agent." Now they match
 ## Previously
 
 - **0.4.0** — *the brand grew up*: one yellow "MD" mark across the dock icon, in-app logo, site
-  favicon, and munderdiffl.in; the landing page rebuilt around real screenshots and a live
+  favicon, and studioos.example; the landing page rebuilt around real screenshots and a live
   pixel-floor sim; pricing reframed around **Private Cloud** and **Private Network**.
 - **0.3.9** — Settings → General answers "am I up to date?" directly, and removes 0.3.8's
   usage-limit guard that never released held agents.
@@ -264,7 +264,7 @@ works around the clock — the app still called it a "GOD agent." Now they match
 - **0.3.2** — Realtime Michael: a voice channel to the GOD orchestrator.
 - **0.3.1** — three more engines: OpenCode, Crush, and pi.dev.
 
-Full history in the [CHANGELOG](https://github.com/chaitanyagiri/munder-difflin/blob/main/CHANGELOG.md).
+Full history in the [CHANGELOG](https://github.com/studioos-app/studioos/blob/main/CHANGELOG.md).
 
 
 ---
@@ -275,29 +275,29 @@ This release carries community work. All 23 of these landed in v0.4.5:
 
 | | | |
 |---|---|---|
-| [#157](https://github.com/chaitanyagiri/munder-difflin/pull/157) | [@gpechieu](https://github.com/gpechieu) | inherited Claude Code session markers are stripped from an agent's PTY env |
-| [#158](https://github.com/chaitanyagiri/munder-difflin/pull/158) | [@gpechieu](https://github.com/gpechieu) | semantic memory works on Apple Silicon again: embeddings are pinned to CPU on macOS |
-| [#159](https://github.com/chaitanyagiri/munder-difflin/pull/159) | [@gpechieu](https://github.com/gpechieu) | reliable spawn, teardown and floor cards for the workers Michael hires |
-| [#165](https://github.com/chaitanyagiri/munder-difflin/pull/165) | [@rajpreetcodes](https://github.com/rajpreetcodes) | a `~` in the harness home folder resolves, so setup cannot die on ENOENT |
-| [#171](https://github.com/chaitanyagiri/munder-difflin/pull/171) | [@KrushanPatel](https://github.com/KrushanPatel) | CONTRIBUTING.md matches the platforms the app actually supports |
-| [#175](https://github.com/chaitanyagiri/munder-difflin/pull/175) | [@rekcilyssup](https://github.com/rekcilyssup) | a main-process watchdog wakes an idle worker sitting on an undrained inbox |
-| [#176](https://github.com/chaitanyagiri/munder-difflin/pull/176) | [@FenjuFu](https://github.com/FenjuFu) | Gemini CLI joins the engine list |
-| [#177](https://github.com/chaitanyagiri/munder-difflin/pull/177) | [@TTAWDTT](https://github.com/TTAWDTT) | each agent's live context-window occupancy shows in the roster |
-| [#178](https://github.com/chaitanyagiri/munder-difflin/pull/178) | [@gpechieu](https://github.com/gpechieu) | a god-hired worker gets a floor card, and it archives when the worker dies |
-| [#179](https://github.com/chaitanyagiri/munder-difflin/pull/179) | [@kdahal7](https://github.com/kdahal7) | `statAbs` expands `~`, so a path resolves the same way on every platform |
-| [#181](https://github.com/chaitanyagiri/munder-difflin/pull/181) | [@TTAWDTT](https://github.com/TTAWDTT) | webhook dispatch goes through an atomic add, so a stale ledger cannot overwrite it |
-| [#184](https://github.com/chaitanyagiri/munder-difflin/pull/184) | [@TTAWDTT](https://github.com/TTAWDTT) | the per-agent steer queue is capped, which bounds memory on a stalled agent |
-| [#185](https://github.com/chaitanyagiri/munder-difflin/pull/185) | [@hyperstream-pro](https://github.com/hyperstream-pro) | mail to an id with no inbox is bounced and logged instead of dropped |
-| [#186](https://github.com/chaitanyagiri/munder-difflin/pull/186) | [@BUGHUNTER-SACHIN](https://github.com/BUGHUNTER-SACHIN) | tests cover the Notifications and Stop idle-detection branches |
-| [#187](https://github.com/chaitanyagiri/munder-difflin/pull/187) | [@hyperstream-pro](https://github.com/hyperstream-pro) | a stale inbox nudge no longer wakes an agent against an inbox that is already empty |
-| [#190](https://github.com/chaitanyagiri/munder-difflin/pull/190) | [@swarnendu19](https://github.com/swarnendu19) | agent names can be edited after spin-up |
-| [#199](https://github.com/chaitanyagiri/munder-difflin/pull/199) | [@amey-op](https://github.com/amey-op) | the Antigravity queue no longer wedges for 30 seconds |
-| [#203](https://github.com/chaitanyagiri/munder-difflin/pull/203) | [@lifelmy](https://github.com/lifelmy) | the Crush config env points at the agent's own directory |
-| [#210](https://github.com/chaitanyagiri/munder-difflin/pull/210) | [@chaitanyagiri](https://github.com/chaitanyagiri) | the art licence claims are true again, Modern Interiors is bought |
-| [#214](https://github.com/chaitanyagiri/munder-difflin/pull/214) | [@pontusm](https://github.com/pontusm) | Windows agent processes quit when the app does |
-| [#219](https://github.com/chaitanyagiri/munder-difflin/pull/219) | [@chaitanyagiri](https://github.com/chaitanyagiri) | engine availability is checked before Michael's engine is committed |
-| [#226](https://github.com/chaitanyagiri/munder-difflin/pull/226) | [@chaitanyagiri](https://github.com/chaitanyagiri) | the floor reports lifetime spend, not spend since the last app restart |
-| [#227](https://github.com/chaitanyagiri/munder-difflin/pull/227) | [@scy73](https://github.com/scy73) | the renderer runs inside Chromium's sandbox |
+| [#157](https://github.com/studioos-app/studioos/pull/157) | [@gpechieu](https://github.com/gpechieu) | inherited Claude Code session markers are stripped from an agent's PTY env |
+| [#158](https://github.com/studioos-app/studioos/pull/158) | [@gpechieu](https://github.com/gpechieu) | semantic memory works on Apple Silicon again: embeddings are pinned to CPU on macOS |
+| [#159](https://github.com/studioos-app/studioos/pull/159) | [@gpechieu](https://github.com/gpechieu) | reliable spawn, teardown and floor cards for the workers Michael hires |
+| [#165](https://github.com/studioos-app/studioos/pull/165) | [@rajpreetcodes](https://github.com/rajpreetcodes) | a `~` in the harness home folder resolves, so setup cannot die on ENOENT |
+| [#171](https://github.com/studioos-app/studioos/pull/171) | [@KrushanPatel](https://github.com/KrushanPatel) | CONTRIBUTING.md matches the platforms the app actually supports |
+| [#175](https://github.com/studioos-app/studioos/pull/175) | [@rekcilyssup](https://github.com/rekcilyssup) | a main-process watchdog wakes an idle worker sitting on an undrained inbox |
+| [#176](https://github.com/studioos-app/studioos/pull/176) | [@FenjuFu](https://github.com/FenjuFu) | Gemini CLI joins the engine list |
+| [#177](https://github.com/studioos-app/studioos/pull/177) | [@TTAWDTT](https://github.com/TTAWDTT) | each agent's live context-window occupancy shows in the roster |
+| [#178](https://github.com/studioos-app/studioos/pull/178) | [@gpechieu](https://github.com/gpechieu) | a god-hired worker gets a floor card, and it archives when the worker dies |
+| [#179](https://github.com/studioos-app/studioos/pull/179) | [@kdahal7](https://github.com/kdahal7) | `statAbs` expands `~`, so a path resolves the same way on every platform |
+| [#181](https://github.com/studioos-app/studioos/pull/181) | [@TTAWDTT](https://github.com/TTAWDTT) | webhook dispatch goes through an atomic add, so a stale ledger cannot overwrite it |
+| [#184](https://github.com/studioos-app/studioos/pull/184) | [@TTAWDTT](https://github.com/TTAWDTT) | the per-agent steer queue is capped, which bounds memory on a stalled agent |
+| [#185](https://github.com/studioos-app/studioos/pull/185) | [@hyperstream-pro](https://github.com/hyperstream-pro) | mail to an id with no inbox is bounced and logged instead of dropped |
+| [#186](https://github.com/studioos-app/studioos/pull/186) | [@BUGHUNTER-SACHIN](https://github.com/BUGHUNTER-SACHIN) | tests cover the Notifications and Stop idle-detection branches |
+| [#187](https://github.com/studioos-app/studioos/pull/187) | [@hyperstream-pro](https://github.com/hyperstream-pro) | a stale inbox nudge no longer wakes an agent against an inbox that is already empty |
+| [#190](https://github.com/studioos-app/studioos/pull/190) | [@swarnendu19](https://github.com/swarnendu19) | agent names can be edited after spin-up |
+| [#199](https://github.com/studioos-app/studioos/pull/199) | [@amey-op](https://github.com/amey-op) | the Antigravity queue no longer wedges for 30 seconds |
+| [#203](https://github.com/studioos-app/studioos/pull/203) | [@lifelmy](https://github.com/lifelmy) | the Crush config env points at the agent's own directory |
+| [#210](https://github.com/studioos-app/studioos/pull/210) | [@chaitanyagiri](https://github.com/chaitanyagiri) | the art licence claims are true again, Modern Interiors is bought |
+| [#214](https://github.com/studioos-app/studioos/pull/214) | [@pontusm](https://github.com/pontusm) | Windows agent processes quit when the app does |
+| [#219](https://github.com/studioos-app/studioos/pull/219) | [@chaitanyagiri](https://github.com/chaitanyagiri) | engine availability is checked before Michael's engine is committed |
+| [#226](https://github.com/studioos-app/studioos/pull/226) | [@chaitanyagiri](https://github.com/chaitanyagiri) | the floor reports lifetime spend, not spend since the last app restart |
+| [#227](https://github.com/studioos-app/studioos/pull/227) | [@scy73](https://github.com/scy73) | the renderer runs inside Chromium's sandbox |
 
 Four of the fixes above are [@gpechieu](https://github.com/gpechieu)'s and three are
 [@TTAWDTT](https://github.com/TTAWDTT)'s. Thank you, and thank you to everyone who reviewed a
@@ -310,8 +310,8 @@ pull request or filed the bug that led to one.
 Releases carry the source code only. Build the app on your own machine:
 
 ```bash
-git clone https://github.com/HarnessMD/munder-difflin.git
-cd munder-difflin
+git clone https://github.com/studioos-app/studioos.git
+cd studioos
 git checkout v0.6.0
 nvm use            # Node 22 (Node 20 works too; Node 26 cannot run the native rebuild)
 npm install        # rebuilds node-pty for Electron
@@ -332,7 +332,7 @@ tag and run the same steps again.
 - macOS 12+, Windows 10/11, or a modern Linux desktop
 - Node 20 or 22, and a C/C++ toolchain (Xcode Command Line Tools on macOS, Build Tools on Windows)
 - [Claude Code](https://claude.com/claude-code) installed and on your `PATH` (and/or the Antigravity `agy` or OpenAI `codex` CLI for those providers)
-- A Claude Code subscription (Munder Difflin drives your existing `claude` CLI; it doesn't replace it)
+- A Claude Code subscription (StudioOS drives your existing `claude` CLI; it doesn't replace it)
 - For **Realtime Michael** (voice): your own **OpenAI key with Realtime API access**. Without it the **Talk** button stays disabled
 
 ---
@@ -345,15 +345,15 @@ tag and run the same steps again.
 - **GOD orchestrator + hive** — one agent you talk to routes work to specialists and stays autonomous, escalating only critical items (spend, destructive ops, scope) to you natively, through human-in-the-loop prompts. It can also spawn an ephemeral worker straight from Slack and tear it down safely.
 - **Plugs into your setup** — your subscription, settings, skills, and MCP servers, plus an integrations registry with a write-only secret broker; `/remote-control` reaches the whole floor from your phone.
 
-Full notes in the [CHANGELOG](https://github.com/HarnessMD/munder-difflin/blob/main/CHANGELOG.md).
+Full notes in the [CHANGELOG](https://github.com/studioos-app/studioos/blob/main/CHANGELOG.md).
 
 ---
 
 ## Links
-[Website](https://munderdiffl.in/) ·
-[Repo](https://github.com/HarnessMD/munder-difflin) ·
-[Issues](https://github.com/HarnessMD/munder-difflin/issues) ·
-[Contribute](https://github.com/HarnessMD/munder-difflin/blob/main/CONTRIBUTING.md) ·
-[Become a patron](https://razorpay.me/@munderdifflinfund)
+[Website](https://studioos.example/) ·
+[Repo](https://github.com/studioos-app/studioos) ·
+[Issues](https://github.com/studioos-app/studioos/issues) ·
+[Contribute](https://github.com/studioos-app/studioos/blob/main/CONTRIBUTING.md) ·
+[Become a patron](https://razorpay.me/@studioosfund)
 
 MIT-licensed. An affectionate parody — not affiliated with NBC's *The Office* or Dunder Mifflin.

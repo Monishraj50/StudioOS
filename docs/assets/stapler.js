@@ -21,7 +21,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR OTHER DEALINGS IN THE SOFTWARE.
 */
-/* Stapler's face: the blobatar library and the PuckFace port, as the live harnessmd.com page carries them (docs/index.html). */
+/* Stapler's face: the blobatar library and the PuckFace port, as the live studioos.example page carries them (docs/index.html). */
 window.MDStapler = (function () {
 
 /* The blobatar library, verbatim from the package the app ships (node_modules/blobatar 2.7.0, MIT). Two scopes: the drawing core and the fourteen poses. */

@@ -608,7 +608,7 @@ export async function commitAllInWorktree(
   const add = await runGit(wtPath, ['add', '-A'], TEARDOWN_GIT_MS);
   if (!add.ok) return { ok: false, error: add.error };
   const ident = await runGit(wtPath, ['var', 'GIT_COMMITTER_IDENT']);
-  const who = ident.ok ? [] : ['-c', 'user.name=Munder Difflin', '-c', 'user.email=temp@munderdifflin.invalid'];
+  const who = ident.ok ? [] : ['-c', 'user.name=StudioOS', '-c', 'user.email=temp@studioos.invalid'];
   const commit = await runGit(wtPath, [
     '-c', `core.hooksPath=${devNull}`, '-c', 'commit.gpgsign=false', ...who,
     'commit', '--no-verify', '-m', message

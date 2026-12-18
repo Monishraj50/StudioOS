@@ -930,7 +930,7 @@ export class HiveManager {
     if (!root) return null;
     if (process.platform === 'win32') {
       const id = createHash('sha1').update(root).digest('hex').slice(0, 12);
-      return `\\\\.\\pipe\\munder-difflin-${id}`;
+      return `\\\\.\\pipe\\studioos-${id}`;
     }
     // Too deep for a socket (F13): every bind would fail and every hook be allowed.
     const own = join(root, 'hooks.sock');
@@ -1240,9 +1240,9 @@ export class HiveManager {
    *
    *  On Windows the paths are first reduced to their 8.3 SHORT form, because
    *  unquoted is only safe while nothing contains a space, and the DEFAULT
-   *  harness home does: `Documents\Munder Difflin`. Codex/agy/grok therefore
+   *  harness home does: `Documents\StudioOS`. Codex/agy/grok therefore
    *  shipped a hook line that the shell split at the space, so every hook of every
-   *  non-Claude agent died with `'C:\Users\...\Documents\Munder' is not
+   *  non-Claude agent died with `'C:\Users\...\Documents\StudioOS' is not
    *  recognized` (exit 1) and took live status, cost and the Stop-driven inbox
    *  drain with it. A short path has no space, so it needs no quotes and keeps
    *  the .cmd shape #350 asked for. With no short name, windowsHookLine picks
@@ -1262,7 +1262,7 @@ export class HiveManager {
    *  intact: Node escapes it as `\"` (MSVCRT convention) and cmd, which has no
    *  backslash escape, reads the line as garbage. Measured on the default hive
    *  home, the as-written call returned
-   *    C:\"C:\Users\fardi\Documents\Munder Difflin\hive\bin\hive-node.cmd\"
+   *    C:\"C:\Users\fardi\Documents\StudioOS\hive\bin\hive-node.cmd\"
    *  which has a space, fails the guard below, and falls back to the long path —
    *  so the lookup could NEVER succeed in the only case it is called for (a path
    *  with a space). Expanding `%HIVE_SHORT_SRC%` inside cmd sidesteps Node's
@@ -1406,7 +1406,7 @@ export class HiveManager {
   /**
    * The FLOOR INDEPENDENT home of the hook shims that live in a user's GLOBAL
    * CLI config (agy's `~/.gemini/…/hooks.json`, Grok's `~/.grok/hooks/`). Set by
-   * the main process to `app.getPath('appData')/munder-difflin/shared/bin`;
+   * the main process to `app.getPath('appData')/studioos/shared/bin`;
    * hive.ts deliberately does not import electron. null (tests, headless) keeps
    * the legacy per floor path.
    *
@@ -2372,7 +2372,7 @@ export class HiveManager {
     // neither Windows shape the other providers use works here: the unquoted
     // short path loses every backslash to bash, and the quoted hive-node.cmd
     // form makes bash hop through cmd.exe, whose /c "A" "B" quote stripping
-    // splits at the space in "Munder Difflin". A bash hosted hook gets a bash
+    // splits at the space in "StudioOS". A bash hosted hook gets a bash
     // shaped command (nodeRunSh): the POSIX launcher, forward slashes, double
     // quotes. Since 0.5.5 (#175) most events go over HTTP, but SessionStart and
     // statusLine still run this command.
@@ -2474,7 +2474,7 @@ export class HiveManager {
   /**
    * W3 — build the per-agent `mcpServers` map from the default catalog. Includes a
    * server only when it's enabled (catalog ∩ consent), scopes filesystem/git to the
-   * agent cwd (never whole-disk), and namespaces every id `munder-<id>` so a server
+   * agent cwd (never whole-disk), and namespaces every id `studioos-<id>` so a server
    * of the same name in the user's own ~/.claude is never clobbered. A write/secret
    * server is included ONLY on an explicit `enabled:true` consent — never via a
    * default — so a malformed/partial config can't silently arm a keyed server.
@@ -2500,7 +2500,7 @@ export class HiveManager {
       // server reads, each with an empty value; written here it would hand
       // the server an empty key over the one the agent's own environment
       // holds. The server reads the agent's environment, as a custom one does.
-      out[`munder-${e.id}`] = { command: e.spec.command, args };
+      out[`studioos-${e.id}`] = { command: e.spec.command, args };
     }
     // 0.5.6, the agent file: this agent's own servers from outside the catalog.
     // Each came in a file and runs a command here, so the bar is the one a
@@ -2762,7 +2762,7 @@ export class HiveManager {
     // Item 13: state the build, so anything that differs between a packaged app
     // and a local dev run (umask being the one that bit us) is visible.
     const runtimeLine = rt
-      ? `RUNNING BUILD: Munder Difflin v${rt.version}, ${rt.packaged ? 'packaged app' : 'local dev build'}${rt.appPath ? `, from ${rt.appPath}` : ''}. Say this version when asked which one is running; do not assume behaviour from an older one. A local dev build inherits the launching shell's environment (umask included) and a packaged app does not, so file modes and env can differ. log.jsonl records an app-start event on every launch; that is how you spot a restart or a build switch. What this version changed for you: ${inDir('.claude', 'skills', 'whats-new', 'SKILL.md')}; read it when asked what is new or when something seems unfamiliar.`
+      ? `RUNNING BUILD: StudioOS v${rt.version}, ${rt.packaged ? 'packaged app' : 'local dev build'}${rt.appPath ? `, from ${rt.appPath}` : ''}. Say this version when asked which one is running; do not assume behaviour from an older one. A local dev build inherits the launching shell's environment (umask included) and a packaged app does not, so file modes and env can differ. log.jsonl records an app-start event on every launch; that is how you spot a restart or a build switch. What this version changed for you: ${inDir('.claude', 'skills', 'whats-new', 'SKILL.md')}; read it when asked what is new or when something seems unfamiliar.`
       : '';
 
     // The orchestrator's brief: numbered, one rule per line.
@@ -3854,7 +3854,7 @@ export class HiveManager {
     try { return readdirSync(dir).filter((f) => f.endsWith('.json')).length; } catch { return 0; }
   }
   /** Install the Antigravity (`agy`) lifecycle-hook bridge: write the normalizer
-   *  shim and merge a `munder-hive` hook group into agy's global hooks.json so a
+   *  shim and merge a `studioos-hive` hook group into agy's global hooks.json so a
    *  Gemini worker reports PreToolUse/PostToolUse/Stop/PreInvocation/PostInvocation
    *  to this HookServer (live status + guarded idle delivery), reusing the Claude pipeline.
    *
@@ -3906,21 +3906,23 @@ export class HiveManager {
         if (existsSync(p)) {
           try { existing = JSON.parse(readFileSync(p, 'utf8')) as Record<string, unknown>; } catch { existing = {}; }
         }
-        existing['munder-hive'] = group;
+        // The group used to be called `munder-hive`: take that one out, or agy would run both.
+        delete existing['munder-hive'];
+        existing['studioos-hive'] = group;
         writeFileSync(p, JSON.stringify(existing, null, 2), 'utf8');
       } catch { /* best-effort per file */ }
     }
   }
 
   /** Once per start: an agy hooks file that already holds our
-   *  `munder-hive` group is written again in the shape agy reads. 0.5.7 and
+   *  `studioos-hive` group is written again in the shape agy reads. 0.5.7 and
    *  earlier wrote PreInvocation, PostInvocation and Stop grouped, which agy
    *  rejects, and only an agy spawn rewrote the file. A person who never ran an
    *  agy agent has no group there and nothing is written. */
   repairAgyHooks(): void {
     const gem = join(homedir(), '.gemini');
     const ours = [join(gem, 'config', 'hooks.json'), join(gem, 'antigravity-cli', 'hooks.json')].some((p) => {
-      try { return Object.prototype.hasOwnProperty.call(JSON.parse(readFileSync(p, 'utf8')), 'munder-hive'); } catch { return false; }
+      try { const j = JSON.parse(readFileSync(p, 'utf8')); return Object.prototype.hasOwnProperty.call(j, 'studioos-hive') || Object.prototype.hasOwnProperty.call(j, 'munder-hive'); } catch { return false; }
     });
     if (ours) this.installAgyHooks();
   }
@@ -3943,7 +3945,7 @@ export class HiveManager {
         ...(matcher ? { matcher } : {}),
         sequential: true,
         hooks: [{
-          name: `munder-hive-${name}`,
+          name: `studioos-hive-${name}`,
           type: 'command',
           command: process.platform === 'win32'
             ? this.nodeRunWindowsHook('gemini', true, shim)
@@ -4055,7 +4057,7 @@ export class HiveManager {
         const command = process.platform === 'win32'
           ? this.nodeRunWindowsHook('codex', true, shim)
           : this.nodeRun(shim);
-        config += '\n# --- munder-hive lifecycle hooks (auto-generated; do not edit) ---\n';
+        config += '\n# --- studioos-hive lifecycle hooks (auto-generated; do not edit) ---\n';
         for (const ev of events) {
           config += `\n[[hooks.${ev}]]\n[[hooks.${ev}.hooks]]\ntype = "command"\ncommand = ${JSON.stringify(command)}\ntimeout = 30\n`;
         }
@@ -4135,7 +4137,7 @@ export class HiveManager {
       throw new Error(`invalid agent id: ${agentId}`);
     }
     const source = join(home, kind);
-    const scanRoot = join(userHome, kind, 'munder-difflin');
+    const scanRoot = join(userHome, kind, 'studioos');
     const hiveId = createHash('sha1').update(root).digest('hex').slice(0, 12);
     const target = join(scanRoot, hiveId, agentId);
 
@@ -4152,10 +4154,25 @@ export class HiveManager {
         sourceStat = null;
       }
       if (current) {
-        const rel = relative(realpathSync(scanRoot), current);
+        let rel = '..'; // the new folder may not exist yet, when the link was made before the rename
+        try { rel = relative(realpathSync(scanRoot), current); } catch { /* not made yet */ }
         const scope = dirname(rel);
         if (rel && !rel.startsWith('..') && !isAbsolute(rel)
           && dirname(scope) === '.' && basename(rel) === agentId) return;
+        // A link made before the rename points into `~/.codex/<kind>/munder-difflin/<hive>/<agent>`:
+        // move that folder under the new name and point the link at it.
+        let legacyRel = '';
+        try { legacyRel = relative(realpathSync(join(userHome, kind, 'munder-difflin')), current); } catch { /* no legacy folder */ }
+        if (legacyRel && !legacyRel.startsWith('..') && !isAbsolute(legacyRel)
+          && dirname(dirname(legacyRel)) === '.' && basename(legacyRel) === agentId
+          && (!existsSync(target) || readdirSync(target).length === 0)) {
+          mkdirSync(dirname(target), { recursive: true });
+          if (existsSync(target)) rmSync(target, { recursive: true, force: true });
+          this.moveCodexDataDir(current, target);
+          unlinkSync(source);
+          symlinkSync(target, source, process.platform === 'win32' ? 'junction' : 'dir');
+          return;
+        }
         throw new Error(`${source} points outside ${scanRoot}`);
       }
     }
@@ -4198,12 +4215,16 @@ export class HiveManager {
         try {
           if (!lstatSync(source).isSymbolicLink()) continue;
           const target = realpathSync(source);
-          const scanRoot = realpathSync(join(userHome, kind, 'munder-difflin'));
-          const rel = relative(scanRoot, target);
-          const scope = dirname(rel);
-          if (!rel || rel.startsWith('..') || isAbsolute(rel)
-            || dirname(scope) !== '.' || basename(rel) !== entry.name) continue;
-          rmSync(target, { recursive: true, force: true });
+          for (const rootName of ['studioos', 'munder-difflin']) {
+            let scanRoot: string;
+            try { scanRoot = realpathSync(join(userHome, kind, rootName)); } catch { continue; }
+            const rel = relative(scanRoot, target);
+            const scope = dirname(rel);
+            if (!rel || rel.startsWith('..') || isAbsolute(rel)
+              || dirname(scope) !== '.' || basename(rel) !== entry.name) continue;
+            rmSync(target, { recursive: true, force: true });
+            break;
+          }
         } catch (e) {
           if ((e as NodeJS.ErrnoException).code !== 'ENOENT') {
             console.error('[hive] removeExposedCodexData failed:', e);
@@ -4235,7 +4256,7 @@ export class HiveManager {
       writeFileSync(join(extDir, 'hive-bridge.js'), PI_EXTENSION, 'utf8');
       // A manifest so Pi auto-loads the extension on start (best-effort; harmless if
       // Pi ignores it). Kept minimal and hive-authored.
-      const manifest = { name: 'munder-hive-bridge', version: '0.3.2', main: 'extensions/hive-bridge.js', auto: true };
+      const manifest = { name: 'studioos-hive-bridge', version: '0.3.2', main: 'extensions/hive-bridge.js', auto: true };
       writeFileSync(join(home, 'extensions.json'), JSON.stringify(manifest, null, 2), 'utf8');
 
       const userPiDir = join(homedir(), '.pi', 'agent');
@@ -4387,10 +4408,12 @@ export class HiveManager {
       const hookDir = join(homedir(), '.grok', 'hooks');
       mkdirSync(hookDir, { recursive: true });
       writeFileSync(
-        join(hookDir, 'munder-hive.json'),
+        join(hookDir, 'studioos-hive.json'),
         JSON.stringify({ hooks }, null, 2),
         'utf8'
       );
+      // The file used to be `munder-hive.json`: remove it, or Grok would run both.
+      rmSync(join(hookDir, 'munder-hive.json'), { force: true });
     } catch (e) { console.error('[hive] installGrokHooks failed:', e); }
   }
 
@@ -4917,7 +4940,7 @@ export class HiveManager {
 // ─── Generated hive docs (written into the hive, readable by every agent) ────
 
 const GENERATED_DOC_NOTICE =
-  '<!-- Generated and managed by Munder Difflin. Local edits are replaced when the app starts. -->';
+  '<!-- Generated and managed by StudioOS. Local edits are replaced when the app starts. -->';
 
 /** The Claude Code command reference written to <hive>/COMMANDS.md, rendered from
  *  the SAME source as the UI "commands" tab so they never drift. Leads with the
@@ -5767,7 +5790,7 @@ process.stdin.on('end', () => {
 // payload is camelCase and uses snake_case event values. Normalize the input for
 // HookServer and translate its Claude-style permission denial into Grok's direct
 // decision form. Scoped by AGENT_ID so the trusted global hook is inert outside
-// Munder-spawned workers.
+// StudioOS-spawned workers.
 export const GROK_HOOK_SHIM = `#!/usr/bin/env node
 'use strict';
 const net = require('net');

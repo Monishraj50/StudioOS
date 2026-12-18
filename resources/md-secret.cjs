@@ -2,7 +2,7 @@
 /**
  * md-secret.cjs: use a key or a secret saved in Integrations, Keys and secrets, from
  * an agent that is already running (0.5.6). An agent's env vars are fixed when
- * it starts; this asks the Munder Difflin app for the value saved right now,
+ * it starts; this asks the StudioOS app for the value saved right now,
  * so a key added after the agent started works at once, with no restart.
  *
  * Usage:

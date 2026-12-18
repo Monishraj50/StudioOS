@@ -25,7 +25,7 @@ export const CODEX_TOOL_OUTPUT_TOKEN_LIMIT = 4000;
 const PLUGIN_TABLE = /^\s*\[\s*plugins\s*\.\s*("(?:[^"\\]|\\.)*"|'[^']*'|[A-Za-z0-9_-]+)\s*\]\s*(#.*)?$/;
 const ANY_TABLE = /^\s*\[/;
 const ENABLED = /^(\s*)(["']?)enabled\2(\s*=\s*)(true|false)(\s*(#.*)?)$/;
-const PLUGINS_OFF_NOTE = '# munder-hive: plugins are off for hive agents';
+const PLUGINS_OFF_NOTE = '# studioos-hive: plugins are off for hive agents';
 
 /**
  * Turn every plugin in the copied config OFF. Each enabled plugin adds its
@@ -87,14 +87,14 @@ export function withCodexTopLevelNumber(config: string, key: string, value: numb
   const firstTable = lines.findIndex((l) => ANY_TABLE.test(l));
   const top = firstTable < 0 ? lines : lines.slice(0, firstTable);
   if (top.some((l) => isKeyLine(l, key))) return config;
-  return `# --- munder-hive: per-agent limit (auto-generated; do not edit) ---\n${key} = ${Math.trunc(value)}\n\n${config}`;
+  return `# --- studioos-hive: per-agent limit (auto-generated; do not edit) ---\n${key} = ${Math.trunc(value)}\n\n${config}`;
 }
 
 const TUI_TABLE = /^\s*\[\s*tui\s*\]\s*(#.*)?$/;
 const ALT_SCREEN_IN_TUI = /^\s*(["']?)alternate_screen\1\s*=/;
 const ALT_SCREEN_DOTTED = /^\s*tui\s*\.\s*(["']?)alternate_screen\1\s*=/;
 const TUI_INLINE = /^\s*tui\s*=/;
-const INLINE_NOTE = '# munder-hive: Codex draws inline, so its output stays in the terminal and scrolls back (auto-generated)';
+const INLINE_NOTE = '# studioos-hive: Codex draws inline, so its output stays in the terminal and scrolls back (auto-generated)';
 
 /**
  * CODEX DRAWS INLINE ("scrolling up to see older message is not working").

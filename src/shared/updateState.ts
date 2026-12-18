@@ -29,7 +29,7 @@ export type UpdateAction = 'none' | 'check' | 'open-release';
 
 /** Where releases are published. GitHub redirects the old name, and the poll
  *  follows one redirect, but this is the name to keep current. */
-export const REPO = 'HarnessMD/munder-difflin';
+export const REPO = 'studioos-app/studioos';
 
 /** The newer release a status knows about, or null. */
 export function pendingVersion(status: UpdateStatus | null, current: string): string | null {

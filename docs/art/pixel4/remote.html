@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Munder Difflin, wherever you are, pixel</title>
+<title>StudioOS, wherever you are, pixel</title>
 <style>
 @font-face{font-family:MDJB;src:url(../shared/fonts/jetbrains-mono-latin-var.woff2) format('woff2');font-weight:100 800;font-display:block}
 @font-face{font-family:MDIN;src:url(../shared/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900;font-display:block}
@@ -8,11 +8,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#CFE4F5}
 #root{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
 #v{display:block;image-rendering:pixelated}
 </style></head><body>
-<div id="root" role="img" aria-label="Daytime. At home you work on a laptop at your desk; its screen shows your Munder Difflin office, tiny agents busy at their desks. You sync, and notes float out of the window, over the roof and up into a glowing cloud labelled Your cloud memory, where they settle as nodes of a graph. A small chip labelled MCP floats between the cloud, the house and the sky. You get up and walk out of the house, leaving the laptop open and working. Walking down the street you take out your phone and ask Claude what you were working on. The question goes through MCP to your cloud memory, and the answer comes back through MCP at once: the pricing page, Jim drafted the copy, 2 notes are open. You ask Jim to finish it. The message flies through MCP and in at the window to the laptop, where Jim works and finishes. The result rises to the cloud, comes back through MCP, and the chat says Jim finished the pricing page. You walk back home and sit down at the laptop again."><canvas id="v"></canvas></div>
+<div id="root" role="img" aria-label="Daytime. At home you work on a laptop at your desk; its screen shows your StudioOS office, tiny agents busy at their desks. You sync, and notes float out of the window, over the roof and up into a glowing cloud labelled Your cloud memory, where they settle as nodes of a graph. A small chip labelled MCP floats between the cloud, the house and the sky. You get up and walk out of the house, leaving the laptop open and working. Walking down the street you take out your phone and ask Claude what you were working on. The question goes through MCP to your cloud memory, and the answer comes back through MCP at once: the pricing page, Jim drafted the copy, 2 notes are open. You ask Jim to finish it. The message flies through MCP and in at the window to the laptop, where Jim works and finishes. The result rises to the cloud, comes back through MCP, and the chat says Jim finished the pricing page. You walk back home and sit down at the laptop again."><canvas id="v"></canvas></div>
 <script src="../shared/avatars.js"></script><script src="../shared/office.js"></script><script src="../shared/brands.js"></script>
 <script>
 /*ENGINE:BEGIN*/
-/* Pixel engine for the Munder Difflin landing scenes (pixel style, round 4).
+/* Pixel engine for the StudioOS landing scenes (pixel style, round 4).
    The art is painted on a small canvas, scaled up by a whole number with no smoothing, then fitted to the screen.
    Text and logos are drawn crisp on top. Everything on screen is a pure function of the loop time t. */
 var PX = (function () {
@@ -654,7 +654,7 @@ var PX = (function () {
     for (var dm = 0; dm < 7; dm++) { var du = fr(t / 11 * (1 + dm % 2) + hash(dm)), dxp = 112 + F(hash(dm + 4) * 40) - F(du * 20), dyp = 122 + F(hash(dm + 8) * 40) + F(Math.sin(du * 9 + dm) * 3); g.globalAlpha = .8 * Math.sin(du * Math.PI); P(dxp, dyp, '#FFFFFF'); g.globalAlpha = 1; }
     var roll = ease(seg(t, TM.rise, TM.rise + .35)) * (1 - ease(seg(t, TM.sit, TM.sit + .2)));
     deskSet(t); laptop(t);
-    X.plate(PLX, 109, 'Munder Difflin', { size: 7, h: 11, alpha: 1 - seg(t, TM.inset - .05, TM.inset + .1) * (1 - seg(t, 17.9, 18.2)) });
+    X.plate(PLX, 109, 'StudioOS', { size: 7, h: 11, alpha: 1 - seg(t, TM.inset - .05, TM.inset + .1) * (1 - seg(t, 17.9, 18.2)) });
     doorway(t);
     drawHero(t, m, hy);
     officeChair(SEATX - Math.round(roll * 12));

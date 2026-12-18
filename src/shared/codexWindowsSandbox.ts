@@ -175,7 +175,7 @@ export function codexWindowsSandboxToml(toml: string): CodexWindowsSandbox {
   }
   const sep = toml.length === 0 || toml.endsWith('\n') ? '' : eol;
   return {
-    toml: `${toml}${sep}${eol}# --- munder-hive: Codex's Windows sandbox, so auto mode can write (plan F) ---${eol}[windows]${eol}${entry}${eol}`,
+    toml: `${toml}${sep}${eol}# --- studioos-hive: Codex's Windows sandbox, so auto mode can write (plan F) ---${eol}[windows]${eol}${entry}${eol}`,
     why: 'added'
   };
 }

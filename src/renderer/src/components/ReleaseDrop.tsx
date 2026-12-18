@@ -8,7 +8,7 @@
  * The chrome follows the landing site (docs/DESIGN.md), not the app's pixel
  * idiom and not a generic rounded sheet: warm paper, square corners, a thick
  * ink border, a hard offset shadow with no blur, and a dark mono title bar with
- * three square dots. It is the `.win` window from munderdiffl.in, so the moment
+ * three square dots. It is the `.win` window from studioos.example, so the moment
  * a user opens the drop it reads as the same product they downloaded from.
  *
  * There is NO chrome button here, on purpose. The app frames the drop and gets
@@ -69,7 +69,7 @@ export interface ReleaseDropProps {
 // safe to render at all. Half-following is strictly worse than not following,
 // and here it is the only reachable outcome.
 //
-// The positive reason stands too: this is the `.win` window from munderdiffl.in,
+// The positive reason stands too: this is the `.win` window from studioos.example,
 // so the drop reads as the same product the user downloaded from. It is the
 // site's surface hosted in the app, not the app's surface.
 //

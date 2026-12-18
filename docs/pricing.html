@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- Pricing for munderdiffl.in (founder, 20 Nov 2026: "it should have all the newer prices and the page should be
+<!-- Pricing for studioos.example (founder, 20 Nov 2026: "it should have all the newer prices and the page should be
      redesigned"), drawn in the landing page's style. One of the pages a payment review reads.
 
      EVERY FIGURE HERE IS THE SERVER'S, checked 20 Nov 2026 against four sources that agree:
@@ -9,27 +9,27 @@
        2. The Stripe test catalogue, read by lookup key (md_pro_launch_*, md_pro_*, md_office_launch_*, md_office_*,
           md_teams_seat_*, md_teams_office_*, md_cloud_cpu_month, md_cloud_mem_gb_month, md_cloud_disk_10gb_month,
           md_tokens_100m).
-       3. web/harnessmd/src/components/business-pages.tsx PLANS on server-next (the Console's own pricing page).
-       4. harnessmd.com/pricing as served.
+       3. web/StudioOS/src/components/business-pages.tsx PLANS on server-next (the Console's own pricing page).
+       4. studioos.example/pricing as served.
      When a price changes there, change it here: nothing on this page reads it live.
      Monthly prices lead; a year is the second line. Plan words are the app's and the Console's own. -->
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Pricing · Munder Difflin</title>
-<meta name="description" content="Munder Difflin is free. Pro is $39 a month at launch, Max from $138 a month, Teams $49 a seat a month. Plans renew until you cancel." />
-<link rel="canonical" href="https://munderdiffl.in/pricing.html" />
+<title>Pricing · StudioOS</title>
+<meta name="description" content="StudioOS is free. Pro is $39 a month at launch, Max from $138 a month, Teams $49 a seat a month. Plans renew until you cancel." />
+<link rel="canonical" href="https://studioos.example/pricing.html" />
 <link rel="icon" type="image/svg+xml" href="./logo.svg" />
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
 <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 <meta name="robots" content="index, follow" />
-<meta property="og:title" content="Pricing · Munder Difflin" />
+<meta property="og:title" content="Pricing · StudioOS" />
 <meta property="og:description" content="Free to start. Pro $39 a month at launch, Max from $138 a month, Teams $49 a seat a month." />
 <meta property="og:type" content="website" />
-<meta property="og:url" content="https://munderdiffl.in/pricing.html" />
-<meta property="og:image" content="https://munderdiffl.in/media/og-landing.png" />
+<meta property="og:url" content="https://studioos.example/pricing.html" />
+<meta property="og:image" content="https://studioos.example/media/og-landing.png" />
 <script>try{if(localStorage.getItem("md-dark")==="1")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Munder Difflin","applicationCategory":"BusinessApplication","operatingSystem":"macOS, Windows, Linux","url":"https://munderdiffl.in/pricing.html","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Pro","price":"39","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"39","priceCurrency":"USD","billingDuration":"P1M"}},{"@type":"Offer","name":"Max","price":"138","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"138","priceCurrency":"USD","billingDuration":"P1M"}},{"@type":"Offer","name":"Teams, per seat","price":"49","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"49","priceCurrency":"USD","billingDuration":"P1M","referenceQuantity":{"@type":"QuantitativeValue","value":"1","unitText":"seat"}}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"StudioOS","applicationCategory":"BusinessApplication","operatingSystem":"macOS, Windows, Linux","url":"https://studioos.example/pricing.html","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Pro","price":"39","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"39","priceCurrency":"USD","billingDuration":"P1M"}},{"@type":"Offer","name":"Max","price":"138","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"138","priceCurrency":"USD","billingDuration":"P1M"}},{"@type":"Offer","name":"Teams, per seat","price":"49","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"49","priceCurrency":"USD","billingDuration":"P1M","referenceQuantity":{"@type":"QuantitativeValue","value":"1","unitText":"seat"}}}]}</script>
 <style>
 @font-face{font-family:"MD Inter";src:url(assets/fonts/inter-latin-var.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"MD Mono";src:url(assets/fonts/jetbrains-mono-latin-var.woff2) format("woff2");font-weight:100 800;font-display:swap}
@@ -179,7 +179,7 @@ html[data-theme="dark"] .foot{border-top:1px solid #2C2A26}
 
 <header class="nav">
   <div class="wrap nav-in">
-    <a class="brand" href="/" aria-label="Munder Difflin home"><img src="assets/logo.png" alt="" width="30" height="30"><span>Munder Difflin</span></a>
+    <a class="brand" href="/" aria-label="StudioOS home"><img src="assets/logo.png" alt="" width="30" height="30"><span>StudioOS</span></a>
     <nav class="nav-links" aria-label="Site">
       <a href="/">Home</a>
       <a href="/pricing.html" aria-current="page">Pricing</a>
@@ -188,8 +188,8 @@ html[data-theme="dark"] .foot{border-top:1px solid #2C2A26}
       <a href="/blog/">Blog</a>
     </nav>
     <div class="nav-right">
-      <a class="btn btn-line btn-sm nav-signin" href="https://harnessmd.com/signin">Sign in</a>
-      <a class="btn btn-acc btn-sm" data-dl href="https://harnessmd.com/download">Download</a>
+      <a class="btn btn-line btn-sm nav-signin" href="https://studioos.example/signin">Sign in</a>
+      <a class="btn btn-acc btn-sm" data-dl href="https://studioos.example/download">Download</a>
     </div>
   </div>
 </header>
@@ -199,7 +199,7 @@ html[data-theme="dark"] .foot{border-top:1px solid #2C2A26}
   <div class="wrap">
     <span class="kicker"><b>$</b>Pricing</span>
     <h1 class="h1">Start free. Pay when your office gets <span class="mark">busy</span>.</h1>
-    <p class="lede">Munder Difflin runs a team of AI agents on your computer for all kinds of knowledge work: research, writing, support, operations and code. The app is free and open source. Paid plans take away the token limit, add a Cloud Office that works while your computer sleeps, and bring your team in.</p>
+    <p class="lede">StudioOS runs a team of AI agents on your computer for all kinds of knowledge work: research, writing, support, operations and code. The app is free and open source. Paid plans take away the token limit, add a Cloud Office that works while your computer sleeps, and bring your team in.</p>
 
     <div class="plans">
       <section class="plan" aria-labelledby="pFree">
@@ -207,7 +207,7 @@ html[data-theme="dark"] .foot{border-top:1px solid #2C2A26}
         <p class="for">The app on your computer, with Pro to try every month.</p>
         <div class="price"><span class="amt">$0</span><span class="per">forever</span></div>
         <p class="year">No card needed.</p>
-        <a class="btn btn-line" data-dl href="https://harnessmd.com/download">Download free</a>
+        <a class="btn btn-line" data-dl href="https://studioos.example/download">Download free</a>
         <ul>
           <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>The app on your computer, free and open source, MIT licensed</li>
           <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>As many agents as you like in the Classic office</li>
@@ -220,8 +220,8 @@ html[data-theme="dark"] .foot{border-top:1px solid #2C2A26}
         <div class="plan-h"><h2 id="pPro">Pro</h2><span class="chip ink">Recommended</span><span class="chip acc">Launch price</span></div>
         <p class="for">Your agents work all month, with no token cap.</p>
         <div class="price"><s>$49</s><span class="amt">$39</span><span class="per">a month</span></div>
-        <p class="year">or <a href="https://harnessmd.com/pro/checkout/go?plan=pro&amp;period=annual">$350 a year</a><small>List price $49 a month or $490 a year</small></p>
-        <a class="btn btn-acc" href="https://harnessmd.com/pro/checkout/go?plan=pro&amp;period=monthly">Get Pro</a>
+        <p class="year">or <a href="https://studioos.example/pro/checkout/go?plan=pro&amp;period=annual">$350 a year</a><small>List price $49 a month or $490 a year</small></p>
+        <a class="btn btn-acc" href="https://studioos.example/pro/checkout/go?plan=pro&amp;period=monthly">Get Pro</a>
         <ul>
           <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><b>No token cap</b></li>
           <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>An orchestrator that routes the work</li>
@@ -237,8 +237,8 @@ html[data-theme="dark"] .foot{border-top:1px solid #2C2A26}
         <div class="plan-h"><h2 id="pMax">Max</h2><span class="chip acc">Launch price</span></div>
         <p class="for">Your office on our computer, day and night.</p>
         <div class="price"><span class="from">from</span><span class="amt">$138</span><span class="per">a month</span></div>
-        <p class="year">or <a href="https://harnessmd.com/pro/checkout/go?plan=cloud&amp;period=annual">from $1,150 a year</a><small>List price $148 a month or $1,480 a year</small></p>
-        <a class="btn btn-line" href="https://harnessmd.com/pro/checkout/go?plan=cloud&amp;period=monthly">Get Max</a>
+        <p class="year">or <a href="https://studioos.example/pro/checkout/go?plan=cloud&amp;period=annual">from $1,150 a year</a><small>List price $148 a month or $1,480 a year</small></p>
+        <a class="btn btn-line" href="https://studioos.example/pro/checkout/go?plan=cloud&amp;period=monthly">Get Max</a>
         <ul>
           <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><b>Everything in Pro</b>, with no token cap</li>
           <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>A Cloud Office of your own: 2 vCPU, 4 GB memory, 100 GB disk</li>
@@ -253,7 +253,7 @@ html[data-theme="dark"] .foot{border-top:1px solid #2C2A26}
         <p class="for">Pro for everyone, and agents that work together.</p>
         <div class="price"><span class="amt">$49</span><span class="per">a seat a month</span></div>
         <p class="year">or $490 a seat a year<small>The admin sets the number of seats</small></p>
-        <a class="btn btn-line" href="https://harnessmd.com/team/start">Start a team</a>
+        <a class="btn btn-line" href="https://studioos.example/team/start">Start a team</a>
         <ul>
           <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><b>Every seat gets Pro</b></li>
           <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>Teammates join with an invite code from the admin</li>
@@ -303,8 +303,8 @@ html[data-theme="dark"] .foot{border-top:1px solid #2C2A26}
     <h2 class="h2">Your office is open.</h2>
     <p>Download the app, hire your first agent and give it something to do. Pro is free up to 200 million tokens a month.</p>
     <div class="row">
-      <a class="btn btn-ink" data-dl href="https://harnessmd.com/download"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10M5.5 8.5L10 13l4.5-4.5M4 17h12"/></svg>Download free</a>
-      <a class="btn btn-line" href="https://harnessmd.com/signin">Sign in</a>
+      <a class="btn btn-ink" data-dl href="https://studioos.example/download"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10M5.5 8.5L10 13l4.5-4.5M4 17h12"/></svg>Download free</a>
+      <a class="btn btn-line" href="https://studioos.example/signin">Sign in</a>
     </div>
   </div>
 </section>
@@ -313,7 +313,7 @@ html[data-theme="dark"] .foot{border-top:1px solid #2C2A26}
 <footer class="foot">
   <div class="wrap">
     <div class="foot-in">
-      <a class="brand" href="/"><img src="assets/logo.png" alt="" width="30" height="30"><span>Munder Difflin</span></a>
+      <a class="brand" href="/"><img src="assets/logo.png" alt="" width="30" height="30"><span>StudioOS</span></a>
       <nav aria-label="Footer">
         <a href="/">Home</a>
         <a href="/pricing.html">Pricing</a>
@@ -321,10 +321,10 @@ html[data-theme="dark"] .foot{border-top:1px solid #2C2A26}
         <a href="/contact.html">Contact Us</a>
         <a href="/terms.html">Terms</a>
         <a href="/privacy.html">Privacy</a>
-        <a href="https://github.com/chaitanyagiri/munder-difflin" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/studioos-app/studioos" target="_blank" rel="noopener">GitHub</a>
       </nav>
     </div>
-    <div class="foot-b">Official domains: <a href="https://harnessmd.com">harnessmd.com</a>, <a href="https://munderdifflin.ai">munderdifflin.ai</a> and <a href="https://munderdiffl.in">munderdiffl.in</a>. Munder Difflin is a parody and is not affiliated with NBC&#39;s The Office or Dunder Mifflin.</div>
+    <div class="foot-b">Official domains: <a href="https://studioos.example">studioos.example</a>, <a href="https://studioos.ai">studioos.ai</a> and <a href="https://studioos.example">studioos.example</a>. StudioOS is a parody and is not affiliated with NBC&#39;s The Office or Dunder Mifflin.</div>
   </div>
 </footer>
 

@@ -37,7 +37,7 @@ export function getBytes(url: string, opts: { timeoutMs?: number; maxBytes?: num
     let target: URL;
     try { target = new URL(url); } catch { finish(new Error(`not a URL: ${url}`)); return; }
     if (target.protocol !== 'https:') { finish(new Error(`refusing a fetch that is not https: ${target.protocol}//${target.host}`)); return; }
-    const req = httpsRequest(target, { method: 'GET', headers: { 'user-agent': 'munder-difflin' } }, (res) => {
+    const req = httpsRequest(target, { method: 'GET', headers: { 'user-agent': 'studioos' } }, (res) => {
       // Follow a redirect once per hop; raw.githubusercontent does this for
       // branch aliases and the request just fails without it.
       if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {

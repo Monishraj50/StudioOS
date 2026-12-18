@@ -7,7 +7,7 @@
  *
  *   - Each hive has a prefix: three capital letters or digits, a letter first
  *     (^[A-Z][A-Z0-9]{2}$), derived from the hive folder name the first time
- *     (MunderDifflin -> MDF, v053 -> V53) and editable afterwards.
+ *     (StudioOS -> SOS, v053 -> V53) and editable afterwards.
  *   - A counter beside it, `{"ticket": {"prefix": "V53", "next": 300}}` in
  *     tasks.json, written in the same atomic write as the cards. It never goes
  *     back: the next number is also at least one past the highest key already
@@ -50,8 +50,8 @@ export function isTicketPrefix(p: unknown): p is string {
 /**
  * Three characters from a folder name. A name with a number keeps its first
  * letter and the number's last two digits (v053 -> V53, hive-2026 -> H26);
- * otherwise the capitals of its words (MunderDifflin -> MD), then the
- * consonants after them (last word first), then anything, padded with X (MunderDifflin -> MDF,
+ * otherwise the capitals of its words (StudioOS -> SO), then the
+ * consonants after them (last word first), then anything, padded with X (StudioOS -> SOS,
  * acme -> ACM). A name with no letter at all is TSK.
  */
 export function derivePrefix(folderName: string): string {
@@ -64,7 +64,7 @@ export function derivePrefix(folderName: string): string {
   const words = name.split(/\s+|(?<=[a-z0-9])(?=[A-Z])/).filter((w) => /[A-Za-z]/.test(w));
   let out = words.map((w) => (w.match(/[A-Za-z]/)?.[0] ?? '').toUpperCase()).join('');
   if (out.length < 3) {
-    // The last word first: MunderDifflin -> MD + F (Difflin), not N (Munder).
+    // The last word first: StudioOS -> SO + S (OS), not T (Studio).
     const rest = [...words].reverse().map((w) => w.replace(/^[^A-Za-z]*[A-Za-z]/, '')).join('').toUpperCase();
     for (const c of rest.replace(/[^BCDFGHJKLMNPQRSTVWXZ]/g, '')) { if (out.length >= 3) break; out += c; }
     for (const c of rest.replace(/[^A-Z0-9]/g, '')) { if (out.length >= 3) break; out += c; }

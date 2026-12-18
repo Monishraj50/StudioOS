@@ -7,11 +7,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#E9C994}
 #root{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
 #v{display:block;image-rendering:pixelated}
 </style></head><body>
-<div id="root" role="img" aria-label="A desk with three open laptops side by side, titled Your Munder Difflin, Sam’s Munder Difflin and Alex’s Munder Difflin, each with a round face of its owner. Every screen shows a little office with agents at work. A message flies from your laptop to Sam’s, a file from Sam’s to Alex’s, and a finished piece of work from Alex’s back to yours, as the agents pass work to each other. Behind the desk is a sunny beach: you lie on a sun bed under an umbrella sipping from a coconut, Sam floats in the sea in a duck ring, and Alex kneels building a sandcastle. Waves roll in and gulls glide by."><canvas id="v"></canvas></div>
+<div id="root" role="img" aria-label="A desk with three open laptops side by side, titled Your StudioOS, Sam’s StudioOS and Alex’s StudioOS, each with a round face of its owner. Every screen shows a little office with agents at work. A message flies from your laptop to Sam’s, a file from Sam’s to Alex’s, and a finished piece of work from Alex’s back to yours, as the agents pass work to each other. Behind the desk is a sunny beach: you lie on a sun bed under an umbrella sipping from a coconut, Sam floats in the sea in a duck ring, and Alex kneels building a sandcastle. Waves roll in and gulls glide by."><canvas id="v"></canvas></div>
 <script src="../shared/avatars.js"></script><script src="../shared/office.js"></script>
 <script>
 /*ENGINE:BEGIN*/
-/* Pixel engine for the Munder Difflin landing scenes (pixel style, round 4). The art is painted on a small canvas,
+/* Pixel engine for the StudioOS landing scenes (pixel style, round 4). The art is painted on a small canvas,
    scaled up by a whole number with no smoothing, then fitted to the screen. Text is drawn crisp on top.
    Everything on screen is a pure function of the loop time t. */
 var PX = (function () {
@@ -242,9 +242,9 @@ var PX = (function () {
   var SAM_R = { skin: 'light', hairc: [154, 82, 46], hair: 'styleLong', hairargs: { length: 22 }, cloth: 'stripe_tee', c1: [236, 174, 192], c2: [244, 242, 238], pants: [60, 130, 130], eyes: 'happy', brow: 'soft', mouth: 'smile', blush: true };
   var ALEX_R = { skin: 'tan', hairc: [24, 18, 22], hair: 'styleSpiky', cloth: 'tee', c1: [60, 130, 130], pants: [150, 120, 86], brow: 'soft', mouth: 'grin' };
   var LAPS = [
-    { who: 'you', cx: 76, title: 'Your Munder Difflin', agents: ['pam', 'jim'], wall: ['#F4E6CC', '#E4CFA8'], floor: ['#CC9C6C', '#BA8A5C'], deck: ['#E8ECF0', '#D2D7DF', '#A9B0BA'], ring: '#FFC94F', bg: '#FFEDB8' },
-    { who: 'sam', cx: 220, title: 'Sam’s Munder Difflin', agents: ['dwight', 'phyllis'], wall: ['#F6DDE0', '#E5C0C7'], floor: ['#C99A74', '#B48660'], deck: ['#F2E4DF', '#E2CFC8', '#B39C93'], ring: '#EE9FB8', bg: '#FBE0E8' },
-    { who: 'alex', cx: 364, title: 'Alex’s Munder Difflin', agents: ['kevin', 'oscar'], wall: ['#D6ECE4', '#B4D5CA'], floor: ['#C4946A', '#AE8058'], deck: ['#C3C8D0', '#A9AFB9', '#7E848F'], ring: '#3FB8B0', bg: '#D2F0E9' }
+    { who: 'you', cx: 76, title: 'Your StudioOS', agents: ['pam', 'jim'], wall: ['#F4E6CC', '#E4CFA8'], floor: ['#CC9C6C', '#BA8A5C'], deck: ['#E8ECF0', '#D2D7DF', '#A9B0BA'], ring: '#FFC94F', bg: '#FFEDB8' },
+    { who: 'sam', cx: 220, title: 'Sam’s StudioOS', agents: ['dwight', 'phyllis'], wall: ['#F6DDE0', '#E5C0C7'], floor: ['#C99A74', '#B48660'], deck: ['#F2E4DF', '#E2CFC8', '#B39C93'], ring: '#EE9FB8', bg: '#FBE0E8' },
+    { who: 'alex', cx: 364, title: 'Alex’s StudioOS', agents: ['kevin', 'oscar'], wall: ['#D6ECE4', '#B4D5CA'], floor: ['#C4946A', '#AE8058'], deck: ['#C3C8D0', '#A9AFB9', '#7E848F'], ring: '#3FB8B0', bg: '#D2F0E9' }
   ];
   LAPS.forEach(function (l, i) { l.i = i; l.x0 = l.cx - LID_W / 2; l.sx = l.x0 + 3; l.sy = LID_Y + 3; l.ax = [l.sx + 17, l.sx + 71]; });
   // flights between laptops: from desk to desk, through the gaps between the title plates

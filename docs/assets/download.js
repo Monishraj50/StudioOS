@@ -1,13 +1,13 @@
-/* One click downloads for munderdiffl.in (founder, 20 Nov 2026).
+/* One click downloads for studioos.example (founder, 20 Nov 2026).
 
    On a computer, every Download button fetches the installer for that computer straight away, and the hero's button
    has a menu with every build. Phones are left alone: site.js turns their buttons into Send to my computer.
 
-   WHERE THE FILES COME FROM. The release folder at harnessmd.com/releases holds electron-builder's three channel files,
+   WHERE THE FILES COME FROM. The release folder at studioos.example/releases holds electron-builder's three channel files,
    one per system, and each names the installer that sits beside it. They allow any origin, so this page reads them
    directly. The installers themselves do not allow a cross origin HEAD, so a channel file is the only way a page on
    another host can tell which files exist. A system whose channel file is missing, or names no installer, is not
-   offered. A system whose channel file cannot be read keeps the link to harnessmd.com/download, as do all buttons
+   offered. A system whose channel file cannot be read keeps the link to studioos.example/download, as do all buttons
    until the files arrive, so the page never names a version or a file of its own.
 
    Markup it reads:
@@ -16,12 +16,12 @@
      [data-dl-split]           the hero's split button: a.dl-main, button.dl-more and .dl-menu inside it */
 (function () {
   'use strict';
-  var PAGE = 'https://harnessmd.com/download';
+  var PAGE = 'https://studioos.example/download';
   var NOTES = PAGE + '#whats-new';
-  var REL = 'https://harnessmd.com/releases/';
-  var GUIDE = 'https://munderdiffl.in/blog/how-to-install-and-use-munder-difflin/#how-do-you-download-and-install-munder-difflin';
-  // The "downloaded the app" conversion. Same live id as web/harnessmd/src/lib/google-ads.ts (ADS_DOWNLOAD_SEND_TO):
-  // visitors who download here never reach harnessmd.com/download, where that page would have reported it.
+  var REL = 'https://studioos.example/releases/';
+  var GUIDE = 'https://studioos.example/blog/how-to-install-and-use-studioos/#how-do-you-download-and-install-studioos';
+  // The "downloaded the app" conversion. Same live id as web/StudioOS/src/lib/google-ads.ts (ADS_DOWNLOAD_SEND_TO):
+  // visitors who download here never reach studioos.example/download, where that page would have reported it.
   var ADS_SEND_TO = 'AW-18388216863/qnM3CI670_kcEJ_Yl8BE';
 
   // The same test as site.js, so a button's label and its file always agree.
@@ -123,13 +123,13 @@
   function steps(b, os) {
     if (os === 'mac') return [
       'Open the .dmg from your Downloads folder.',
-      'Drag Munder Difflin into Applications, then open it from there.',
+      'Drag StudioOS into Applications, then open it from there.',
       'If macOS will not open it, go to System Settings, then Privacy &amp; Security, and press Open Anyway.'
     ];
     if (os === 'win') return [
       'Open the setup .exe from your Downloads folder.',
       'It installs for your user only. Keep the folder it offers or pick another.',
-      'When it finishes, open Munder Difflin from the Start menu.'
+      'When it finishes, open StudioOS from the Start menu.'
     ];
     return [
       'Make it executable. In a terminal, in the folder you saved it to:<code class="b">chmod +x ' + esc(b.file) + '</code>',
@@ -146,7 +146,7 @@
     box.innerHTML =
       '<button type="button" class="mddl-x" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>' +
       '<p class="mddl-t" id="mddlT" role="status">Your download has started</p>' +
-      '<p class="mddl-f">' + ICON[os] + '<span>Munder Difflin ' + esc(b.version) + ' for ' + esc(SYS.filter(function (s) { return s.os === os; })[0].name) + (b.size ? ', ' + mb(b.size) : '') + '</span></p>' +
+      '<p class="mddl-f">' + ICON[os] + '<span>StudioOS ' + esc(b.version) + ' for ' + esc(SYS.filter(function (s) { return s.os === os; })[0].name) + (b.size ? ', ' + mb(b.size) : '') + '</span></p>' +
       '<ol class="mddl-s">' + steps(b, os).map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' +
       '<p class="mddl-l"><a href="' + GUIDE + '" target="_blank" rel="noopener">Full install guide</a><a href="' + esc(b.url) + '" data-os="' + os + '">Did not start? Download again</a></p>';
     box.querySelector('.mddl-x').addEventListener('click', closeNote);

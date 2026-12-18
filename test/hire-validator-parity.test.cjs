@@ -24,7 +24,7 @@ const validateInGallery = loadGalleryValidator();
 
 function manifest(overrides = {}) {
   return {
-    spec: 'munder-difflin/hire@1',
+    spec: 'studioos/hire@1',
     name: 'Parity check',
     ...overrides
   };
@@ -163,7 +163,7 @@ test('runtime and gallery validators agree across every manifest field boundary'
   const fieldCases = [
     {},
     { spec: undefined },
-    { spec: 'munder-difflin/hire@2' },
+    { spec: 'studioos/hire@2' },
     { name: undefined },
     { name: '' },
     { name: ' '.repeat(3) },

@@ -22,7 +22,7 @@ export function writeCursorIdentity(dir: string, brief: string): string {
   const plugin = join(dir, '.cursor-hive');
   mkdirSync(join(plugin, '.cursor-plugin'), { recursive: true });
   mkdirSync(join(plugin, 'rules'), { recursive: true });
-  writeFileSync(join(plugin, '.cursor-plugin', 'plugin.json'), JSON.stringify({ name: 'munder-hive-identity', version: '1.0.0', rules: './rules/' }), 'utf8');
+  writeFileSync(join(plugin, '.cursor-plugin', 'plugin.json'), JSON.stringify({ name: 'studioos-hive-identity', version: '1.0.0', rules: './rules/' }), 'utf8');
   writeFileSync(join(plugin, 'rules', 'identity.mdc'), `---\ndescription: Hive agent identity\nalwaysApply: true\n---\n${brief}\n`, 'utf8');
   return plugin;
 }

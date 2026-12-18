@@ -1,6 +1,6 @@
 # Contributors
 
-Everyone on this list has code in Munder Difflin. If that is you, this file is yours to point at.
+Everyone on this list has code in StudioOS. If that is you, this file is yours to point at.
 
 It is generated from the pull requests themselves rather than from commit metadata, so nobody is
 dropped because their git email does not happen to match their GitHub account. It is regenerated
@@ -8,8 +8,8 @@ from merged pull requests, so you appear without having to ask.
 
 **52 people** have contributed so far.
 
-<a href="https://github.com/chaitanyagiri/munder-difflin/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=chaitanyagiri/munder-difflin" alt="Contributor avatars">
+<a href="https://github.com/studioos-app/studioos/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=studioos-app/studioos" alt="Contributor avatars">
 </a>
 
 The avatars above come from GitHub's own contributors graph, and that graph is not this list.
@@ -83,29 +83,29 @@ shows them as closed rather than merged. On release night the pull requests were
 release branch merged into main, so at the moment they closed, main did not contain their commits
 yet. GitHub records the badge at that instant and will not let it be changed afterwards. It was our
 sequencing mistake and it is not recoverable, so the record lives here instead. The full account is
-in [discussion #353](https://github.com/chaitanyagiri/munder-difflin/discussions/353).
+in [discussion #353](https://github.com/studioos-app/studioos/discussions/353).
 
 Every commit listed here was checked to be in `main` before it was added.
 
 | Pull request | Contributor | In main |
 |---|---|---|
-| [#156](https://github.com/chaitanyagiri/munder-difflin/pull/156) | [@gpechieu](https://github.com/gpechieu) | [`ed8bc84f`](https://github.com/chaitanyagiri/munder-difflin/commit/ed8bc84f) |
-| [#168](https://github.com/chaitanyagiri/munder-difflin/pull/168) | [@Maev4l](https://github.com/Maev4l) | [`9bb060dd`](https://github.com/chaitanyagiri/munder-difflin/commit/9bb060dd) |
-| [#172](https://github.com/chaitanyagiri/munder-difflin/pull/172) | [@HaningZS](https://github.com/HaningZS) | [`7b187d2e`](https://github.com/chaitanyagiri/munder-difflin/commit/7b187d2e), [`d41eee90`](https://github.com/chaitanyagiri/munder-difflin/commit/d41eee90) |
-| [#205](https://github.com/chaitanyagiri/munder-difflin/pull/205) | [@lukatao](https://github.com/lukatao) | [`9550dd74`](https://github.com/chaitanyagiri/munder-difflin/commit/9550dd74) |
-| [#213](https://github.com/chaitanyagiri/munder-difflin/pull/213) | [@abo123v-glitch](https://github.com/abo123v-glitch) | [`59d721ed`](https://github.com/chaitanyagiri/munder-difflin/commit/59d721ed), [`6f7ffb89`](https://github.com/chaitanyagiri/munder-difflin/commit/6f7ffb89) |
-| [#225](https://github.com/chaitanyagiri/munder-difflin/pull/225) | [@jhinzzz](https://github.com/jhinzzz) | [`7b570c2c`](https://github.com/chaitanyagiri/munder-difflin/commit/7b570c2c) |
-| [#242](https://github.com/chaitanyagiri/munder-difflin/pull/242) | [@raifemre](https://github.com/raifemre) | [`b01770e4`](https://github.com/chaitanyagiri/munder-difflin/commit/b01770e4) |
-| [#243](https://github.com/chaitanyagiri/munder-difflin/pull/243) | [@L422Y](https://github.com/L422Y) | [`9edf34ea`](https://github.com/chaitanyagiri/munder-difflin/commit/9edf34ea) |
-| [#248](https://github.com/chaitanyagiri/munder-difflin/pull/248) | [@djbiz](https://github.com/djbiz) | [`1155c344`](https://github.com/chaitanyagiri/munder-difflin/commit/1155c344) |
-| [#270](https://github.com/chaitanyagiri/munder-difflin/pull/270) | [@BUGHUNTER-SACHIN](https://github.com/BUGHUNTER-SACHIN) | [`ee806756`](https://github.com/chaitanyagiri/munder-difflin/commit/ee806756) |
-| [#271](https://github.com/chaitanyagiri/munder-difflin/pull/271) | [@HsienW](https://github.com/HsienW) | [`6446a8d8`](https://github.com/chaitanyagiri/munder-difflin/commit/6446a8d8) |
-| [#282](https://github.com/chaitanyagiri/munder-difflin/pull/282) | [@savvaskoualis](https://github.com/savvaskoualis) | [`c461fe1a`](https://github.com/chaitanyagiri/munder-difflin/commit/c461fe1a) |
-| [#284](https://github.com/chaitanyagiri/munder-difflin/pull/284) | [@HundredBillion](https://github.com/HundredBillion) | [`268ec1b8`](https://github.com/chaitanyagiri/munder-difflin/commit/268ec1b8) |
-| [#286](https://github.com/chaitanyagiri/munder-difflin/pull/286) | [@HundredBillion](https://github.com/HundredBillion) | [`94a03bb8`](https://github.com/chaitanyagiri/munder-difflin/commit/94a03bb8) |
-| [#310](https://github.com/chaitanyagiri/munder-difflin/pull/310) | [@LavaDMan](https://github.com/LavaDMan) | [`4cdd0393`](https://github.com/chaitanyagiri/munder-difflin/commit/4cdd0393) |
-| [#317](https://github.com/chaitanyagiri/munder-difflin/pull/317) | [@aaroncoville](https://github.com/aaroncoville) | [`2b96d5d0`](https://github.com/chaitanyagiri/munder-difflin/commit/2b96d5d0) |
-| [#323](https://github.com/chaitanyagiri/munder-difflin/pull/323) | [@aaroncoville](https://github.com/aaroncoville) | [`e6c936ac`](https://github.com/chaitanyagiri/munder-difflin/commit/e6c936ac) |
+| [#156](https://github.com/studioos-app/studioos/pull/156) | [@gpechieu](https://github.com/gpechieu) | [`ed8bc84f`](https://github.com/studioos-app/studioos/commit/ed8bc84f) |
+| [#168](https://github.com/studioos-app/studioos/pull/168) | [@Maev4l](https://github.com/Maev4l) | [`9bb060dd`](https://github.com/studioos-app/studioos/commit/9bb060dd) |
+| [#172](https://github.com/studioos-app/studioos/pull/172) | [@HaningZS](https://github.com/HaningZS) | [`7b187d2e`](https://github.com/studioos-app/studioos/commit/7b187d2e), [`d41eee90`](https://github.com/studioos-app/studioos/commit/d41eee90) |
+| [#205](https://github.com/studioos-app/studioos/pull/205) | [@lukatao](https://github.com/lukatao) | [`9550dd74`](https://github.com/studioos-app/studioos/commit/9550dd74) |
+| [#213](https://github.com/studioos-app/studioos/pull/213) | [@abo123v-glitch](https://github.com/abo123v-glitch) | [`59d721ed`](https://github.com/studioos-app/studioos/commit/59d721ed), [`6f7ffb89`](https://github.com/studioos-app/studioos/commit/6f7ffb89) |
+| [#225](https://github.com/studioos-app/studioos/pull/225) | [@jhinzzz](https://github.com/jhinzzz) | [`7b570c2c`](https://github.com/studioos-app/studioos/commit/7b570c2c) |
+| [#242](https://github.com/studioos-app/studioos/pull/242) | [@raifemre](https://github.com/raifemre) | [`b01770e4`](https://github.com/studioos-app/studioos/commit/b01770e4) |
+| [#243](https://github.com/studioos-app/studioos/pull/243) | [@L422Y](https://github.com/L422Y) | [`9edf34ea`](https://github.com/studioos-app/studioos/commit/9edf34ea) |
+| [#248](https://github.com/studioos-app/studioos/pull/248) | [@djbiz](https://github.com/djbiz) | [`1155c344`](https://github.com/studioos-app/studioos/commit/1155c344) |
+| [#270](https://github.com/studioos-app/studioos/pull/270) | [@BUGHUNTER-SACHIN](https://github.com/BUGHUNTER-SACHIN) | [`ee806756`](https://github.com/studioos-app/studioos/commit/ee806756) |
+| [#271](https://github.com/studioos-app/studioos/pull/271) | [@HsienW](https://github.com/HsienW) | [`6446a8d8`](https://github.com/studioos-app/studioos/commit/6446a8d8) |
+| [#282](https://github.com/studioos-app/studioos/pull/282) | [@savvaskoualis](https://github.com/savvaskoualis) | [`c461fe1a`](https://github.com/studioos-app/studioos/commit/c461fe1a) |
+| [#284](https://github.com/studioos-app/studioos/pull/284) | [@HundredBillion](https://github.com/HundredBillion) | [`268ec1b8`](https://github.com/studioos-app/studioos/commit/268ec1b8) |
+| [#286](https://github.com/studioos-app/studioos/pull/286) | [@HundredBillion](https://github.com/HundredBillion) | [`94a03bb8`](https://github.com/studioos-app/studioos/commit/94a03bb8) |
+| [#310](https://github.com/studioos-app/studioos/pull/310) | [@LavaDMan](https://github.com/LavaDMan) | [`4cdd0393`](https://github.com/studioos-app/studioos/commit/4cdd0393) |
+| [#317](https://github.com/studioos-app/studioos/pull/317) | [@aaroncoville](https://github.com/aaroncoville) | [`2b96d5d0`](https://github.com/studioos-app/studioos/commit/2b96d5d0) |
+| [#323](https://github.com/studioos-app/studioos/pull/323) | [@aaroncoville](https://github.com/aaroncoville) | [`e6c936ac`](https://github.com/studioos-app/studioos/commit/e6c936ac) |
 
 **#168** One of the two commits on the branch is in main.
 
@@ -115,7 +115,7 @@ Every commit listed here was checked to be in `main` before it was added.
 
 ---
 
-**Not on this list yet?** [`good first issue`](https://github.com/chaitanyagiri/munder-difflin/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+**Not on this list yet?** [`good first issue`](https://github.com/studioos-app/studioos/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
 is kept stocked with small, self contained work, and [`CONTRIBUTING.md`](./CONTRIBUTING.md) has
 everything else. Help that is not code counts too: a bug report with a clean reproduction is often
 worth more than a patch, it just cannot be counted automatically here.

@@ -6,7 +6,7 @@
  *
  * WHY THIS EXISTS. RELEASE.md is published verbatim as the GitHub release body,
  * and its download table links to
- * `/releases/latest/download/Munder-Difflin-<version>-<platform>.<ext>`. That URL
+ * `/releases/latest/download/StudioOS-<version>-<platform>.<ext>`. That URL
  * form requires the EXACT filename present in whichever release is currently
  * "latest", and electron-builder bakes ${version} into every artifact name — so a
  * version string left behind in RELEASE.md turns all four download links into
@@ -43,13 +43,13 @@ function compareVersions(a, b) {
 }
 
 // — 1. every pinned artifact name must carry the current version —
-const assetRe = /Munder-Difflin-(\d+\.\d+\.\d+)-([^\s`)]+)/g;
+const assetRe = /StudioOS-(\d+\.\d+\.\d+)-([^\s`)]+)/g;
 const assets = new Set();
 for (const m of releaseMd.matchAll(assetRe)) {
   if (m[1] !== version) {
-    problems.push(`RELEASE.md advertises Munder-Difflin-${m[1]}-${m[2]} but package.json says ${version}`);
+    problems.push(`RELEASE.md advertises StudioOS-${m[1]}-${m[2]} but package.json says ${version}`);
   }
-  assets.add(`Munder-Difflin-${m[1]}-${m[2]}`);
+  assets.add(`StudioOS-${m[1]}-${m[2]}`);
 }
 // From 0.6.0 releases are source only, so RELEASE.md may name no installer at
 // all. Any installer name it still carries must match package.json.
@@ -77,8 +77,8 @@ if (fs.existsSync(indexHtml)) {
   }
   const base = /var BASE = '([^']+)'/.exec(html);
   if (m && base) {
-    for (const f of html.matchAll(/'Munder-Difflin-' \+ REL \+ '([^']+)'/g)) {
-      siteAssets.push(`${base[1]}Munder-Difflin-${m[1]}${f[1]}`);
+    for (const f of html.matchAll(/'StudioOS-' \+ REL \+ '([^']+)'/g)) {
+      siteAssets.push(`${base[1]}StudioOS-${m[1]}${f[1]}`);
     }
   }
 }
@@ -109,7 +109,7 @@ async function head(url, label) {
 }
 
 async function checkLive() {
-  const base = 'https://github.com/HarnessMD/munder-difflin/releases/latest/download/';
+  const base = 'https://github.com/studioos-app/studioos/releases/latest/download/';
   for (const name of assets) await head(base + name, name);
   for (const url of siteAssets) await head(url, url);
 }

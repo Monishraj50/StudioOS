@@ -2,7 +2,7 @@
 
 ## Overview
 
-`src/core` holds the host-independent engine of the Munder Difflin desktop app:
+`src/core` holds the host-independent engine of the StudioOS desktop app:
 the pieces that start and supervise agent CLI processes, receive their hook
 callbacks, run git safely against the user's repositories, and seal secrets at
 rest. The modules here are written to load no Electron code — the Electron
@@ -422,7 +422,7 @@ This directory has no subdirectories. The exported surface, by file:
   process group on timeout or over-cap) `[gitSafe.ts:own]` and `spawnSync` for
   `init`/`commit` `[gitSafe.ts:gitInitSync]`
 - `hiveProjects.ts` initializes a repo and makes one empty commit via
-  `gitInitSync(top, PROJECT_GIT_ARGS, 'Project folder made by Munder Difflin')`
+  `gitInitSync(top, PROJECT_GIT_ARGS, 'Project folder made by StudioOS')`
   `[hiveProjects.ts:ownRepo]`
 
 ### Filesystem

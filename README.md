@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="./docs/media/og-landing.png" alt="Munder Difflin: coolest app to use agents. Run an office of AI agents on subscriptions you already pay for." width="900">
+<img src="./docs/media/og-landing.png" alt="StudioOS: coolest app to use agents. Run an office of AI agents on subscriptions you already pay for." width="900">
 
-# Munder Difflin
+# StudioOS
 
 ### Coolest app to use agents
 
@@ -23,7 +23,7 @@ Works with Claude, ChatGPT, Grok, Gemini and more. Free and open source.
 
 ## What it is
 
-Munder Difflin is a desktop app that runs a team of AI agents as an office you can watch. You hire
+StudioOS is a desktop app that runs a team of AI agents as an office you can watch. You hire
 agents, give each one a role, a face and a model, and hand them work in plain words: research,
 writing, analysis, planning, support, operations, and code too. They plan it, do it and report back.
 
@@ -34,7 +34,7 @@ writing, analysis, planning, support, operations, and code too. They plan it, do
 - **One person to talk to.** Michael, the orchestrator, takes your request and hands each piece to
   the right agent.
 
-This repository is **Munder Difflin Classic**, MIT licensed. Releases ship as source code: you build
+This repository is **StudioOS Classic**, MIT licensed. Releases ship as source code: you build
 the app yourself (it takes a few minutes, see [Build from source](#build-from-source)).
 
 ## Engines
@@ -118,8 +118,8 @@ You need:
 - At least one engine CLI from the list above, signed in
 
 ```bash
-git clone https://github.com/HarnessMD/munder-difflin.git
-cd munder-difflin
+git clone https://github.com/studioos-app/studioos.git
+cd studioos
 nvm use
 npm install        # rebuilds node-pty for Electron
 npm run dev        # starts the app
@@ -145,12 +145,12 @@ from the tokens in [`DESIGN.md`](./DESIGN.md).
 > See [Evidence is mandatory](./CONTRIBUTING.md#evidence-is-mandatory).
 
 Small, self contained work is in
-[`good first issue`](https://github.com/HarnessMD/munder-difflin/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+[`good first issue`](https://github.com/studioos-app/studioos/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 Questions, bugs or your own office: [Discord](https://discord.gg/SEDzP5ZPk5). Everyone whose code is
-in Munder Difflin is listed in [`CONTRIBUTORS.md`](./CONTRIBUTORS.md).
+in StudioOS is listed in [`CONTRIBUTORS.md`](./CONTRIBUTORS.md).
 
 <a href="./CONTRIBUTORS.md">
-  <img src="https://contrib.rocks/image?repo=HarnessMD/munder-difflin" alt="Munder Difflin contributors">
+  <img src="https://contrib.rocks/image?repo=studioos-app/studioos" alt="StudioOS contributors">
 </a>
 
 ## Telemetry
@@ -159,9 +159,9 @@ A build sends anonymous usage counts (app opened, agent added, feature used) onl
 with an analytics key. A build from this repository has no key and sends nothing. Never prompts,
 files or agent output. Details in [`TELEMETRY.md`](./TELEMETRY.md).
 
-## Munder Difflin Pro
+## StudioOS Pro
 
-A paid edition with more, which is not open source, is at [munderdiffl.in](https://munderdiffl.in).
+A paid edition with more, which is not open source, is at [studioos.example](https://studioos.example).
 
 ## License
 
@@ -171,11 +171,11 @@ licence, which **requires credit to LimeZu**; it is carved out of the MIT grant 
 [`LICENSE-ASSETS`](./LICENSE-ASSETS). The Office cast is drawn in code (`portraitArt.ts`), not LimeZu
 art. See [`ATTRIBUTION.md`](./src/renderer/src/assets/ATTRIBUTION.md).
 
-*Munder Difflin* is a parody and is not affiliated with NBC's *The Office* or Dunder Mifflin.
+*StudioOS* is a parody and is not affiliated with NBC's *The Office* or Dunder Mifflin.
 
 ## Acknowledgements
 
 - [LimeZu](https://limezu.itch.io/) for the *Modern Interiors* tilesets.
 - [`shahar061/the-office`](https://github.com/shahar061/the-office) for the office tileset and map vendoring.
 - [Pixi.js](https://pixijs.com/), [xterm.js](https://xtermjs.org/), [node-pty](https://github.com/microsoft/node-pty), [electron-vite](https://electron-vite.org/) and [CodeMirror](https://codemirror.net/).
-- *The Office* (US), for Munder Difflin, Inc.
+- *The Office* (US), for StudioOS, Inc.

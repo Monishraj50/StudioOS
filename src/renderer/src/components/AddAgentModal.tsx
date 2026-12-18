@@ -141,7 +141,7 @@ Make the agent genuinely useful: give it a sharp role, a concrete standing goal,
 Return EXACTLY this shape (omit optional fields you don't need; keep the spec string verbatim):
 
 {
-  "spec": "munder-difflin/hire@1",
+  "spec": "studioos/hire@1",
   "name": "Jim",
   "description": "one-line role — what this agent is for",
   "goal": "standing directive injected on every prompt — specific and outcome-oriented",

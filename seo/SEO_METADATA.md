@@ -1,8 +1,8 @@
-# Munder Difflin — SEO & AEO Metadata (Single Source of Truth)
+# StudioOS — SEO & AEO Metadata (Single Source of Truth)
 
 > **Author:** Kevin (SEO strategist) · **Status:** v1 · **Scope:** marketing site
-> (`https://munderdiffl.in/`) **and** the blog (`https://munderdiffl.in/blog/`, GitHub Pages).
-> **Repo:** `https://github.com/chaitanyagiri/munder-difflin`
+> (`https://studioos.example/`) **and** the blog (`https://studioos.example/blog/`, GitHub Pages).
+> **Repo:** `https://github.com/studioos-app/studioos`
 >
 > This file is copy-paste-ready. Titles, descriptions, JSON-LD, robots, and sitemap entries are
 > real values, not placeholders. Where a fact is genuinely unknowable (e.g. patron URL, GA ID),
@@ -31,7 +31,7 @@ the expense of the keyword.
 
 ## 1. Keyword strategy — prioritized taxonomy + keyword→URL map
 
-**Winnability principle:** Munder Difflin is a brand-new, low-authority site. We chase **long-tail,
+**Winnability principle:** StudioOS is a brand-new, low-authority site. We chase **long-tail,
 question, and "alternative" terms first** (achievable + high-intent), build topical authority via
 the blog, and only then compete for head terms like `claude code multi-agent`. Volume labels below
 are **rough estimates** (Low/Med/High relative within this niche), not measured data.
@@ -40,7 +40,7 @@ are **rough estimates** (Low/Med/High relative within this niche), not measured 
 
 | Tier | Why | Examples |
 |---|---|---|
-| **P0 — Branded** | Must own 100%. Zero competition. | `munder difflin`, `munder difflin claude code`, `munderdiffl` |
+| **P0 — Branded** | Must own 100%. Zero competition. | `StudioOS`, `StudioOS claude code`, `studioos` |
 | **P1 — Long-tail / question** | Winnable now; powers blog + AEO + featured snippets. | `how to run multiple claude code agents`, `how to give claude code long-term memory` |
 | **P2 — Competitor / alternative** | High commercial intent; people comparison-shop tools. | `claude squad alternative`, `conductor claude code alternative` |
 | **P3 — Secondary / concept** | Builds topical authority via cluster posts. | `semantic memory for ai agents`, `single committer git multi agent` |
@@ -53,12 +53,12 @@ URL key: `/` = home, `#x` = home anchor, `/blog/...` = blog post (see BLOG_IDEAS
 #### Branded (P0)
 | Keyword | Intent | Est. vol | Target URL |
 |---|---|---|---|
-| munder difflin | navigational | Low→ | `/` |
-| munder difflin app | navigational | Low | `/` |
-| munder difflin claude code | navigational | Low | `/` |
-| munder difflin download | transactional | Low | `/#install` |
-| munder difflin github | navigational | Low | `GH` |
-| munderdiffl | navigational | Low | `/` |
+| StudioOS | navigational | Low→ | `/` |
+| StudioOS app | navigational | Low | `/` |
+| StudioOS claude code | navigational | Low | `/` |
+| StudioOS download | transactional | Low | `/#install` |
+| StudioOS github | navigational | Low | `GH` |
+| studioos | navigational | Low | `/` |
 
 #### Primary / head terms (P4)
 | Keyword | Intent | Est. vol | Target URL |
@@ -111,7 +111,7 @@ URL key: `/` = home, `#x` = home anchor, `/blog/...` = blog post (see BLOG_IDEAS
 #### Comparison (P2)
 | Keyword | Intent | Est. vol | Target URL |
 |---|---|---|---|
-| claude squad vs munder difflin | commercial | Low | `/blog/claude-squad-vs-munder-difflin` |
+| claude squad vs StudioOS | commercial | Low | `/blog/claude-squad-vs-studioos` |
 | best tools to run multiple claude code agents | commercial | Low-Med | `/blog/best-claude-code-multi-agent-tools` |
 | claude code orchestration tools compared | commercial | Low | `/blog/claude-code-orchestration-tools-compared` |
 
@@ -136,7 +136,7 @@ URL key: `/` = home, `#x` = home anchor, `/blog/...` = blog post (see BLOG_IDEAS
 | local ai dev environment | informational | Low | `/blog/local-first-ai-agent-orchestration` |
 
 ### 1.3 Top 10 priority keywords (track these first in GSC)
-1. munder difflin *(+ all branded variants)*
+1. StudioOS *(+ all branded variants)*
 2. how to run multiple claude code agents
 3. claude code multi-agent
 4. claude squad alternative
@@ -153,18 +153,18 @@ URL key: `/` = home, `#x` = home anchor, `/blog/...` = blog post (see BLOG_IDEAS
 
 | Field | Value |
 |---|---|
-| Site name | `Munder Difflin` |
-| Legal/org name | `Munder Difflin` (project; affectionate Office parody — not affiliated with NBC/Dunder Mifflin) |
-| Canonical origin | `https://munderdiffl.in` |
+| Site name | `StudioOS` |
+| Legal/org name | `StudioOS` (project; affectionate Office parody — not affiliated with NBC/Dunder Mifflin) |
+| Canonical origin | `https://studioos.example` |
 | Default locale | `en_US` |
-| Title template | `%s — Munder Difflin` (home uses full title verbatim, no suffix) |
-| Default `<title>` (home) | `Munder Difflin — Local multi-agent harness for Claude Code` (60 chars) |
-| Default meta description | `Munder Difflin turns the Claude Code terminals you already run into a self-coordinating hive of agents — they message, route, and remember, run by a GOD orchestrator you talk to. Local, open source.` *(trim to ≤155 for tag, see §3 home)* |
-| Brand OG image | `https://munderdiffl.in/media/og.png` (2880×1640, PNG) |
+| Title template | `%s — StudioOS` (home uses full title verbatim, no suffix) |
+| Default `<title>` (home) | `StudioOS — Local multi-agent harness for Claude Code` (60 chars) |
+| Default meta description | `StudioOS turns the Claude Code terminals you already run into a self-coordinating hive of agents — they message, route, and remember, run by a GOD orchestrator you talk to. Local, open source.` *(trim to ≤155 for tag, see §3 home)* |
+| Brand OG image | `https://studioos.example/media/og.png` (2880×1640, PNG) |
 | Twitter card | `summary_large_image` |
 | Twitter handle | `‹FILL — none currently; omit twitter:site/creator until a handle exists›` |
 | theme-color | `#F5F2E8` |
-| Author / publisher | `Chaitanya Giri` (publisher: `Munder Difflin`) |
+| Author / publisher | `Chaitanya Giri` (publisher: `StudioOS`) |
 | Favicon / apple-touch | `/logo.png` |
 | Fonts | Geist (sans), JetBrains Mono (mono) — already preconnected |
 
@@ -177,62 +177,62 @@ URL key: `/` = home, `#x` = home anchor, `/blog/...` = blog post (see BLOG_IDEAS
 > section is ever split into its own page, and they double as the recommended in-page H1/H2 and the
 > anchor descriptions for sitemap/snippet purposes. The blog blocks are live specs for Angela.
 
-### 3.1 Home — `https://munderdiffl.in/`
-- **title** (≤60): `Munder Difflin — Local multi-agent harness for Claude Code`
+### 3.1 Home — `https://studioos.example/`
+- **title** (≤60): `StudioOS — Local multi-agent harness for Claude Code`
 - **description** (≤155): `Run a self-coordinating hive of Claude Code agents that message, route, and remember — orchestrated by a GOD agent you talk to. Local & open source.` *(151)*
-- **canonical:** `https://munderdiffl.in/`
+- **canonical:** `https://studioos.example/`
 - **H1:** `Agents that build while you do your thing.` *(keep existing brand hero; SEO carried by title/description + section H2s)*
-- **OG:** `og:title` = `Munder Difflin — multi-agent harness for Claude Code` · `og:description` = `A local hive of Claude Code agents that message, route, and remember — coordinated by a GOD orchestrator you talk to. macOS, Windows & Linux.` · `og:type` = `website` · `og:url` = `https://munderdiffl.in/` · `og:image` = `https://munderdiffl.in/media/og.png`
+- **OG:** `og:title` = `StudioOS — multi-agent harness for Claude Code` · `og:description` = `A local hive of Claude Code agents that message, route, and remember — coordinated by a GOD orchestrator you talk to. macOS, Windows & Linux.` · `og:type` = `website` · `og:url` = `https://studioos.example/` · `og:image` = `https://studioos.example/media/og.png`
 - **Twitter:** `twitter:card` = `summary_large_image` · `twitter:title` / `twitter:description` mirror OG · `twitter:image` = og.png
 
 > ✅ **APPLIED on `docs/index.html` (2026-06-03):** (1) trimmed the meta description to the ≤155 version above; (2) platform claim kept at all three (macOS, Windows, Linux) per sign-off; (3) added the `SoftwareApplication` + `Organization` + `WebSite` JSON-LD from §4; (4) added `twitter:title` + `twitter:description`; (5) added the blog RSS `<link rel="alternate">`. Additive head-only changes — page structure untouched.
 
 ### 3.2 "Why" section/anchor — `/#why`
-- **(if split) title:** `Why a local Claude Code hive beats one terminal — Munder Difflin`
+- **(if split) title:** `Why a local Claude Code hive beats one terminal — StudioOS`
 - **description:** `Four reasons a coordinated, local hive of agents does more than a lone Claude Code session: cost-smart orchestration, full control, built-in memory, high-agency outcomes.`
 - **H2:** `Yes, it's fun to watch. It's also genuinely useful.`
 
 ### 3.3 "What it is" — `/#what`
-- **(if split) title:** `What is Munder Difflin? Multi-agent harness for Claude Code`
-- **description:** `Munder Difflin is an intelligent multi-agent harness for Claude Code agents that live locally in your terminal — wired into a hive mind with long-term memory and a GOD orchestrator.`
+- **(if split) title:** `What is StudioOS? Multi-agent harness for Claude Code`
+- **description:** `StudioOS is an intelligent multi-agent harness for Claude Code agents that live locally in your terminal — wired into a hive mind with long-term memory and a GOD orchestrator.`
 - **H2:** `An intelligent multi-agent harness for Claude Code`
 
 ### 3.4 "How it works" — `/#how`
-- **(if split) title:** `How Munder Difflin orchestrates Claude Code agents`
+- **(if split) title:** `How StudioOS orchestrates Claude Code agents`
 - **description:** `See how the office floor works: many terminal agents managed and visualized, MemPalace shared memory, and a GOD agent that runs the floor through a hive mind.`
 - **H2:** `An office you can actually see.`
 
 ### 3.5 "Claude" (integration) — `/#claude`
-- **(if split) title:** `Use your existing Claude Code setup — Munder Difflin`
-- **description:** `Munder Difflin plugs into the Claude Code you already run — your tools, MCP, and skills — and lets you remote-control the whole office. Just orchestrated.`
+- **(if split) title:** `Use your existing Claude Code setup — StudioOS`
+- **description:** `StudioOS plugs into the Claude Code you already run — your tools, MCP, and skills — and lets you remote-control the whole office. Just orchestrated.`
 - **H2:** `Your Claude Code. Just orchestrated.`
 
 ### 3.6 "Open source" — `/#opensource`
-- **(if split) title:** `Open source multi-agent harness (MIT) — Munder Difflin`
-- **description:** `Munder Difflin is built in the open under the MIT license. Read the code, file issues, and contribute on GitHub.`
+- **(if split) title:** `Open source multi-agent harness (MIT) — StudioOS`
+- **description:** `StudioOS is built in the open under the MIT license. Read the code, file issues, and contribute on GitHub.`
 - **H2:** `Built in the open, on purpose.`
 
 ### 3.7 Download / Install — `/#install`
-- **(if split) title:** `Download Munder Difflin — free for macOS, Windows, Linux`
-- **description:** `Download Munder Difflin free for macOS, Windows & Linux, or build from source in two commands. Open source, local-first multi-agent harness for Claude Code.`
+- **(if split) title:** `Download StudioOS — free for macOS, Windows, Linux`
+- **description:** `Download StudioOS free for macOS, Windows & Linux, or build from source in two commands. Open source, local-first multi-agent harness for Claude Code.`
 - **H2:** `Download, or build from source.`
-- **Note:** this anchor is the target for `munder difflin download`. The download button links to `…/releases/latest`. If a standalone `/download/` page is ever created, give it its own canonical + `SoftwareApplication` JSON-LD.
+- **Note:** this anchor is the target for `StudioOS download`. The download button links to `…/releases/latest`. If a standalone `/download/` page is ever created, give it its own canonical + `SoftwareApplication` JSON-LD.
 
 ### 3.8 Support — `/#support`
 - **H2:** `Keep the office running.` *(star + patron CTAs; no dedicated metadata needed)*
 
-### 3.9 Blog index — `https://munderdiffl.in/blog/`
-- **title** (≤60): `Blog — Munder Difflin` *(or `Multi-agent & Claude Code blog — Munder Difflin`)*
+### 3.9 Blog index — `https://studioos.example/blog/`
+- **title** (≤60): `Blog — StudioOS` *(or `Multi-agent & Claude Code blog — StudioOS`)*
 - **description** (≤155): `Guides, deep dives, and comparisons on running multi-agent Claude Code: orchestration, agent memory, automation, and the tooling landscape.`
-- **canonical:** `https://munderdiffl.in/blog/`
-- **H1:** `The Munder Difflin Blog`
+- **canonical:** `https://studioos.example/blog/`
+- **H1:** `The StudioOS Blog`
 - **OG:** `og:type` = `website` · image = og.png (or a dedicated blog OG) · url = `/blog/`
 - **JSON-LD:** `Blog` + `Breadcrumb` (Home › Blog) — see §4.
 
-### 3.10 Blog post template — `https://munderdiffl.in/blog/<slug>/`
+### 3.10 Blog post template — `https://studioos.example/blog/<slug>/`
 - **title** (≤60): `‹Post title — keep ≤60; lead with primary keyword›`
 - **description** (≤155): `‹One-sentence answer/benefit with primary keyword; click-driven.›`
-- **canonical:** `https://munderdiffl.in/blog/<slug>/`
+- **canonical:** `https://studioos.example/blog/<slug>/`
 - **H1:** the post title (exactly one H1)
 - **OG:** `og:type` = `article` · `og:title`/`og:description` per post · `og:image` = per-post hero (1200×630) or fallback og.png · `article:published_time`, `article:modified_time`, `article:author`, `article:tag` per post
 - **Twitter:** `summary_large_image`
@@ -240,12 +240,12 @@ URL key: `/` = home, `#x` = home anchor, `/blog/...` = blog post (see BLOG_IDEAS
 
 ### 3.11 FAQ block (embeddable on home + posts)
 - Use the `FAQPage` JSON-LD in §4. Recommended seed Q&As (AEO-optimized, one-sentence answers):
-  - **What is Munder Difflin?** — "Munder Difflin is a local, open-source desktop app that turns the Claude Code terminals you already run into a self-coordinating hive of agents with shared memory, messaging, and a GOD orchestrator you talk to."
-  - **Is Munder Difflin free?** — "Yes. Munder Difflin is free and open source under the MIT license; you can download a build or run it from source."
-  - **Does it run my data in the cloud?** — "No. Munder Difflin is local-first — the harness, agents, and memory live on your own machine."
+  - **What is StudioOS?** — "StudioOS is a local, open-source desktop app that turns the Claude Code terminals you already run into a self-coordinating hive of agents with shared memory, messaging, and a GOD orchestrator you talk to."
+  - **Is StudioOS free?** — "Yes. StudioOS is free and open source under the MIT license; you can download a build or run it from source."
+  - **Does it run my data in the cloud?** — "No. StudioOS is local-first — the harness, agents, and memory live on your own machine."
   - **What platforms does it support?** — "macOS, Windows, and Linux."
   - **Can Claude Code agents talk to each other?** — "Yes. Each agent has a mailbox; the harness router delivers messages between agents, and a GOD orchestrator routes and adjudicates work."
-  - **How is this different from running several Claude Code terminals?** — "Munder Difflin adds coordination: shared long-term memory (MemPalace), inter-agent messaging, a GOD orchestrator, and a visual office floor — so the sessions act as one team instead of isolated windows."
+  - **How is this different from running several Claude Code terminals?** — "StudioOS adds coordination: shared long-term memory (MemPalace), inter-agent messaging, a GOD orchestrator, and a visual office floor — so the sessions act as one team instead of isolated windows."
 
 ---
 
@@ -260,15 +260,15 @@ URL key: `/` = home, `#x` = home anchor, `/blog/...` = blog post (see BLOG_IDEAS
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  "name": "Munder Difflin",
+  "name": "StudioOS",
   "description": "Local, open-source multi-agent harness for Claude Code. Turns the Claude Code terminals you already run into a self-coordinating hive of agents with long-term memory, inter-agent messaging, and a GOD orchestrator you talk to.",
-  "url": "https://munderdiffl.in/",
+  "url": "https://studioos.example/",
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "macOS, Windows, Linux",
   "softwareVersion": "0.1.3",
-  "downloadUrl": "https://github.com/chaitanyagiri/munder-difflin/releases/latest",
-  "softwareHelp": "https://github.com/chaitanyagiri/munder-difflin#readme",
-  "license": "https://github.com/chaitanyagiri/munder-difflin/blob/main/LICENSE",
+  "downloadUrl": "https://github.com/studioos-app/studioos/releases/latest",
+  "softwareHelp": "https://github.com/studioos-app/studioos#readme",
+  "license": "https://github.com/studioos-app/studioos/blob/main/LICENSE",
   "isAccessibleForFree": true,
   "offers": {
     "@type": "Offer",
@@ -281,11 +281,11 @@ URL key: `/` = home, `#x` = home anchor, `/blog/...` = blog post (see BLOG_IDEAS
   },
   "publisher": {
     "@type": "Organization",
-    "name": "Munder Difflin",
-    "url": "https://munderdiffl.in/"
+    "name": "StudioOS",
+    "url": "https://studioos.example/"
   },
-  "image": "https://munderdiffl.in/media/og.png",
-  "screenshot": "https://munderdiffl.in/media/og.png",
+  "image": "https://studioos.example/media/og.png",
+  "screenshot": "https://studioos.example/media/og.png",
   "keywords": "claude code multi-agent, multi-agent harness, claude code orchestration, autonomous coding agents, ai agent memory"
 }
 ```
@@ -297,12 +297,12 @@ URL key: `/` = home, `#x` = home anchor, `/blog/...` = blog post (see BLOG_IDEAS
 {
   "@context": "https://schema.org",
   "@type": "Organization",
-  "name": "Munder Difflin",
-  "url": "https://munderdiffl.in/",
-  "logo": "https://munderdiffl.in/logo.png",
+  "name": "StudioOS",
+  "url": "https://studioos.example/",
+  "logo": "https://studioos.example/logo.png",
   "description": "Open-source local multi-agent harness for Claude Code.",
   "sameAs": [
-    "https://github.com/chaitanyagiri/munder-difflin"
+    "https://github.com/studioos-app/studioos"
   ]
 }
 ```
@@ -314,8 +314,8 @@ URL key: `/` = home, `#x` = home anchor, `/blog/...` = blog post (see BLOG_IDEAS
 {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  "name": "Munder Difflin",
-  "url": "https://munderdiffl.in/",
+  "name": "StudioOS",
+  "url": "https://studioos.example/",
   "inLanguage": "en-US"
 }
 ```
@@ -324,11 +324,11 @@ URL key: `/` = home, `#x` = home anchor, `/blog/...` = blog post (see BLOG_IDEAS
 {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  "name": "Munder Difflin",
-  "url": "https://munderdiffl.in/",
+  "name": "StudioOS",
+  "url": "https://studioos.example/",
   "potentialAction": {
     "@type": "SearchAction",
-    "target": "https://munderdiffl.in/blog/?q={search_term_string}",
+    "target": "https://studioos.example/blog/?q={search_term_string}",
     "query-input": "required name=search_term_string"
   }
 }
@@ -339,13 +339,13 @@ URL key: `/` = home, `#x` = home anchor, `/blog/...` = blog post (see BLOG_IDEAS
 {
   "@context": "https://schema.org",
   "@type": "Blog",
-  "name": "Munder Difflin Blog",
-  "url": "https://munderdiffl.in/blog/",
+  "name": "StudioOS Blog",
+  "url": "https://studioos.example/blog/",
   "description": "Guides and deep dives on running multi-agent Claude Code: orchestration, agent memory, automation, and tooling.",
   "publisher": {
     "@type": "Organization",
-    "name": "Munder Difflin",
-    "logo": { "@type": "ImageObject", "url": "https://munderdiffl.in/logo.png" }
+    "name": "StudioOS",
+    "logo": { "@type": "ImageObject", "url": "https://studioos.example/logo.png" }
   }
 }
 ```
@@ -357,18 +357,18 @@ URL key: `/` = home, `#x` = home anchor, `/blog/...` = blog post (see BLOG_IDEAS
   "@type": "BlogPosting",
   "headline": "‹Post title (≤110 chars)›",
   "description": "‹Meta description›",
-  "image": "https://munderdiffl.in/blog/assets/‹slug›-hero.png",
+  "image": "https://studioos.example/blog/assets/‹slug›-hero.png",
   "datePublished": "‹YYYY-MM-DD›",
   "dateModified": "‹YYYY-MM-DD›",
   "author": { "@type": "Person", "name": "‹Author name›" },
   "publisher": {
     "@type": "Organization",
-    "name": "Munder Difflin",
-    "logo": { "@type": "ImageObject", "url": "https://munderdiffl.in/logo.png" }
+    "name": "StudioOS",
+    "logo": { "@type": "ImageObject", "url": "https://studioos.example/logo.png" }
   },
   "mainEntityOfPage": {
     "@type": "WebPage",
-    "@id": "https://munderdiffl.in/blog/‹slug›/"
+    "@id": "https://studioos.example/blog/‹slug›/"
   },
   "keywords": "‹primary, secondary keywords›",
   "articleSection": "‹Technical | Guides | Comparisons›",
@@ -399,9 +399,9 @@ URL key: `/` = home, `#x` = home anchor, `/blog/...` = blog post (see BLOG_IDEAS
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
   "itemListElement": [
-    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://munderdiffl.in/" },
-    { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://munderdiffl.in/blog/" },
-    { "@type": "ListItem", "position": 3, "name": "‹Post title›", "item": "https://munderdiffl.in/blog/‹slug›/" }
+    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://studioos.example/" },
+    { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://studioos.example/blog/" },
+    { "@type": "ListItem", "position": 3, "name": "‹Post title›", "item": "https://studioos.example/blog/‹slug›/" }
   ]
 }
 ```
@@ -410,7 +410,7 @@ URL key: `/` = home, `#x` = home anchor, `/blog/...` = blog post (see BLOG_IDEAS
 
 ## 5. Technical SEO assets
 
-### 5.1 `robots.txt` — place at `docs/robots.txt` (served at `https://munderdiffl.in/robots.txt`)
+### 5.1 `robots.txt` — place at `docs/robots.txt` (served at `https://studioos.example/robots.txt`)
 ```
 User-agent: *
 Allow: /
@@ -431,10 +431,10 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://munderdiffl.in/sitemap.xml
+Sitemap: https://studioos.example/sitemap.xml
 ```
 > Decision rationale: this is an open-source, awareness-stage product whose audience asks LLMs.
-> We **allow** AI crawlers on purpose so ChatGPT/Claude/Perplexity can cite Munder Difflin. If the
+> We **allow** AI crawlers on purpose so ChatGPT/Claude/Perplexity can cite StudioOS. If the
 > human wants to block training crawlers later, flip `GPTBot`/`Google-Extended`/`ClaudeBot` to
 > `Disallow: /` — note that also reduces citations.
 
@@ -444,20 +444,20 @@ Single-page site + blog. `<lastmod>` must be updated on real changes (don't fake
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://munderdiffl.in/</loc>
+    <loc>https://studioos.example/</loc>
     <lastmod>2026-06-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://munderdiffl.in/blog/</loc>
+    <loc>https://studioos.example/blog/</loc>
     <lastmod>2026-06-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <!-- one <url> per published blog post: -->
   <url>
-    <loc>https://munderdiffl.in/blog/how-to-run-multiple-claude-code-agents/</loc>
+    <loc>https://studioos.example/blog/how-to-run-multiple-claude-code-agents/</loc>
     <lastmod>2026-06-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -474,20 +474,20 @@ Single-page site + blog. `<lastmod>` must be updated on real changes (don't fake
 ### 5.3 Canonical rules
 - Every page declares exactly one self-referential `<link rel="canonical">` with the **trailing-slash**
   form for directories (`/blog/`, `/blog/<slug>/`).
-- Force one host: `munderdiffl.in` (no `www`). GitHub Pages + the `CNAME` already enforce HTTPS.
+- Force one host: `studioos.example` (no `www`). GitHub Pages + the `CNAME` already enforce HTTPS.
 - Anchors (`/#how`) are **never** canonicalized separately — they all canonical to `/`.
 - Blog tag/category archive pages (if any) should canonical to themselves but be `noindex` if thin.
 
 ### 5.4 RSS feed plan
-- Serve `https://munderdiffl.in/blog/feed.xml` (Atom or RSS 2.0).
+- Serve `https://studioos.example/blog/feed.xml` (Atom or RSS 2.0).
 - Link it from `<head>` on every page:
-  `<link rel="alternate" type="application/rss+xml" title="Munder Difflin Blog" href="https://munderdiffl.in/blog/feed.xml">`
+  `<link rel="alternate" type="application/rss+xml" title="StudioOS Blog" href="https://studioos.example/blog/feed.xml">`
 - Include full or generous-excerpt content, `<pubDate>`, `<guid isPermaLink="true">` = post URL.
 - If Jekyll: add `jekyll-feed` (emits `/feed.xml`). Otherwise Angela's build emits it.
 
 ### 5.5 Image `alt` guidelines
 - Describe content + function, include a keyword **only when natural**. No keyword stuffing.
-- Good (already in repo): *"Munder Difflin running a floor of Claude Code agents — avatars at their desks, the GOD orchestrator in Michael's office, and a live terminal session."*
+- Good (already in repo): *"StudioOS running a floor of Claude Code agents — avatars at their desks, the GOD orchestrator in Michael's office, and a live terminal session."*
 - Decorative images (pure ornament): `alt=""`.
 - Blog hero images: `alt` = post topic in plain language, e.g. *"Diagram of a GOD orchestrator routing tasks to three Claude Code agents."*
 - Provide `width`/`height` on every `<img>` (prevents CLS — the repo already does this on the logo).
@@ -504,7 +504,7 @@ Single-page site + blog. `<lastmod>` must be updated on real changes (don't fake
 - **Pillars** = home anchors: `#what` (what is a harness), `#how` (orchestration), MemPalace (memory).
 - **Clusters** = blog posts. Every post links **up** to its pillar with a descriptive anchor
   (e.g. anchor text "multi-agent harness" → `/#what`) and **sideways** to 2–4 sibling posts.
-- Every post includes a contextual CTA link to `/#install` (download) with anchor "download Munder Difflin".
+- Every post includes a contextual CTA link to `/#install` (download) with anchor "download StudioOS".
 - Comparison/alternative posts link to the relevant guide posts and vice-versa.
 - Use descriptive anchor text, never "click here". The `Internal links` column in BLOG_IDEAS.md
   pre-specifies these for each post.
@@ -520,7 +520,7 @@ Local, open-source multi-agent harness for Claude Code. Turn the Claude Code ter
 ```
 
 ### 6.2 Repo website field
-Set to `https://munderdiffl.in/`.
+Set to `https://studioos.example/`.
 
 ### 6.3 Recommended GitHub topics (add via repo → ⚙ Topics)
 ```
@@ -533,7 +533,7 @@ ai-orchestration · agent-memory · local-first · developer-tools · hive · mc
 > Keep the brand line, but ensure the **first sentence** contains the head keyword. Suggested:
 
 ```markdown
-**Munder Difflin is a local, open-source multi-agent harness for [Claude Code](https://claude.com/claude-code).**
+**StudioOS is a local, open-source multi-agent harness for [Claude Code](https://claude.com/claude-code).**
 It turns the Claude Code terminal sessions you already run into a self-coordinating **hive of
 autonomous agents** — each with long-term memory and a mailbox — coordinated by a **GOD orchestrator
 agent you talk to**, and visualized as avatars working a shared office floor. Run a whole office of
@@ -551,7 +551,7 @@ build while you do your thing.
 
 ### 6.6 Release SEO
 - Every GitHub Release gets a keyword-aware title + notes (the `releases/latest` URL is the download
-  target for `munder difflin download`). Tie into the existing release process
+  target for `StudioOS download`). Tie into the existing release process
   ([[release-process]]): tag `v*`, update landing page, CHANGELOG, RELEASE.md.
 
 ---
@@ -560,13 +560,13 @@ build while you do your thing.
 
 > Sequenced by effort/reward for a new dev tool. All are launch/awareness plays.
 
-- [ ] **Google Search Console** — verify `munderdiffl.in`, submit `sitemap.xml`.
+- [ ] **Google Search Console** — verify `studioos.example`, submit `sitemap.xml`.
 - [ ] **Bing Webmaster Tools** — verify + submit sitemap (also feeds ChatGPT search).
 - [ ] **awesome-claude-code** and **awesome-ai-agents** lists — submit PRs (highest-intent dev traffic).
-- [ ] **Show HN** — "Show HN: Munder Difflin — run an office of Claude Code agents locally". Link site + repo.
+- [ ] **Show HN** — "Show HN: StudioOS — run an office of Claude Code agents locally". Link site + repo.
 - [ ] **Product Hunt** launch — gallery from `og.png` + the hero clip.
 - [ ] **Reddit** — r/ClaudeAI, r/LocalLLaMA, r/programming, r/SideProject (value-first posts, not spam).
-- [ ] **dev.to / Hashnode cross-posts** — republish 2–3 top blog posts with `rel=canonical` back to `munderdiffl.in/blog/...` (avoid duplicate-content dilution).
+- [ ] **dev.to / Hashnode cross-posts** — republish 2–3 top blog posts with `rel=canonical` back to `studioos.example/blog/...` (avoid duplicate-content dilution).
 - [ ] **AI-tool directories** — There's An AI For That, Futurepedia, aitools.fyi, etc.
 - [ ] **Claude Code / Anthropic community** Discord/forum presence (where allowed).
 - [ ] **X/Twitter & LinkedIn** — short demo clips of the office floor; create a handle and then add `twitter:site`.
@@ -591,7 +591,7 @@ build while you do your thing.
    target).
 4. GitHub stars trend (proxy for awareness).
 5. **AEO check (manual, monthly):** ask ChatGPT/Claude/Perplexity *"how do I run multiple Claude
-   Code agents"* / *"Claude Squad alternative"* and log whether Munder Difflin is mentioned/cited.
+   Code agents"* / *"Claude Squad alternative"* and log whether StudioOS is mentioned/cited.
 
 **Cadence:** weekly GSC glance, monthly full review + AEO citation check.
 
@@ -599,7 +599,7 @@ build while you do your thing.
 
 ## 9. FOR ANGELA — exactly what the blog must implement
 
-> Angela, this is the contract. Build the blog (GitHub Pages, at `https://munderdiffl.in/blog/`) so
+> Angela, this is the contract. Build the blog (GitHub Pages, at `https://studioos.example/blog/`) so
 > each post can declare the following. Everything is templated above; this is the checklist.
 
 **Per-post front-matter the templates must support** (whatever your generator uses — Jekyll
@@ -607,7 +607,7 @@ front-matter, JSON, etc. — expose these fields):
 
 | Field | Maps to | Required |
 |---|---|---|
-| `title` | `<title>` (append ` — Munder Difflin`, keep ≤60 incl. suffix where possible) + `<h1>` + OG/Twitter title | ✅ |
+| `title` | `<title>` (append ` — StudioOS`, keep ≤60 incl. suffix where possible) + `<h1>` + OG/Twitter title | ✅ |
 | `description` | meta description (≤155) + OG/Twitter description | ✅ |
 | `slug` | URL `/blog/<slug>/` + canonical | ✅ |
 | `date` / `updated` | `article:published_time` / `dateModified` in BlogPosting | ✅ |
@@ -626,10 +626,10 @@ front-matter, JSON, etc. — expose these fields):
 3. `<meta name="theme-color" content="#F5F2E8">`.
 4. JSON-LD per §4: **BlogPosting + BreadcrumbList** on every post (+ **FAQPage** when `faq` present);
    **Blog + BreadcrumbList** on the index.
-5. `<link rel="alternate" type="application/rss+xml" href="https://munderdiffl.in/blog/feed.xml">`.
+5. `<link rel="alternate" type="application/rss+xml" href="https://studioos.example/blog/feed.xml">`.
 6. Exactly one `<h1>`; descriptive, keyword-bearing `<h2>/<h3>`.
 7. Every post: a **TL;DR** at top, link **up to a home pillar anchor**, **2–4 sibling-post links**,
-   and a **"download Munder Difflin" CTA** to `/#install`.
+   and a **"download StudioOS" CTA** to `/#install`.
 8. Add each post's URL to `docs/sitemap.xml` and the blog index list on publish (no orphans).
 9. Images: `width`/`height` set, meaningful `alt`, lazy-load below the fold.
 10. Match the marketing site's neo-brutalist warm-paper system (Geist + JetBrains Mono, cream
@@ -647,4 +647,4 @@ winnability).
 
 ---
 
-*End of SEO_METADATA.md — questions or domain/handle decisions go to god (conversation: munder-blog-seo).*
+*End of SEO_METADATA.md — questions or domain/handle decisions go to god (conversation: studioos-blog-seo).*

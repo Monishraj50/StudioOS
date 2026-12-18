@@ -301,7 +301,7 @@ test('Codex rollouts remain isolated and are visible under the standard scan roo
       `${kind} must stay reachable from the isolated CODEX_HOME`);
     targets[kind] = fs.realpathSync(isolated);
     assert.equal(targets[kind].startsWith(
-      path.join(fs.realpathSync(home), '.codex', kind, 'munder-difflin') + path.sep
+      path.join(fs.realpathSync(home), '.codex', kind, 'studioos') + path.sep
     ), true, `${targets[kind]} is outside the standard Codex scan root under ${home}`);
     assert.equal(fs.readFileSync(path.join(isolated, relative), 'utf8'), `${kind}\n`,
       `existing ${kind} data was lost during exposure`);
@@ -331,7 +331,7 @@ test('bootstrap exposes archived Codex agents without respawning them', (t) => {
   assert.equal(fs.lstatSync(sessions).isSymbolicLink(), true,
     'an archived agent is never respawned, so bootstrap must expose its rollouts');
   assert.equal(fs.realpathSync(sessions).startsWith(
-    path.join(fs.realpathSync(home), '.codex', 'sessions', 'munder-difflin') + path.sep
+    path.join(fs.realpathSync(home), '.codex', 'sessions', 'studioos') + path.sep
   ), true);
   assert.equal(fs.readFileSync(path.join(sessions, 'rollout-old.jsonl'), 'utf8'), 'old\n');
 });
@@ -342,7 +342,7 @@ test('a missing exposed directory is repaired on the next spawn', (t) => {
   hive.ensureHive();
   const agentDir = path.join(harness, 'hive', 'agents', 'a1');
   const sessions = path.join(agentDir, '.codex', 'sessions');
-  const staleTarget = path.join(home, '.codex', 'sessions', 'munder-difflin', 'stale', 'a1');
+  const staleTarget = path.join(home, '.codex', 'sessions', 'studioos', 'stale', 'a1');
   fs.mkdirSync(staleTarget, { recursive: true });
   fs.mkdirSync(path.dirname(sessions), { recursive: true });
   fs.symlinkSync(staleTarget, sessions, process.platform === 'win32' ? 'junction' : 'dir');
@@ -354,7 +354,28 @@ test('a missing exposed directory is repaired on the next spawn', (t) => {
   assert.equal(fs.statSync(sessions).isDirectory(), true, 'the stale link still has no writable target');
 });
 
-test('an unsafe agent id cannot escape the Munder scan namespace', (t) => {
+test('a link made under the old munder-difflin folder is moved to the new folder', (t) => {
+  const { home, harness } = isolatedHomes(t);
+  const hive = new HiveManager(() => harness);
+  hive.ensureHive();
+  const hiveId = require('node:crypto').createHash('sha1').update(hive.root()).digest('hex').slice(0, 12);
+  const codexHome = path.join(harness, 'hive', 'agents', 'a1', '.codex');
+  const sessions = path.join(codexHome, 'sessions');
+  const legacyTarget = path.join(home, '.codex', 'sessions', 'munder-difflin', hiveId, 'a1');
+  fs.mkdirSync(legacyTarget, { recursive: true });
+  fs.writeFileSync(path.join(legacyTarget, 'rollout-old.jsonl'), 'old\n', 'utf8');
+  fs.mkdirSync(codexHome, { recursive: true });
+  fs.symlinkSync(legacyTarget, sessions, process.platform === 'win32' ? 'junction' : 'dir');
+
+  hive.exposeCodexDataDir(codexHome, path.join(home, '.codex'), 'a1', 'sessions');
+
+  const newRoot = path.join(fs.realpathSync(home), '.codex', 'sessions', 'studioos');
+  assert.equal(fs.realpathSync(sessions).startsWith(newRoot + path.sep), true, 'the link must point under the new folder');
+  assert.equal(fs.readFileSync(path.join(sessions, 'rollout-old.jsonl'), 'utf8'), 'old\n');
+  assert.equal(fs.existsSync(legacyTarget), false, 'the old folder must not be left behind');
+});
+
+test('an unsafe agent id cannot escape the StudioOS scan namespace', (t) => {
   const { home, harness } = isolatedHomes(t);
   const hive = new HiveManager(() => harness);
   hive.ensureHive();
@@ -367,17 +388,17 @@ test('an unsafe agent id cannot escape the Munder scan namespace', (t) => {
     codexHome, path.join(home, '.codex'), '../outside', 'sessions'
   ), /invalid agent id/);
   assert.equal(fs.readFileSync(path.join(sessions, 'rollout.jsonl'), 'utf8'), 'safe\n');
-  assert.equal(fs.existsSync(path.join(home, '.codex', 'sessions', 'munder-difflin', 'outside')), false);
+  assert.equal(fs.existsSync(path.join(home, '.codex', 'sessions', 'studioos', 'outside')), false);
 });
 
-test('reset cleanup removes only exposed Munder rollouts', (t) => {
+test('reset cleanup removes only exposed StudioOS rollouts', (t) => {
   const { home, harness } = isolatedHomes(t);
   const hive = new HiveManager(() => harness);
   hive.ensureHive();
   const agentDir = path.join(harness, 'hive', 'agents', 'a1');
   const isolated = path.join(agentDir, '.codex', 'sessions');
   fs.mkdirSync(isolated, { recursive: true });
-  fs.writeFileSync(path.join(isolated, 'rollout-munder.jsonl'), 'munder\n', 'utf8');
+  fs.writeFileSync(path.join(isolated, 'rollout-studioos.jsonl'), 'studioos\n', 'utf8');
   const personal = path.join(home, '.codex', 'sessions', '2026', '08', '21', 'rollout-personal.jsonl');
   fs.mkdirSync(path.dirname(personal), { recursive: true });
   fs.writeFileSync(personal, 'personal\n', 'utf8');
@@ -386,7 +407,7 @@ test('reset cleanup removes only exposed Munder rollouts', (t) => {
 
   hive.removeExposedCodexData();
 
-  assert.equal(fs.existsSync(exposed), false, 'reset left Munder rollout data behind');
+  assert.equal(fs.existsSync(exposed), false, 'reset left StudioOS rollout data behind');
   assert.equal(fs.readFileSync(personal, 'utf8'), 'personal\n', 'reset touched a personal Codex session');
 });
 

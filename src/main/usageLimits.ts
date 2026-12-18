@@ -321,7 +321,7 @@ export function askCodexAppServer(bin: string, env: Record<string, string>, cwd:
     });
     const send = (o: object) => child.stdin?.write(`${JSON.stringify(o)}\n`);
     child.stdin?.on('error', done);
-    send({ id: 1, method: 'initialize', params: { clientInfo: { name: 'munder-difflin', version: '1' } } });
+    send({ id: 1, method: 'initialize', params: { clientInfo: { name: 'studioos', version: '1' } } });
     send({ method: 'initialized' });
     send({ id: 2, method: 'account/rateLimits/read' });
     send({ id: 3, method: 'account/read', params: {} });

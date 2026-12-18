@@ -6,8 +6,8 @@
 
 <!-- RETIRED 17 Sep 2026. This page used to be a second, HAND MAINTAINED copy of the
      download page: the version, the published date and all three file sizes were typed
-     into the HTML here and read off disk on harnessmd.com/download. Two copies agree
-     only until the next release, so this one is now a redirect and harnessmd.com/download
+     into the HTML here and read off disk on studioos.example/download. Two copies agree
+     only until the next release, so this one is now a redirect and studioos.example/download
      is the single source.
 
      GitHub Pages cannot serve a real 301, so the redirect is done three ways on purpose:
@@ -26,18 +26,18 @@
      keywords, and this URL was never in sitemap.xml.
 
      #554 landed on this file first and its fix survives here. It replaced an "Every release"
-     link to app.harnessmd.com/releases/, an open directory index that is being switched off,
-     with harnessmd.com/download#whats-new. Redirecting the whole page to harnessmd.com/download
+     link to app.studioos.example/releases/, an open directory index that is being switched off,
+     with studioos.example/download#whats-new. Redirecting the whole page to studioos.example/download
      carries that intent rather than dropping it: the dying directory is no longer linked from
-     anywhere on munderdiffl.in, and the release notes the link promised are on the page this
+     anywhere on studioos.example, and the release notes the link promised are on the page this
      redirect lands on. The three direct installer links that also pointed at
-     app.harnessmd.com/releases/ go with the page; #554 established those still serve by exact
+     app.studioos.example/releases/ go with the page; #554 established those still serve by exact
      filename, so nothing broken is being left behind, and the destination lists them anyway. -->
-<meta http-equiv="refresh" content="0; url=https://harnessmd.com/download" />
-<link rel="canonical" href="https://harnessmd.com/download" />
+<meta http-equiv="refresh" content="0; url=https://studioos.example/download" />
+<link rel="canonical" href="https://studioos.example/download" />
 
-<title>Download Munder Difflin</title>
-<meta name="description" content="Munder Difflin downloads have moved to harnessmd.com/download, where every installer is listed straight from the release server." />
+<title>Download StudioOS</title>
+<meta name="description" content="StudioOS downloads have moved to studioos.example/download, where every installer is listed straight from the release server." />
 <link rel="icon" type="image/svg+xml" href="./logo.svg" />
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
 <link rel="icon" type="image/png" sizes="512x512" href="./logo.png" />
@@ -64,17 +64,17 @@
 </head>
 <body>
   <div class="card">
-    <img class="logo" src="./logo.svg" alt="Munder Difflin" />
+    <img class="logo" src="./logo.svg" alt="StudioOS" />
     <h1>Downloads have moved</h1>
     <p>Every installer now lives on one page, listed straight from the release server. Taking you there now.</p>
-    <a class="go" href="https://harnessmd.com/download">Go to the download page</a>
+    <a class="go" href="https://studioos.example/download">Go to the download page</a>
   </div>
 
 <script>
   /* Redirect without adding a history entry, so the back button goes back to where the
      visitor came from rather than returning here and forwarding them again. The meta
      refresh above still covers anyone with JavaScript switched off. */
-  location.replace('https://harnessmd.com/download');
+  location.replace('https://studioos.example/download');
 </script>
 </body>
 </html>

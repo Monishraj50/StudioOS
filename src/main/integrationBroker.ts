@@ -40,7 +40,7 @@ import { integrationList, type WebhookListInput } from '../shared/integrationLis
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024; // 10 MB request-body cap
 const UPSTREAM_TIMEOUT_MS = 30_000;
-const DEFAULT_USER_AGENT = 'munder-difflin-broker/1';
+const DEFAULT_USER_AGENT = 'studioos-broker/1';
 
 /** Hop-by-hop headers never forwarded in either direction. */
 const HOP_BY_HOP = new Set([

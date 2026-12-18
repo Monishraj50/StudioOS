@@ -1,7 +1,7 @@
 # main
 
 ## Overview
-`src/main` is the Electron main process of the Munder Difflin desktop app (a forked codebase). It is a single flat directory (no subdirectories) of ~119 files / ~45k lines. It owns: the application entry point and full IPC surface (`index.ts`), the "hive" multi-agent coordination engine (`hive.ts`), PTY/terminal management for spawned CLI agents (`pty.ts`, `ptySubmit.ts`, `ptyEnv.ts`), git/worktree operations (`git.ts`, `worktreeAdmin.ts`, `worktreeDeps.ts`, `agentWorktree.ts`), Slack and webhook ingestion/trigger pipelines, a local secrets/integration broker, memory/knowledge-graph subsystems, telemetry/analytics, and config persistence. `src/main` has a real, pre-existing cross-dependency on `../core` (e.g. `fleet.ts`, `hookServer.ts`, `spawnAgent.ts`, `slackFiles.ts` import from `../main`), which is expected, not a defect.
+`src/main` is the Electron main process of the StudioOS desktop app (a forked codebase). It is a single flat directory (no subdirectories) of ~119 files / ~45k lines. It owns: the application entry point and full IPC surface (`index.ts`), the "hive" multi-agent coordination engine (`hive.ts`), PTY/terminal management for spawned CLI agents (`pty.ts`, `ptySubmit.ts`, `ptyEnv.ts`), git/worktree operations (`git.ts`, `worktreeAdmin.ts`, `worktreeDeps.ts`, `agentWorktree.ts`), Slack and webhook ingestion/trigger pipelines, a local secrets/integration broker, memory/knowledge-graph subsystems, telemetry/analytics, and config persistence. `src/main` has a real, pre-existing cross-dependency on `../core` (e.g. `fleet.ts`, `hookServer.ts`, `spawnAgent.ts`, `slackFiles.ts` import from `../main`), which is expected, not a defect.
 
 ## Interface
 
@@ -106,7 +106,7 @@
 - Persists `config.json`, `roster.json` (+ timestamped backups), `worker-history.jsonl`, `slack-history.json`, `trigger-history.json`, encrypted `integration-secrets.json`/`secret-store.key` (`sealedStore.ts`).
 - Opens local HTTP servers: `IntegrationBroker` (127.0.0.1 only), `SlackWebhookServer`/`SlackReplyServer`, `WebhookServer`, `TelemetryCollector`, each optionally tunneled publicly via `tunnelmole` (`tunnel.ts`).
 - Makes outbound network calls: Slack Web API (`slack.ts`, `slackPoller.ts`, `slackSocket.ts`), GitHub release checks (`updater.ts`), node.js distribution downloads (`nodeInstall.ts`), model/skill catalog fetches (`modelCatalog.ts`, `skills.ts`), PostHog analytics (`analytics.ts`), OpenAI Realtime token minting (`realtime.ts`), and arbitrary integration upstreams proxied through `integrationBroker.ts`.
-- Mutates Electron app lifecycle: creates/destroys `BrowserWindow`s, sets `app.setPath('userData')`, registers the `munderdifflin://` deep-link protocol, relaunches/exits the app on home-folder changes and factory reset (`index.ts`).
+- Mutates Electron app lifecycle: creates/destroys `BrowserWindow`s, sets `app.setPath('userData')`, registers the `studioos://` deep-link protocol, relaunches/exits the app on home-folder changes and factory reset (`index.ts`).
 - Shows native OS affordances: dialogs (`dialog.*`), clipboard read/write, desktop `Notification`s, `shell.openExternal`/`shell.showItemInFolder`/`shell.trashItem`.
 
 ## Verification

@@ -1,4 +1,4 @@
-// Builds the live munderdiffl.in home page in its Halloween dress (version C, "Full dress", founder's pick 1 Oct 2026).
+// Builds the live studioos.example home page in its Halloween dress (version C, "Full dress", founder's pick 1 Oct 2026).
 //   node tools/landing-halloween/build.cjs
 // In:  base.html (the plain page, also what shows with the Halloween switch off), halloween.css, halloween.js,
 //      cast-halloween.json (the app's own portraits and walk cycles in costume).
@@ -107,28 +107,28 @@ for (const v of VERSIONS) {
     '<h1 class="hw-h1"><span class="w"><span>Office</span></span> <span class="w"><span>of</span></span> <span class="w ai"><span>AI</span></span> <span class="w"><span>employees</span></span></h1>');
 
   // pumpkins on the Download buttons
-  h = must(h, '<a class="btn primary lg" href="https://harnessmd.com/download">⤓ Download free</a>', `<a class="btn primary lg" href="https://harnessmd.com/download"><span class="hw-n">⤓</span>${PKX} Download free</a>`, 2);
-  h = must(h, '<a class="btn primary sm" href="https://harnessmd.com/download">Download</a>', `<a class="btn primary sm" href="https://harnessmd.com/download">${PKX} Download</a>`);
+  h = must(h, '<a class="btn primary lg" href="https://studioos.example/download">⤓ Download free</a>', `<a class="btn primary lg" href="https://studioos.example/download"><span class="hw-n">⤓</span>${PKX} Download free</a>`, 2);
+  h = must(h, '<a class="btn primary sm" href="https://studioos.example/download">Download</a>', `<a class="btn primary sm" href="https://studioos.example/download">${PKX} Download</a>`);
 
   // the hero screen: the real office after dark, recorded in the app; the launch film one press away
   const vid = h.match(/<video id="launchVideo"[\s\S]*?<\/video>/);
   if (!vid) throw new Error('no launch video');
-  h = h.replace(vid[0], `<video id="launchVideo" poster="media/office-halloween-poster.jpg" data-office="media/office-halloween.mp4" data-office-poster="media/office-halloween-poster.jpg" data-film="./media/munder-difflin-053.mp4" data-film-poster="./media/munder-difflin-053-poster.jpg" preload="auto" autoplay playsinline muted loop
-               aria-label="The Munder Difflin office after dark, recorded in the app with the Halloween season on: the whole cast in costume at their desks, red wall lamps, pumpkins and cobwebs">
+  h = h.replace(vid[0], `<video id="launchVideo" poster="media/office-halloween-poster.jpg" data-office="media/office-halloween.mp4" data-office-poster="media/office-halloween-poster.jpg" data-film="./media/studioos-053.mp4" data-film-poster="./media/studioos-053-poster.jpg" preload="auto" autoplay playsinline muted loop
+               aria-label="The StudioOS office after dark, recorded in the app with the Halloween season on: the whole cast in costume at their desks, red wall lamps, pumpkins and cobwebs">
           <source src="media/office-halloween.mp4" type="video/mp4">
         </video>`);
-  h = must(h, `<link rel="preload" as="image" href="./media/munder-difflin-053-poster.jpg">`, '<link rel="preload" as="image" href="media/office-halloween-poster.jpg">');
+  h = must(h, `<link rel="preload" as="image" href="./media/studioos-053-poster.jpg">`, '<link rel="preload" as="image" href="media/office-halloween-poster.jpg">');
   h = must(h, '<div class="screen" id="screen">', '<div class="screen hw-office" id="screen">');
   h = must(h, '<span class="vl-t">Loading the launch video</span>', '<span class="vl-t">Opening the office</span>');
   h = must(h, '<span>Watch with sound</span><small>0:54</small>', '<span class="hw-x">Watch launch video</span><span class="hw-n">Watch with sound</span><small>0:54</small>');
-  h = must(h, '<figcaption>The 0.5.3 launch video. One shotted with Munder Difflin and Opus 5.5.</figcaption>',
-    '<figcaption><span class="hw-x">Launching Halloween theme in the office, characters</span><span class="hw-n">The 0.5.3 launch video. One shotted with Munder Difflin and Opus 5.5.</span></figcaption>');
+  h = must(h, '<figcaption>The 0.5.3 launch video. One shotted with StudioOS and Opus 5.5.</figcaption>',
+    '<figcaption><span class="hw-x">Launching Halloween theme in the office, characters</span><span class="hw-n">The 0.5.3 launch video. One shotted with StudioOS and Opus 5.5.</span></figcaption>');
 
   // no Pro trial on this page: the pricing line, the FAQ answer and its copy in the search data
   // no Pro trial anywhere on the page (founder, 1 Oct)
   if (/trial/i.test(h)) throw new Error('a trial mention is left');
   // the nav name in title case
-  h = must(h, '<span>MUNDER&nbsp;DIFFLIN</span></a>', '<span>Munder&nbsp;Difflin</span></a>');
+  h = must(h, '<span>STUDIOOS</span></a>', '<span>STUDIOOS</span></a>');
 
   // three more of the cast walk the hero floor, in costume
   h = must(h, '<i class="walker w5"><i class="sp sp-kevin"></i></i>',
