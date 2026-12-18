@@ -45,7 +45,7 @@ import { HomeTab } from './HomeTab';
 import { TabStrip, type TabStripItem } from './TabStrip';
 import { SidebarTabs, PaneHeader, IDE_PANE_CLASS, type SideTab } from './SidebarChrome';
 import type { IdeSession } from '@shared/ideSession';
-import { buffersAfterTrash, canCloseTab, dirtyCount, discardChanges, orphanDirtyRels, readStillWanted, tabsAfterCloseOthers, tabsAfterCloseRight } from '@shared/ideBuffers';
+import { buffersAfterRename, buffersAfterTrash, canCloseTab, dirtyCount, discardChanges, orphanDirtyRels, readStillWanted, tabsAfterCloseOthers, tabsAfterCloseRight } from '@shared/ideBuffers';
 import { useIdeSession } from './useIdeSession';
 import { SourceControlPane } from './SourceControlPane';
 import { MonacoEditor, type CaretReport, type Editor as MonacoInstance } from './MonacoEditor';
@@ -746,7 +746,26 @@ export function IdePanel() {
       newFolder: async (parent, name) => err(await window.cth.makeDir(root, at(parent, name))),
       rename: async (rel, nextName) => {
         const i = rel.lastIndexOf('/');
-        return err(await window.cth.renamePath(root, rel, at(i === -1 ? '' : rel.slice(0, i), nextName)));
+        const next = at(i === -1 ? '' : rel.slice(0, i), nextName);
+        const failure = err(await window.cth.renamePath(root, rel, next));
+        if (failure) return failure;
+        // Open tabs and unsaved text follow the file to its new name instead of pointing at a path that is gone.
+        const moved = (r: string) => (r === rel ? next : r.startsWith(`${rel}/`) ? `${next}${r.slice(rel.length)}` : r);
+        editBuffersRef.current = buffersAfterRename(editBuffersRef.current, rel, next);
+        setEditBuffers((p) => buffersAfterRename(p, rel, next));
+        const keyMap = new Map<string, string>();
+        const remapped = tabsRef.current.map((tab) => {
+          if (tab.mode === 'home' || moved(tab.rel) === tab.rel) return tab;
+          const key = tabKey(tab.mode, moved(tab.rel));
+          keyMap.set(tab.key, key);
+          return { ...tab, rel: moved(tab.rel), key };
+        });
+        if (keyMap.size) {
+          tabsRef.current = remapped;
+          setTabs(remapped);
+          setActiveKey((curr) => (curr && keyMap.has(curr) ? keyMap.get(curr)! : curr));
+        }
+        return null;
       },
       remove: async (rel) => {
         const r = await window.cth.trashPath(root, rel);

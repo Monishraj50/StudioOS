@@ -389,6 +389,27 @@ export function OfficeFloor() {
       camera.setViewSize(app.screen.width, app.screen.height);
       camera.fitToScreen();
 
+      // Mouse wheel zooms toward the pointer, dragging pans, double click fits the floor again.
+      const cv = app.canvas as HTMLCanvasElement;
+      cv.addEventListener('wheel', (e: WheelEvent) => {
+        e.preventDefault();
+        const r = cv.getBoundingClientRect();
+        camera.zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+        drawSettledWhilePaused(app.ticker, camera, pausedRef.current);
+      }, { passive: false });
+      let drag: { x: number; y: number } | null = null;
+      cv.addEventListener('pointerdown', (e: PointerEvent) => { if (e.button === 0) drag = { x: e.clientX, y: e.clientY }; });
+      window.addEventListener('pointermove', (e: PointerEvent) => {
+        if (!drag) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (Math.abs(dx) + Math.abs(dy) < 1) return;
+        drag = { x: e.clientX, y: e.clientY };
+        camera.panByScreen(dx, dy);
+        drawSettledWhilePaused(app.ticker, camera, pausedRef.current);
+      });
+      window.addEventListener('pointerup', () => { drag = null; });
+      cv.addEventListener('dblclick', () => { camera.fitToScreen(); drawSettledWhilePaused(app.ticker, camera, pausedRef.current); });
+
       // ─── The boss's wall calendar → TRIGGERS ───────────────────────────────
       // A little tear-off month page hangs on the CEO office wall. Clicking it
       // selects Michael (the god) and opens the Command Center's TRIGGERS tab —

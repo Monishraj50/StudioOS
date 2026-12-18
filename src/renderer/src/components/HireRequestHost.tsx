@@ -94,6 +94,9 @@ export function HireRequestHost({ godName = 'Michael' }: { godName?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const seen = useRef(new Set<string>());
+  // Auto mode: each request is tried once. The effect below also depends on `busy`, so the next queued request
+  // is picked up when the previous one finishes, and this keeps a request from being hired twice.
+  const autoTried = useRef(new Set<string>());
 
   const intake = useCallback((req: HireRequest) => {
     if (seen.current.has(req.id)) return;
@@ -141,14 +144,23 @@ export function HireRequestHost({ godName = 'Michael' }: { godName?: string }) {
   // Auto mode: no popup. The fresh config is read each time so a Settings change applies at once.
   useEffect(() => {
     if (!head || busy) return;
+    const req = head;
     void window.cth.getConfig().then((c0) => {
       const c = c0 as HarnessConfig;
       setCfg(c);
-      if (c.hiringMode !== 'ask') void approve(head, defaultEngine(c), c);
-      else setEngine((cur) => cur ?? defaultEngine(c));
+      if (c.hiringMode !== 'ask') {
+        if (autoTried.current.has(req.id)) return;
+        autoTried.current.add(req.id);
+        void approve(req, defaultEngine(c), c);
+      } else {
+        // Show the model the hire will really start on: light roles (QA, docs, sound) start on Haiku.
+        const d = defaultEngine(c);
+        const shown = isClaudeProvider(d.provider) && isLightRole(req.roleName, req.name) ? { ...d, model: LIGHT_ROLE_MODEL } : d;
+        setEngine((cur) => cur ?? shown);
+      }
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [head?.id]);
+  }, [head?.id, busy]);
 
   if (!shownReq || !cfg || cfg.hiringMode !== 'ask' || !engine) return null;
   const decline = async (): Promise<void> => { await window.cth.hireResolve(head.id, { approved: false }); done(head.id); };

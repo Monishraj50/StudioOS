@@ -9,7 +9,7 @@ import { planQueue, usePendingPlans } from '@/store/planQueue';
 import { useNeedsYou } from '@/store/needsYou';
 import { type HiveTask, type HumanQA, openQuestion, waitsOnHuman } from './TasksKanban';
 import { compareByNewestAsk } from './askMeOrder';
-import { saveAnswer, saveDismissal, sendAnswerNotice, withDismissal } from './askMeActions';
+import { dismissAllOpenQuestions, saveAnswer, saveDismissal, sendAnswerNotice, withDismissal } from './askMeActions';
 import { picksKey, recordAnswer } from './humanQuestion';
 import { AskClosed, AskNotSentRow, AskOptions, AskTags, AskText, askAnswerState, askButtonLabel, draftFor, failedOn, nextPicks, openAsksKey, settleNotSents, takeClosedUnsents, takeStrandedAnswers, waitingById, withClosedAsks, type AskNotSent } from './AskChoices';
 import { isComposingKey } from '@shared/imeGuard';
@@ -186,11 +186,37 @@ export function AskMeTab() {
     }
   };
 
+  // Dismiss every open ask at once (one write in main, see askMeBulk). Optimistic like the single Dismiss;
+  // a card that did not go comes back.
+  const dismissAll = async () => {
+    const open = waiting.filter((t) => openQuestion(t) && sending !== t.id);
+    if (open.length < 2) return;
+    if (!window.confirm(translate('askMe.dismissAllConfirm', { count: open.length }))) return;
+    const before = tasks;
+    const ids = new Set(open.map((t) => t.id));
+    for (const task of open) {
+      const q = openQuestion(task)!;
+      markNotSent(task.id, null);
+      setAnswerDraft(task.id, picksKey(q), '');
+      setAnswerPicks(task.id, picksKey(q), []);
+    }
+    setTasks(tasks.map((t) => (ids.has(t.id) ? { ...t, humanQA: withDismissal(t.humanQA, openQuestion(t)!) } : t)));
+    try {
+      const res = await dismissAllOpenQuestions(open);
+      if (res.failed > 0) setTasks(before);
+    } catch { setTasks(before); }
+  };
+
   return (
     // Body text is set in the mono face (VT323) — the same readable font the
     // memory viewer uses. Pixelify Sans (font-ui) is too chunky for prose like
     // questions and answers. Display/badge bits keep their explicit faces.
     <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: 'var(--cth-paper-200)', padding: 10, display: 'flex', flexDirection: 'column', gap: 10, fontFamily: 'var(--cth-font-mono)' }}>
+      {waiting.length > 1 && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <PixelButton variant="secondary" size="sm" onClick={() => void dismissAll()}>{translate('askMe.dismissAll', { count: waiting.length })}</PixelButton>
+        </div>
+      )}
       {hires.map((h) => (
         <div key={h.id} data-hire-request style={{ padding: 10, background: 'var(--cth-lemon-light, #fdf3cf)', boxShadow: 'inset 0 0 0 1px var(--cth-ink-300)', display: 'flex', gap: 8, alignItems: 'center' }}>
           <div style={{ flex: 1, minWidth: 0, fontSize: 12, color: 'var(--cth-ink-900)' }}>

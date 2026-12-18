@@ -165,6 +165,17 @@ function WebhookRow({ hook, url, serverRunning, onPatch, onDelete }: {
 
   useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
 
+  // Rotate: a fresh secret replaces the old one at once (the old one stops working); the caller must be given the new one.
+  const [rotating, setRotating] = useState(false);
+  const rotateSecret = async (): Promise<void> => {
+    if (rotating || !window.confirm(t('webhooksSection.rotateConfirm'))) return;
+    setRotating(true);
+    try {
+      const secret = await generateWebhookSecret();
+      if (secret) { onPatch({ secret }); setRevealed(true); }
+    } finally { setRotating(false); }
+  };
+
   const copy = (what: 'url' | 'secret', text: string) => {
     void window.cth.copyToClipboard(text).catch(() => { /* noop */ });
     setCopied(what);
@@ -249,6 +260,11 @@ function WebhookRow({ hook, url, serverRunning, onPatch, onDelete }: {
               onCopy={() => copy('secret', hook.secret)}
               copied={copied === 'secret'}
             />
+            <div style={{ marginTop: 4 }}>
+              <MiniButton onClick={() => { void rotateSecret(); }} disabled={rotating}>
+                {rotating ? t('webhooksSection.rotating') : t('webhooksSection.rotateSecret')}
+              </MiniButton>
+            </div>
             <Hint>{t(SOURCE_SECRET_HINT_KEY[hook.source ?? 'custom'])}</Hint>
           </Field>
 

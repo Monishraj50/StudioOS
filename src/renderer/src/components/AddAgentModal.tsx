@@ -278,7 +278,9 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
   const [nameChosen, setNameChosen] = useState(Boolean(pendingHire?.name));
   const [character, setCharacter] = useState<OfficeCharacterName>(knownCharacter(pendingHire?.character));
   const [accent, setAccent] = useState<AccentColorName>(knownAccent(pendingHire?.accent));
-  const [cwd, setCwd] = useState<string>(config.registeredRepos[0] ?? '');
+  // No folder is assumed: an agent can read and write a whole folder, so the person picks one (a saved
+  // project chip is one click) and spawn asks for it first instead of starting in the last project.
+  const [cwd, setCwd] = useState<string>('');
   // Phase 7: a one-click REPO-MAP.md for the chosen folder — not part of the
   // hire itself, just a convenience sitting where the folder is already picked.
   const [repoMapBusy, setRepoMapBusy] = useState(false);
@@ -382,7 +384,9 @@ export function AddAgentModal({ onClose, config, onConfigChange }: AddAgentModal
       setFolderNote(undefined);
     }
     if (id === 'custom') {
-      setCommand(command.trim() || config.defaultCommand || '');
+      // Coming from another engine the field holds that engine's generated command, which is not a
+      // custom command: start empty so "Command is required" asks for one. Already on Custom, keep what was typed.
+      setCommand(provider === 'custom' ? command.trim() : '');
       return;
     }
     setCommand(buildSpawnCommand(config, nextModel, id));

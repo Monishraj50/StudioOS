@@ -88,6 +88,38 @@ export class Camera {
     this.targetZoom = Math.max(this.getMinZoom(), Math.min(4, zoom ?? this.currentZoom));
   }
 
+  /** Zoom by `factor` keeping the map point under the view position (vx, vy) where it is. Taken as manual control. */
+  zoomAt(factor: number, vx: number, vy: number): void {
+    const oldZ = this.targetZoom;
+    const newZ = Math.max(this.getMinZoom(), Math.min(4, oldZ * factor));
+    if (newZ === oldZ) return;
+    const ax = this.targetX + (vx - this.viewWidth / 2) / oldZ;
+    const ay = this.targetY + (vy - this.viewHeight / 2) / oldZ;
+    this.manualOverride = true;
+    this.targetZoom = newZ;
+    this.targetX = ax - (vx - this.viewWidth / 2) / newZ;
+    this.targetY = ay - (vy - this.viewHeight / 2) / newZ;
+    this.clampTarget();
+  }
+
+  /** Keep the view centre where the art still fills the view (a smaller art sits centred). */
+  private clampTarget(): void {
+    const z = this.targetZoom;
+    const hw = this.viewWidth / 2 / z, hh = this.viewHeight / 2 / z;
+    this.targetX = this.artW <= hw * 2 ? this.artX + this.artW / 2 : Math.min(this.artX + this.artW - hw, Math.max(this.artX + hw, this.targetX));
+    this.targetY = this.artH <= hh * 2 ? this.artY + this.artH / 2 : Math.min(this.artY + this.artH - hh, Math.max(this.artY + hh, this.targetY));
+  }
+
+  /** Drag the floor by a screen distance in px. Update() keeps the art inside the view. */
+  panByScreen(dx: number, dy: number): void {
+    this.manualOverride = true;
+    this.targetX -= dx / this.currentZoom;
+    this.targetY -= dy / this.currentZoom;
+    this.clampTarget();
+    this.currentX = this.targetX;
+    this.currentY = this.targetY;
+  }
+
   /** A gentle, decaying pan toward a world point without taking manual control. */
   nudgeToward(worldX: number, worldY: number, duration = 1200): void {
     if (this.manualOverride) return;

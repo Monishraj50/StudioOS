@@ -356,7 +356,9 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
       setTimeout(() => setSaveNote(''), 1800);
     } catch (e) {
       setSaveBad(true);
-      setSaveNote(e instanceof Error ? e.message : String(e));
+      // Electron prefixes a main-process error with "Error invoking remote method '<channel>': Error: "; show only the cause.
+      const raw = e instanceof Error ? e.message : String(e);
+      setSaveNote(t('settings.saveFailedNote', { error: raw.replace(/^Error invoking remote method '[^']*':\s*(Error:\s*)?/, '') }));
     } finally { setSaveBusy(false); }
   };
 
@@ -1347,7 +1349,7 @@ export function SettingsModal({ config, onClose, initialSection }: SettingsModal
 
   return (
     <div
-      onClick={busy ? undefined : () => guardedLeave(onClose)}
+      onClick={busy ? undefined : requestClose}
       style={{
         position: 'fixed', inset: 0,
         background: 'rgba(26, 19, 32, 0.7)',

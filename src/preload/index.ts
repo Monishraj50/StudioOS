@@ -1174,6 +1174,7 @@ const api = {
   hiveLog: (n?: number): Promise<unknown[]> => ipcRenderer.invoke('hive:log', n ?? 200),
   hiveMemory: (id: string): Promise<string> => ipcRenderer.invoke('hive:memory', id),
   hiveInbox: (id: string): Promise<HiveMessage[]> => ipcRenderer.invoke('hive:inbox', id),
+  hiveThreadMessages: (id: string): Promise<HiveMessage[]> => ipcRenderer.invoke('hive:threadMessages', id),
   /** The agent's absolute inbox directory, named in the wake nudge (#559). */
   hiveInboxPath: (id: string): Promise<string | null> => ipcRenderer.invoke('hive:inboxPath', id),
   /** The inbox wake as it is to be typed right now (0.5.6): every pending

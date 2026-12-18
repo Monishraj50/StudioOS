@@ -5686,6 +5686,8 @@ function updateLocalConfig(patch: Partial<HarnessConfig>): HarnessConfig {
   // built per spawn, so flipping the toggle reaches god the next time he starts.
   if (typeof patch?.orchestratorMaySpawn === 'boolean') hive.setOrchestratorMaySpawn(patch.orchestratorMaySpawn);
   if (patch && 'ticketPrefix' in patch) hive.setTicketPrefix(patch.ticketPrefix);
+  // Keep Mac awake: swap the power blocker now, not at the next agent start or stop.
+  if (patch && 'strongKeepalive' in patch) { try { syncKeepAwake(); } catch (e) { console.error('[power] syncKeepAwake on config save', e); } }
   if (!hiveWasEnabled && hive.enabled()) {
     console.log('[hive] harnessHome configured — bootstrapping hive services');
     try { bootstrapHiveServices(); } catch (e) { console.error('[hive] bootstrap after onboarding:', e); }
@@ -6101,6 +6103,7 @@ ipcMain.handle('hive:log', (_evt, n: unknown) => hive.logTail(typeof n === 'numb
 ipcMain.handle('hive:textSearch', (_evt, q: unknown) => hive.textSearch(typeof q === 'string' ? q.slice(0, 300) : ''));
 ipcMain.handle('hive:memory', (_evt, id: unknown) => (typeof id === 'string' ? hive.memory(id) : ''));
 ipcMain.handle('hive:inbox', (_evt, id: unknown) => (typeof id === 'string' ? hive.inbox(id) : []));
+ipcMain.handle('hive:threadMessages', (_evt, id: unknown) => (typeof id === 'string' ? hive.threadMessages(id) : []));
 ipcMain.handle('hive:inboxPath', (_evt, id: unknown) => (typeof id === 'string' ? hive.inboxPath(id) : null));
 ipcMain.handle('hive:messages', (_evt, opts: unknown) =>
   hive.voiceMessages(opts && typeof opts === 'object' ? (opts as Parameters<typeof hive.voiceMessages>[0]) : {}));
@@ -7831,6 +7834,9 @@ function readPlan(fp: string, f: string): PlanRequest | null {
     return parsePlanRequest(JSON.parse(readFileSync(fp, 'utf8')), f.replace(/\.json$/, ''), at);
   } catch { return null; }
 }
+function planNamesPlanner(fp: string): boolean {
+  try { const v = (JSON.parse(readFileSync(fp, 'utf8')) as { planner?: unknown }).planner; return typeof v === 'string' && v.trim().length > 0; } catch { return false; }
+}
 const announcedPlans = new Set<string>();
 const rejectedPlans = new Set<string>();
 function listPlans(): PlanRequest[] {
@@ -7840,6 +7846,16 @@ function listPlans(): PlanRequest[] {
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
     const fp = join(dir, f);
     const p = readPlan(fp, f);
+    // A plan names its planner ("opus" for the sub agent, or "none: <why>" when the Agent tool cannot be called):
+    // Michael wrote plans from his own head when this was only a request in his prompt.
+    if (p && !planNamesPlanner(fp)) {
+      if (!rejectedPlans.has(fp)) {
+        rejectedPlans.add(fp);
+        informGod(`[plan not filed] ${f}`, `Plan ${f} was not shown to the human: it has no "planner". Think the plan through with a planner first: call your Agent tool (also called Task) with the model set to "opus", give it the human's request and the paths it needs, and write the plan from what it returns. Then write the plan again as a NEW plan-requests file with "planner":"opus". Only if the Agent tool cannot be called, write "planner":"none: <the reason>".`);
+        archiveRequest(fp, '.failed');
+      }
+      continue;
+    }
     if (p) { out.push(p); continue; }
     if (!rejectedPlans.has(fp)) {
       rejectedPlans.add(fp);

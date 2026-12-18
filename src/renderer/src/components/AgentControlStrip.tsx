@@ -42,8 +42,12 @@ export function AgentControlStrip({ agentId }: { agentId: string }) {
 
   useEffect(() => {
     let alive = true;
-    window.cth.controlSnapshot(agentId).then((s) => { if (alive && s) setSnap(s); }).catch(() => { /* none */ });
-    return () => { alive = false; };
+    const load = () => { window.cth.controlSnapshot(agentId).then((s) => { if (alive && s) setSnap(s); }).catch(() => { /* none */ }); };
+    load();
+    // The agent menu (and Michael) can pause or resume tools too, so re-read now and then
+    // instead of trusting the copy taken when this strip opened.
+    const timer = setInterval(load, 2000);
+    return () => { alive = false; clearInterval(timer); };
   }, [agentId]);
 
   const flash = (m: string) => {

@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, promises as fsp, type Dirent } from 'node:fs';
 import { devNull } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve as pathResolve } from 'node:path';
 import { openForRead, safeResolve } from './fs';
 import { unlinkWorktreeDeps } from './worktreeDeps';
 import { agentBranchFor, isPartialCloneAt, safeGit } from '../core/gitSafe';
@@ -318,10 +318,13 @@ export async function getDiff(
  *  the shared `.git` of the main checkout from anywhere in the worktree family.
  *  Returns null when `cwd` isn't a git repo (or git is unavailable). */
 export async function mainRepoRoot(cwd: string): Promise<string | null> {
-  const res = await runGit(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
+  // No `--path-format=absolute`: git older than 2.31 (Apple Git 2.30) does not know it and echoes the flag back
+  // as if it were the path. Plain `--git-common-dir` may answer relative to `cwd`, so it is resolved here.
+  const res = await runGit(cwd, ['rev-parse', '--git-common-dir']);
   if (!res.ok) return null;
-  const gitDir = res.stdout.trim();
-  if (!gitDir) return null;
+  const raw = res.stdout.trim();
+  if (!raw) return null;
+  const gitDir = pathResolve(cwd, raw);
   // `<repo>/.git` → `<repo>`. A bare repo has no working tree to name, so its
   // own path is the best answer we have.
   const stripped = gitDir.replace(/[\\/]\.git[\\/]?$/, '');

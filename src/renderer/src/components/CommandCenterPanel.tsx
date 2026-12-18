@@ -1207,7 +1207,7 @@ function ArchivedSection() {
               >{reopening === a.id ? t('commandCenter.reopening') : t('commandCenter.reopen')}</PixelButton>
             )}
             <button
-              onClick={() => removeArchivedAgent(a.id)}
+              onClick={() => { if (window.confirm(t('commandCenter.confirmForget', { name: a.name }))) removeArchivedAgent(a.id); }}
               title={t('commandCenter.forgetTitle')}
               style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--cth-ink-500)', flexShrink: 0 }}
             ><Icon name="x" /></button>

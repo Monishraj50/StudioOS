@@ -64,6 +64,17 @@ export function buffersAfterTrash<B>(buffers: Readonly<Record<string, B>>, rel: 
   return out;
 }
 
+/** `rel` moved to `next`: the buffers of `rel` and of everything under it follow it. */
+export function buffersAfterRename<B>(buffers: Readonly<Record<string, B>>, rel: string, next: string): Record<string, B> {
+  const out: Record<string, B> = {};
+  for (const [k, v] of Object.entries(buffers)) {
+    if (k === rel) out[next] = v;
+    else if (k.startsWith(`${rel}/`)) out[`${next}${k.slice(rel.length)}`] = v;
+    else out[k] = v;
+  }
+  return out;
+}
+
 /** Files with unsaved text and NO editor tab showing them. */
 export function orphanDirtyRels(tabs: readonly IdeTabLike[], buffers: Readonly<Record<string, IdeBufferLike>>): string[] {
   const shown = new Set(tabs.filter((tb) => tb.mode === 'edit').map((tb) => tb.rel));

@@ -6,7 +6,7 @@ import { useRtl } from '@/i18n/useDirection';
 
 // Derive the message shape from the preload-exposed API so the renderer never
 // reaches across project boundaries for a type (window.cth is globally typed).
-type HiveMessage = Awaited<ReturnType<Window['cth']['hiveInbox']>>[number];
+type HiveMessage = Awaited<ReturnType<Window['cth']['hiveThreadMessages']>>[number];
 
 /**
  * Human-readable threaded view of an agent's hive inbox. Groups messages by
@@ -59,7 +59,7 @@ export function ThreadsPanel({ agentId }: ThreadsPanelProps) {
     let alive = true;
     const load = async () => {
       try {
-        const inbox = await window.cth.hiveInbox(agentId);
+        const inbox = await window.cth.hiveThreadMessages(agentId);
         if (alive) setMessages(inbox);
       } catch { /* keep last good state */ }
     };

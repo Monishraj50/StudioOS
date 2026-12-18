@@ -217,12 +217,14 @@ export function TasksKanban() {
   // Main removes the named id from its latest on-disk ledger, so a webhook or
   // god card added since this renderer's last poll cannot be lost.
   const dismissTask = useCallback(async (id: string) => {
+    const card = tasks.find((x) => x.id === id);
+    if (!window.confirm(t('kanban.removeConfirm', { id, title: card?.title ?? '' }))) return;
     setTasks((prev) => prev.filter((t) => t.id !== id)); // optimistic
     try {
       const result = await window.cth.hiveDeleteTask(id);
       if (!result.ok) void refresh(true);
     } catch { /* keep last good; the next poll re-syncs from disk */ }
-  }, [refresh]);
+  }, [refresh, tasks, t]);
 
   useEffect(() => {
     refresh();
